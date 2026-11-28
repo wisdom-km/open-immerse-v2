@@ -64,8 +64,11 @@ test("ctrl wheel enlarges the pdf column and a plain wheel does not", async ({
     .toBeGreaterThan(width);
   expect(await windowZoom(desktop.app)).toBe(1);
   expect(await barFont(page)).toBe(title);
+  // 滚轮先改页面。读屏百分比在手势停稳后才写入，不能在画布变宽的同一拍读取。
+  await expect
+    .poll(async () => zoomText(page), { timeout: 10_000 })
+    .not.toBe(before);
   const zoomed = await zoomText(page);
-  expect(zoomed).not.toBe(before);
   await page.mouse.wheel(0, -400);
   expect(await zoomText(page)).toBe(zoomed);
 });
