@@ -11,10 +11,11 @@ export function selectViewMode(
     const column = document.querySelector(".oi-reader-column");
     const insideColumn = column?.contains(active) === true;
     const onReturn = active.closest("[data-view-mode-return]") !== null;
-    if (next === "translation" && insideColumn) {
-      document.getElementById("oi-reader-view-translation")?.focus();
-    } else if (next === "original" && onReturn) {
-      document.getElementById("oi-reader-view-original")?.focus();
+    if (
+      (next === "translation" && insideColumn) ||
+      (next === "original" && onReturn)
+    ) {
+      active.blur();
     }
   }
   commit(next);

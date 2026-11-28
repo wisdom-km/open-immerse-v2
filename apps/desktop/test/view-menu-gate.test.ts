@@ -1,6 +1,10 @@
 import { expect, it } from "vitest";
 
-import { viewOriginalEvent } from "../src/main/library-menu.js";
+import {
+  viewBilingualEvent,
+  viewOriginalEvent,
+  viewTranslationEvent,
+} from "../src/main/library-menu.js";
 import {
   createViewMenuGate,
   type StageMark,
@@ -40,12 +44,15 @@ type Opened = {
   readonly dispatches: string[];
 };
 
+const installedShape = new WeakMap<object, ViewShape>();
+
 function openGate(script: ReplaceScript = {}): Opened {
   const calls: ViewSlotDescription[][] = [];
   const dispatches: string[] = [];
   const gate = createViewMenuGate({
-    replace: async (descriptions) => {
+    replace: async (descriptions, shape) => {
       const copy = descriptions.map((slot) => ({ ...slot }));
+      installedShape.set(copy, shape);
       calls.push(copy);
       const index = calls.length;
       if (script.onReplace) await script.onReplace(copy, index);
@@ -74,26 +81,14 @@ function same(
   descriptions: readonly ViewSlotDescription[],
   shape: ViewShape,
 ): boolean {
-  const expected = viewSlotDescriptions(shape);
-  if (descriptions.length !== expected.length) return false;
-  return descriptions.every((slot, index) => {
-    const other = expected[index];
-    if (!other) return false;
-    if (slot.label !== other.label || slot.event !== other.event) return false;
-    if ("type" in slot !== "type" in other) return false;
-    if ("type" in slot && "type" in other) {
-      return slot.checked === other.checked;
-    }
-    return true;
-  });
+  return installedShape.get(descriptions) === shape;
 }
 
-function checkedEvent(shape: ViewShape): string {
-  const slot = viewSlotDescriptions(shape).find(
-    (item) => "checked" in item && item.checked,
-  );
-  if (!slot) throw new Error(`no checked slot for ${shape}`);
-  return slot.event;
+function viewEvent(shape: ViewShape): string {
+  if (shape === "original") return viewOriginalEvent;
+  if (shape === "contrast") return viewBilingualEvent;
+  if (shape === "translation") return viewTranslationEvent;
+  throw new Error(`no view event for ${shape}`);
 }
 
 async function acceptShape(
@@ -224,7 +219,7 @@ it("B9 does not replace when the window is already destroyed", async () => {
   opened.gate.setDestroyed(true);
   await opened.gate.submit("contrast", "s");
   await opened.gate.noteNone("s");
-  expect(await opened.gate.click(checkedEvent("original"))).toBe(0);
+  expect(await opened.gate.click(viewEvent("original"))).toBe(0);
   expect(opened.calls.length).toBe(calls);
   expect(opened.dispatches).toEqual([]);
   expect(opened.gate.committed).toBe(committed);
@@ -237,7 +232,7 @@ it("B10 dispatches nothing while the gate is busy and does not cover pending", a
     onReplace: async (descriptions) => {
       if (!same(descriptions, "contrast")) return;
       await opened.gate.noteNone("s");
-      clickResult = await opened.gate.click(checkedEvent("translation"));
+      clickResult = await opened.gate.click(viewEvent("translation"));
       expect(opened.gate.pendingMark).toBe("s");
     },
   });
@@ -251,10 +246,10 @@ it("B10 dispatches the checked event once when an idle rebuild succeeds", async 
   const opened = openGate();
   await acceptShape(opened, "contrast", "s");
   const before = opened.calls.length;
-  expect(await opened.gate.click(checkedEvent("contrast"))).toBe(1);
+  expect(await opened.gate.click(viewEvent("contrast"))).toBe(1);
   expect(opened.calls.length - before).toBe(1);
   expect(opened.calls.at(-1)).toEqual(viewSlotDescriptions("contrast"));
-  expect(opened.dispatches).toEqual([checkedEvent("contrast")]);
+  expect(opened.dispatches).toEqual([viewEvent("contrast")]);
   expect(opened.gate.committed).toBe("contrast");
   expect(opened.gate.install).toBe("known");
 });
@@ -268,7 +263,7 @@ it("B10 dispatches nothing when the idle rebuild throws", async () => {
   await acceptShape(opened, "contrast", "s");
   armed = true;
   const before = opened.calls.length;
-  expect(await opened.gate.click(checkedEvent("contrast"))).toBe(0);
+  expect(await opened.gate.click(viewEvent("contrast"))).toBe(0);
   expect(opened.calls.length - before).toBe(1);
   expect(opened.dispatches).toEqual([]);
   expect(opened.gate.committed).toBe("contrast");
@@ -282,7 +277,7 @@ it("B10 dispatches nothing when the idle rebuild post-check fails", async () => 
   });
   await acceptShape(opened, "contrast", "s");
   armed = true;
-  expect(await opened.gate.click(checkedEvent("contrast"))).toBe(0);
+  expect(await opened.gate.click(viewEvent("contrast"))).toBe(0);
   expect(opened.dispatches).toEqual([]);
   expect(opened.gate.committed).toBe("contrast");
   expect(opened.gate.install).toBe("unknown");
@@ -300,7 +295,7 @@ it("B10 dispatches nothing when pending changes the mirror during rebuild", asyn
   await acceptShape(opened, "contrast", "s");
   armed = true;
   const before = opened.calls.length;
-  expect(await opened.gate.click(checkedEvent("translation"))).toBe(0);
+  expect(await opened.gate.click(viewEvent("translation"))).toBe(0);
   expect(opened.calls.length - before).toBe(2);
   expect(opened.calls.at(-1)).toEqual(viewSlotDescriptions("none"));
   expect(opened.dispatches).toEqual([]);
@@ -316,7 +311,7 @@ it("B10 catches a rejected replace promise from an idle rebuild", async () => {
   });
   await acceptShape(opened, "contrast", "s");
   armed = true;
-  await expect(opened.gate.click(checkedEvent("contrast"))).resolves.toBe(0);
+  await expect(opened.gate.click(viewEvent("contrast"))).resolves.toBe(0);
   expect(opened.dispatches).toEqual([]);
   expect(opened.gate.committed).toBe("contrast");
   expect(opened.gate.install).toBe("unknown");
@@ -325,13 +320,13 @@ it("B10 catches a rejected replace promise from an idle rebuild", async () => {
 it("dispatches the requested event when it differs from the committed mirror", async () => {
   const opened = openGate();
   await acceptShape(opened, "original", "s");
-  const requested = checkedEvent("translation");
+  const requested = viewEvent("translation");
   const before = opened.calls.length;
   expect(await opened.gate.click(requested)).toBe(1);
   expect(opened.calls.length - before).toBe(1);
   expect(opened.calls.at(-1)).toEqual(viewSlotDescriptions("original"));
   expect(opened.dispatches).toEqual([requested]);
-  expect(requested).not.toBe(checkedEvent("original"));
+  expect(requested).not.toBe(viewEvent("original"));
   expect(opened.gate.committed).toBe("original");
   expect(opened.gate.install).toBe("known");
 });
@@ -344,7 +339,7 @@ it("does not dispatch the requested event when the idle rebuild throws", async (
   });
   await acceptShape(opened, "original", "s");
   armed = true;
-  expect(await opened.gate.click(checkedEvent("translation"))).toBe(0);
+  expect(await opened.gate.click(viewEvent("translation"))).toBe(0);
   expect(opened.dispatches).toEqual([]);
   expect(opened.gate.committed).toBe("original");
   expect(opened.gate.install).toBe("unknown");
@@ -364,16 +359,16 @@ it("does not dispatch an event that is absent from the committed mirror", async 
 it("installs none noted while a resolved dispatch is still waiting", async () => {
   const opened = openGate({
     onDispatch: async (event) => {
-      expect(event).toBe(checkedEvent("translation"));
+      expect(event).toBe(viewEvent("translation"));
       await opened.gate.noteNone("next");
     },
   });
   await acceptShape(opened, "original", "s");
   const before = opened.calls.length;
-  expect(await opened.gate.click(checkedEvent("translation"))).toBe(1);
+  expect(await opened.gate.click(viewEvent("translation"))).toBe(1);
   expect(opened.calls.length - before).toBe(2);
   expect(opened.calls.at(-1)).toEqual(viewSlotDescriptions("none"));
-  expect(opened.dispatches).toEqual([checkedEvent("translation")]);
+  expect(opened.dispatches).toEqual([viewEvent("translation")]);
   expect(opened.gate.committed).toBe("none");
   expect(opened.gate.install).toBe("known");
   expect(opened.gate.pendingMark).toBeNull();
@@ -388,10 +383,10 @@ it("installs none noted while a rejected dispatch is still waiting", async () =>
   });
   await acceptShape(opened, "original", "s");
   const before = opened.calls.length;
-  await expect(opened.gate.click(checkedEvent("translation"))).resolves.toBe(0);
+  await expect(opened.gate.click(viewEvent("translation"))).resolves.toBe(0);
   expect(opened.calls.length - before).toBe(2);
   expect(opened.calls.at(-1)).toEqual(viewSlotDescriptions("none"));
-  expect(opened.dispatches).toEqual([checkedEvent("translation")]);
+  expect(opened.dispatches).toEqual([viewEvent("translation")]);
   expect(opened.gate.committed).toBe("none");
   expect(opened.gate.install).toBe("known");
   expect(opened.gate.pendingMark).toBeNull();
@@ -413,9 +408,9 @@ it("keeps the newest pending unknown when none changes again during dispatch clo
   });
   await acceptShape(opened, "original", "s");
   const before = opened.calls.length;
-  expect(await opened.gate.click(checkedEvent("translation"))).toBe(0);
+  expect(await opened.gate.click(viewEvent("translation"))).toBe(0);
   expect(opened.calls.length - before).toBe(2);
-  expect(opened.dispatches).toEqual([checkedEvent("translation")]);
+  expect(opened.dispatches).toEqual([viewEvent("translation")]);
   expect(opened.gate.committed).toBe("original");
   expect(opened.gate.install).toBe("unknown");
   expect(opened.gate.pendingMark).toBe("s2");
@@ -438,7 +433,7 @@ it("does not dispatch when the window is destroyed during the rebuild post-check
   await acceptShape(opened, "original", "s");
   arm = true;
   const before = opened.calls.length;
-  expect(await opened.gate.click(checkedEvent("translation"))).toBe(0);
+  expect(await opened.gate.click(viewEvent("translation"))).toBe(0);
   expect(opened.calls.length - before).toBe(1);
   expect(opened.dispatches).toEqual([]);
   expect(opened.gate.committed).toBe("original");
@@ -461,7 +456,7 @@ it("does not dispatch when the window is destroyed during the extra none post-ch
   await acceptShape(opened, "contrast", "s");
   arm = true;
   const before = opened.calls.length;
-  expect(await opened.gate.click(checkedEvent("translation"))).toBe(0);
+  expect(await opened.gate.click(viewEvent("translation"))).toBe(0);
   expect(opened.calls.length - before).toBe(2);
   expect(opened.dispatches).toEqual([]);
   expect(opened.gate.committed).toBe("contrast");
@@ -477,8 +472,8 @@ it("B10 catches a rejected dispatch promise and accepts the next snapshot", asyn
     },
   });
   await acceptShape(opened, "original", "s");
-  await expect(opened.gate.click(checkedEvent("translation"))).resolves.toBe(0);
-  expect(opened.dispatches).toEqual([checkedEvent("translation")]);
+  await expect(opened.gate.click(viewEvent("translation"))).resolves.toBe(0);
+  expect(opened.dispatches).toEqual([viewEvent("translation")]);
   expect(opened.gate.committed).toBe("original");
   expect(opened.gate.install).toBe("known");
   await acceptShape(opened, "contrast", "later");
@@ -500,8 +495,8 @@ it("B10 catches a synchronous dispatch throw and accepts the next snapshot", asy
     },
   });
   await acceptShape(opened, "contrast", "s");
-  await expect(opened.gate.click(checkedEvent("original"))).resolves.toBe(0);
-  expect(opened.dispatches).toEqual([checkedEvent("original")]);
+  await expect(opened.gate.click(viewEvent("original"))).resolves.toBe(0);
+  expect(opened.dispatches).toEqual([viewEvent("original")]);
   expect(opened.gate.committed).toBe("contrast");
   expect(opened.gate.install).toBe("known");
   await acceptShape(opened, "translation", "later");

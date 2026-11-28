@@ -290,17 +290,9 @@ function viewEntry(
   const click = (): void => {
     void gate.click(item.event).catch(() => undefined);
   };
-  const entry = slotEntry({ id: slot.event, label: slot.label, click }, slot);
+  const entry = { id: slot.event, label: slot.label, click };
   if (item.accelerator === undefined) return entry;
   return { ...entry, accelerator: item.accelerator };
-}
-
-function slotEntry(
-  entry: MenuItemConstructorOptions,
-  slot: ViewSlotDescription,
-): MenuItemConstructorOptions {
-  if (!("type" in slot)) return entry;
-  return { ...entry, type: slot.type, checked: slot.checked };
 }
 
 function currentMenuMatches(
@@ -334,9 +326,7 @@ function oneDescribedSlot(
   const hits = items.filter((item) => item.id === slot.event);
   const hit = hits.length === 1 ? hits[0] : undefined;
   if (hit === undefined || hit.label !== slot.label) return false;
-  if (!("type" in slot))
-    return hit.type === "normal" && sameChecked(hit.checked, false);
-  return hit.type === slot.type && sameChecked(hit.checked, slot.checked);
+  return hit.type === "normal" && sameChecked(hit.checked, false);
 }
 
 function sameChecked(actual: unknown, expected: unknown): boolean {

@@ -4,6 +4,7 @@ import { createElement, useEffect, type ComponentProps } from "react";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 
 import {
+  returnLibraryEvent,
   viewBilingualEvent,
   viewOriginalEvent,
   viewTranslationEvent,
@@ -180,10 +181,15 @@ it("changes the open reader once per view event and ignores events after leave",
       fireEvent.click(row);
       fireEvent.dblClick(row);
       diag.stage("before-reader");
-      await screen.findByRole("radio", { name: "原文" });
+      await screen.findByRole("heading", { name: "Paper" });
       diag.stage("after-reader");
       expect(seen.mounts).toBe(1);
-      expect(marked("原文")).toBe(true);
+      expect(screen.queryByRole("radiogroup", { name: "栏位" })).toBeNull();
+      expect(document.querySelector(".oi-reader-back")).toBeNull();
+      expect(
+        document.querySelector(".oi-reader-bar")?.textContent,
+      ).not.toContain("返回文献库");
+      expect(screen.queryByRole("combobox", { name: "缩放" })).toBeNull();
       diag.stage("before-event-original");
       window.dispatchEvent(new Event(viewOriginalEvent));
       diag.stage("after-event-original");
@@ -194,15 +200,10 @@ it("changes the open reader once per view event and ignores events after leave",
       window.dispatchEvent(new Event(viewTranslationEvent));
       diag.stage("after-event-translation");
       expect(callCount()).toEqual([1, 1, 1]);
-      expect(marked("译文")).toBe(true);
-      expect(marked("原文")).toBe(false);
-      expect(marked("对照")).toBe(false);
-      const back = document.querySelector(".oi-reader-bar .oi-reader-back");
-      if (!(back instanceof HTMLElement)) {
-        throw new Error("back");
-      }
+      expect(screen.queryByRole("radiogroup", { name: "栏位" })).toBeNull();
+      expect(screen.getByRole("heading", { name: "Paper" })).toBeTruthy();
       diag.stage("before-leave");
-      fireEvent.click(back);
+      window.dispatchEvent(new Event(returnLibraryEvent));
       diag.stage("after-leave");
       expect(screen.queryByRole("radiogroup", { name: "栏位" })).toBeNull();
       expect(seen.mounts).toBe(0);
@@ -301,11 +302,6 @@ function fixtureBits(place: string): void {
 
 function callCount(): readonly [number, number, number] {
   return [seen.viewOriginal, seen.viewContrast, seen.viewTranslation];
-}
-
-function marked(name: string): boolean {
-  const node = screen.getByRole("radio", { name });
-  return node instanceof HTMLInputElement && node.checked;
 }
 
 function dispatchAll(): void {

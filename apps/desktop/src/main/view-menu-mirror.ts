@@ -11,14 +11,7 @@ export type PlainViewSlot = {
   readonly event: string;
 };
 
-export type RadioViewSlot = {
-  readonly label: string;
-  readonly event: string;
-  readonly type: "radio";
-  readonly checked: boolean;
-};
-
-export type ViewSlotDescription = PlainViewSlot | RadioViewSlot;
+export type ViewSlotDescription = PlainViewSlot;
 
 const slots = [
   { label: "原文", event: viewOriginalEvent },
@@ -26,23 +19,19 @@ const slots = [
   { label: "译文", event: viewTranslationEvent },
 ] as const;
 
+/** 三种栏位都是普通菜单项。形状不写进 type 或 checked，菜单不标当前栏位。 */
 export function viewSlotDescriptions(
   shape: ViewShape,
 ): readonly ViewSlotDescription[] {
-  if (shape === "none") {
-    return slots.map((slot) => ({ label: slot.label, event: slot.event }));
+  switch (shape) {
+    case "none":
+    case "original":
+    case "contrast":
+    case "translation":
+      return slots.map((slot) => ({ label: slot.label, event: slot.event }));
+    default: {
+      const unexpected: never = shape;
+      return unexpected;
+    }
   }
-  const active = checkedEvent(shape);
-  return slots.map((slot) => ({
-    label: slot.label,
-    event: slot.event,
-    type: "radio",
-    checked: slot.event === active,
-  }));
-}
-
-function checkedEvent(shape: Exclude<ViewShape, "none">): string {
-  if (shape === "original") return viewOriginalEvent;
-  if (shape === "contrast") return viewBilingualEvent;
-  return viewTranslationEvent;
 }

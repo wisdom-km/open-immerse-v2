@@ -4,18 +4,12 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type ReactElement,
 } from "react";
 
-import {
-  BACK_LABEL,
-  BACK_TOOLTIP,
-  ERROR_TITLE,
-  LOST_PLACE,
-  pageLabel,
-} from "./copy.js";
+import { BACK_LABEL, ERROR_TITLE, LOST_PLACE, pageLabel } from "./copy.js";
 import { GoToPage, type GoToHandle } from "./go-to-page.js";
-import { HistoryControls } from "./history-controls.js";
 import { PageColumn } from "./page-column.js";
 import type { PdfPaint, ReaderClient } from "./reader-client.js";
 import { navCommands, useBoundNav, type ReaderNav } from "./use-bound-nav.js";
@@ -26,10 +20,13 @@ import { useViewMode, type ReaderViewMode } from "./use-view-mode.js";
 import { useZoom } from "./use-zoom.js";
 import { ViewModeEmpty } from "./view-mode-empty.js";
 import { selectViewMode, ViewModePanes } from "./view-mode-panes.js";
-import { ViewModeSwitch } from "./view-mode-switch.js";
-import { ZoomControls } from "./zoom-controls.js";
 
 const SKELETON_MS = 200;
+const READER_SURFACE = "#EEEBE4";
+const readerStyle = {
+  "--oi-reader-surface": READER_SURFACE,
+} as CSSProperties;
+
 export function ReaderScreen(props: {
   readonly id: string;
   readonly title: string;
@@ -74,7 +71,7 @@ export function ReaderScreen(props: {
   }, []);
   useBoundNav(
     props.onBindNav,
-    navCommands(nav, leaving.leave, openGoTo, zoom.commands, {
+    navCommands(nav, openGoTo, zoom.commands, {
       viewOriginal() {
         chooseView("original");
       },
@@ -87,19 +84,16 @@ export function ReaderScreen(props: {
     }),
   );
   return (
-    <section className="oi-reader" aria-label={props.title}>
+    <section className="oi-reader" style={readerStyle} aria-label={props.title}>
       <ReaderBar
         title={props.title}
-        leave={leaving.leave}
         viewing={viewing}
         pageCount={reading?.pageCount}
         lostPlace={session.lostPlace}
         fallbackPage={session.shownPage}
         nav={nav}
         onBindOpen={bindOpen}
-        zoom={zoom}
-        mode={view.mode}
-        onView={chooseView}
+        spokenZoom={zoom.spoken}
       />
       <ReaderBody
         mode={view.mode}
@@ -127,16 +121,13 @@ export function ReaderScreen(props: {
 
 function ReaderBar(props: {
   readonly title: string;
-  readonly leave: () => void;
   readonly viewing: boolean;
   readonly pageCount: number | undefined;
   readonly lostPlace: boolean;
   readonly fallbackPage: number | undefined;
   readonly nav: ReturnType<typeof usePositionHistory>;
   readonly onBindOpen: (handle: GoToHandle | undefined) => void;
-  readonly zoom: ReturnType<typeof useZoom>;
-  readonly mode: ReaderViewMode;
-  readonly onView: (mode: ReaderViewMode) => void;
+  readonly spokenZoom: string;
 }): ReactElement {
   const page =
     props.viewing &&
@@ -155,42 +146,20 @@ function ReaderBar(props: {
     );
   return (
     <header className="oi-reader-bar">
-      <button
-        type="button"
-        className="oi-reader-back"
-        aria-label={BACK_LABEL}
-        title={BACK_TOOLTIP}
-        onClick={props.leave}
-      >
-        ‹
-      </button>
-      {props.viewing ? (
-        <HistoryControls
-          canBack={props.nav.canBack}
-          canForward={props.nav.canForward}
-          onBack={() => {
-            props.nav.back();
-          }}
-          onForward={() => {
-            props.nav.forward();
-          }}
-        />
-      ) : null}
       <h1>{props.title}</h1>
       {page}
       <p className="oi-reader-live" role="status">
         {props.nav.spoken}
       </p>
-      <ZoomControls active={props.viewing} zoom={props.zoom} controls={false} />
+      <p className="oi-reader-zoom" role="status">
+        {props.viewing ? props.spokenZoom : ""}
+      </p>
       {props.lostPlace ? (
         <p className="oi-reader-status" role="status">
           {LOST_PLACE}
         </p>
       ) : null}
       <span className="oi-reader-gap" />
-      <ZoomControls active={props.viewing} zoom={props.zoom} status={false} />
-      <span className="oi-reader-chip" />
-      <ViewModeSwitch mode={props.mode} onSelect={props.onView} />
     </header>
   );
 }

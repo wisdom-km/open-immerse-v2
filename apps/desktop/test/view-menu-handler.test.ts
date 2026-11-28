@@ -3,10 +3,7 @@ import { expect, it } from "vitest";
 import { createViewMenuHandler } from "../src/main/view-menu-handler.js";
 import { createViewMenuEpoch } from "../src/main/view-menu-epoch.js";
 import { createViewMenuGate } from "../src/main/view-menu-gate.js";
-import {
-  viewSlotDescriptions,
-  type ViewShape,
-} from "../src/main/view-menu-mirror.js";
+import { type ViewShape } from "../src/main/view-menu-mirror.js";
 
 type Listener = (...args: unknown[]) => void;
 
@@ -36,10 +33,7 @@ function harness(sole: () => number | undefined = () => 4) {
   let release = (): void => undefined;
   let hold = false;
   const gate = createViewMenuGate({
-    replace: (descriptions) => {
-      const shape = descriptions.some((slot) => "type" in slot)
-        ? checkedShape(descriptions)
-        : "none";
+    replace: (_descriptions, shape) => {
       replaces.push(shape);
       if (!hold) return undefined;
       return new Promise<void>((done) => {
@@ -70,15 +64,6 @@ function harness(sole: () => number | undefined = () => 4) {
       done();
     },
   };
-}
-
-function checkedShape(
-  descriptions: readonly { event: string; checked?: boolean }[],
-): ViewShape {
-  const hit = descriptions.find((slot) => slot.checked === true);
-  if (hit?.event.endsWith("original")) return "original";
-  if (hit?.event.endsWith("bilingual")) return "contrast";
-  return "translation";
 }
 
 function context(id = 4) {
@@ -209,9 +194,9 @@ it("does not treat a known none repair as this submit", async () => {
   const box = harness();
   const replaces: ViewShape[] = [];
   const racing = createViewMenuGate({
-    replace: async (descriptions) => {
-      replaces.push(shapeOf(descriptions));
-      if (shapeOf(descriptions) === "original") {
+    replace: async (_descriptions, shape) => {
+      replaces.push(shape);
+      if (shape === "original") {
         await racing.noteNone("4:open:1");
       }
     },
@@ -249,8 +234,7 @@ it("does not let a same-mark pending none repair claim this none submit", async 
   const box = harness();
   const replaces: ViewShape[] = [];
   const racing = createViewMenuGate({
-    replace: async (descriptions) => {
-      const shape = shapeOf(descriptions);
+    replace: async (_descriptions, shape) => {
       replaces.push(shape);
       if (replaces.length === 1) await racing.noteNone("4:open:1");
     },
@@ -283,8 +267,8 @@ it("does not write the floor when the pending none repair fails", async () => {
   const box = harness();
   const replaces: ViewShape[] = [];
   const racing = createViewMenuGate({
-    replace: async (descriptions) => {
-      replaces.push(shapeOf(descriptions));
+    replace: async (_descriptions, shape) => {
+      replaces.push(shape);
       if (replaces.length === 1) await racing.noteNone("4:open:1");
     },
     postCheck: () => replaces.length < 2,
@@ -307,16 +291,6 @@ it("does not write the floor when the pending none repair fails", async () => {
 
 function submit(mode: string, epoch: number, generation: number) {
   return { op: "submit", mode, epoch, generation };
-}
-
-function shapeOf(
-  descriptions: ReturnType<typeof viewSlotDescriptions>,
-): ViewShape {
-  const hit = descriptions.find((slot) => "checked" in slot && slot.checked);
-  if (hit === undefined) return "none";
-  if (hit.event.endsWith("original")) return "original";
-  if (hit.event.endsWith("bilingual")) return "contrast";
-  return "translation";
 }
 
 async function waitFor(replaces: readonly ViewShape[], count: number) {
