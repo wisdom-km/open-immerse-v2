@@ -274,8 +274,13 @@ it("focuses the page field when the menu opens it", async () => {
   };
   render(screenFor(fakeClient({})));
   await screen.findByRole("button", { name: /转到页码/ });
-  openGoTo?.();
-  expect(await screen.findByRole("textbox")).toBe(document.activeElement);
+  // 框先挂上，焦点在效果里补。打开句柄若还没接上，这次打开不起作用，下一拍再试。
+  await waitFor(() => {
+    act(() => {
+      openGoTo?.();
+    });
+    expect(screen.getByRole("textbox")).toBe(document.activeElement);
+  });
 });
 
 it("keeps canvas pixels when leave unmounts before the microtask", async () => {
