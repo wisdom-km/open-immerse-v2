@@ -22,14 +22,25 @@ import { ReaderScreen } from "../../src/ui/reader-screen.js";
 afterEach(() => {
   vi.useRealTimers();
   navBinder.current = undefined;
+  leaveBinder.current = undefined;
   cleanup();
 });
 
 const navBinder: {
   current?:
-    | ((nav: { back: () => void; openGoTo: () => void } | undefined) => void)
+    | ((
+        nav:
+          | {
+              back: () => void;
+              forward: () => void;
+              openGoTo: () => void;
+            }
+          | undefined,
+      ) => void)
     | undefined;
 } = {};
+
+const leaveBinder: { current?: (() => void) | undefined } = {};
 
 it("shows the lost-place line once and hides it after scrolling", async () => {
   render(
@@ -60,8 +71,17 @@ it("does not show the lost-place line after a successful read", async () => {
   render(screenFor(fakeClient({})));
   expect(await screen.findByText("第 1 / 3 页")).toBeTruthy();
   expect(screen.queryByText(LOST_PLACE)).toBeNull();
-  expect(document.querySelector(".oi-reader-chip")?.textContent).toBe("");
-  expect(barSlots()).toBe("gap zoom-controls chip view-mode");
+  expect(document.querySelector(".oi-reader-chip")).toBeNull();
+  expect(barSlots()).toBe("gap");
+  expect(screen.queryByRole("button", { name: BACK_LABEL })).toBeNull();
+  expect(screen.queryByRole("button", { name: "后退" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "前进" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "放大" })).toBeNull();
+  expect(screen.queryByRole("combobox", { name: "缩放" })).toBeNull();
+  expect(screen.queryByRole("radiogroup", { name: "栏位" })).toBeNull();
+  expect(document.querySelector(".oi-reader")?.getAttribute("style")).toContain(
+    "#EEEBE4",
+  );
   expect(document.body.textContent).not.toMatch(/解析|已保存|原文件没有被修改/);
 });
 
@@ -77,7 +97,7 @@ it("shows the missing and unreadable sentences without a diagnostic button", asy
   expect(screen.queryByRole("button", { name: "Aa" })).toBeNull();
 });
 
-it("revokes on menu back without history and writes the visible page", async () => {
+it("keeps history back from leaving and the file menu still writes the page", async () => {
   const writes: number[] = [];
   const revokes: string[] = [];
   let left = 0;
@@ -108,6 +128,10 @@ it("revokes on menu back without history and writes the visible page", async () 
   fireEvent.keyDown(window, { key: "ArrowLeft", altKey: true });
   expect(revokes).toEqual([]);
   back?.();
+  expect(revokes).toEqual([]);
+  expect(writes).toEqual([]);
+  expect(left).toBe(0);
+  leaveReader();
   await waitFor(() => {
     expect(revokes).toEqual(["paper"]);
   });
@@ -117,6 +141,10 @@ it("revokes on menu back without history and writes the visible page", async () 
 
 it("replaces the visible page before a jump, then forward returns", async () => {
   let left = 0;
+  let nav: { back: () => void; forward: () => void } | undefined;
+  navBinder.current = (next) => {
+    nav = next;
+  };
   const view = render(
     screenFor(fakeClient({}), () => {
       left += 1;
@@ -134,18 +162,21 @@ it("replaces the visible page before a jump, then forward returns", async () => 
   jump("3");
   expect(pageText()).toBe("第 3 / 3 页");
   expect(live.textContent).toBe("第 3 / 3 页");
-  press("后退");
+  step(() => {
+    nav?.back();
+  });
   expect(pageText()).toBe("第 2 / 3 页");
   expect(live.textContent).toBe("第 2 / 3 页");
-  expect(arrow("前进")).toBeNull();
   jump("2");
   expect(live.textContent).toBe("第 2 / 3 页");
-  press("前进");
+  step(() => {
+    nav?.forward();
+  });
   expect(pageText()).toBe("第 3 / 3 页");
   column().dispatchEvent(new Event("scrollend", { bubbles: true }));
   expect(live.textContent).toBe("第 3 / 3 页");
   expect(left).toBe(0);
-  fireEvent.click(screen.getByRole("button", { name: BACK_LABEL }));
+  leaveReader();
   expect(left).toBe(1);
   fireEvent.click(screen.getByRole("button", { name: /转到页码/ }));
   enterPage("1");
@@ -298,7 +329,7 @@ it("revokes when the menu calls the callback captured before the page is shown",
   expect(writes).toEqual([1]);
 });
 
-it("revokes when the back button is clicked", async () => {
+it("revokes when the file menu leaves", async () => {
   const revokes: string[] = [];
   const writes: number[] = [];
   let left = 0;
@@ -316,6 +347,9 @@ it("revokes when the back button is clicked", async () => {
           return Promise.resolve();
         },
       })}
+      onBindLeave={(next) => {
+        leaveBinder.current = next;
+      }}
       onLeave={() => {
         left += 1;
       }}
@@ -323,7 +357,7 @@ it("revokes when the back button is clicked", async () => {
   );
   expect(await screen.findByText("第 1 / 3 页")).toBeTruthy();
   layOut(1);
-  fireEvent.click(screen.getByRole("button", { name: BACK_LABEL }));
+  leaveReader();
   await waitFor(() => {
     expect(revokes).toEqual(["paper"]);
   });
@@ -353,7 +387,7 @@ it("revokes and closes a pdf that finishes opening after leave", async () => {
   await waitFor(() => {
     expect(calls).toEqual(["open"]);
   });
-  fireEvent.click(screen.getByRole("button", { name: BACK_LABEL }));
+  leaveReader();
   release?.(
     openedPdf(() => {
       calls.push("close");
@@ -402,6 +436,9 @@ it("closes the first pdf when the screen effect runs twice", async () => {
             return Promise.resolve();
           },
         })}
+        onBindLeave={(next) => {
+          leaveBinder.current = next;
+        }}
         onLeave={() => undefined}
       />
     </StrictMode>,
@@ -413,7 +450,7 @@ it("closes the first pdf when the screen effect runs twice", async () => {
   expect(opened).toEqual([1, 2]);
   expect(revoked).toEqual(["paper"]);
   layOut(1);
-  fireEvent.click(screen.getByRole("button", { name: BACK_LABEL }));
+  leaveReader();
   await waitFor(() => {
     expect(closed).toEqual([1, 2]);
   });
@@ -449,7 +486,7 @@ it("writes, revokes, then closes the pdf when leaving", async () => {
   );
   expect(await screen.findByText("第 1 / 3 页")).toBeTruthy();
   layOut(1);
-  fireEvent.click(screen.getByRole("button", { name: BACK_LABEL }));
+  leaveReader();
   expect(order).toEqual(["write", "revoke", "close"]);
 });
 
@@ -486,7 +523,7 @@ it("closes the pdf once per open across repeated visits", async () => {
       await screen.findByRole("heading", { name: `Title ${String(round)}` }),
     ).toBeTruthy();
     expect(await screen.findByText("第 1 / 3 页")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: BACK_LABEL }));
+    leaveReader();
     await waitFor(() => {
       expect(closes).toHaveLength(round + 1);
     });
@@ -583,11 +620,17 @@ function drawnCanvas(): HTMLCanvasElement {
 function pageText(): string | null {
   return screen.getByRole("button", { name: /转到页码/ }).textContent;
 }
-function arrow(name: string): string | null {
-  return screen.getByRole("button", { name }).getAttribute("aria-disabled");
-}
 function paintFrame(): void {
   void act(() => vi.advanceTimersToNextFrame());
+}
+function step(run: () => void): void {
+  act(run);
+  paintFrame();
+}
+function leaveReader(): void {
+  const leave = leaveBinder.current;
+  if (leave === undefined) throw new Error("leave");
+  leave();
 }
 function enterPage(value: string): void {
   const field = screen.getByRole("textbox");
@@ -599,17 +642,8 @@ function jump(value: string): void {
   enterPage(value);
   paintFrame();
 }
-function press(name: string): void {
-  fireEvent.click(screen.getByRole("button", { name }));
-  paintFrame();
-}
-
 function barSlots(): string {
-  return [
-    ...document.querySelectorAll(
-      ".oi-reader-gap, .oi-reader-zoom-controls, .oi-reader-chip, .oi-reader-view-mode",
-    ),
-  ]
+  return [...document.querySelectorAll(".oi-reader-gap")]
     .map((node) => node.className.replace("oi-reader-", ""))
     .join(" ");
 }
@@ -626,6 +660,9 @@ function screenFor(
       title={title}
       client={client}
       onLeave={onLeave}
+      onBindLeave={(next) => {
+        leaveBinder.current = next;
+      }}
       onBindNav={navBinder.current}
     />
   );

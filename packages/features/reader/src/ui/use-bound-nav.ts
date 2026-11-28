@@ -45,7 +45,6 @@ type History = {
 
 export function navCommands(
   nav: History,
-  leave: () => void,
   openGoTo: { readonly current: GoToHandle | undefined },
   zoom: ZoomNav,
   view: ViewNav = idleView,
@@ -54,7 +53,6 @@ export function navCommands(
     back() {
       if (openGoTo.current?.closeOnBack() === true) return;
       if (nav.canBack) nav.back();
-      else leave();
     },
     forward() {
       nav.forward();

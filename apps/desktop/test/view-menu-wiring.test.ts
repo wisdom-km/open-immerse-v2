@@ -378,7 +378,7 @@ it("N3 notes open, retire, and renderer gone after a real commit", async () => {
   }
 });
 
-it("accepts the submitted radio and rejects the same object checked on another mode", async () => {
+it("accepts an unmarked view menu and rejects a checked item on another mode", async () => {
   const epoch = createViewMenuEpoch();
   const page = manualWindow(4);
   epoch.attach(page.win as never);
@@ -389,7 +389,7 @@ it("accepts the submitted radio and rejects the same object checked on another m
     const accepted = await report(started.handlers, "original", 1);
     expect(accepted).toEqual({ ok: true, value: { epoch: 1 } });
     expect(epoch.read(4)?.floor).toBe(1);
-    expect(checkedId(shell.current)).toBe(viewOriginalEvent);
+    expect(checkedId(shell.current)).toBeUndefined();
     const hold = deferred();
     control.wait = hold.promise;
     const pending = report(started.handlers, "contrast", 2);
@@ -408,7 +408,7 @@ it("accepts the submitted radio and rejects the same object checked on another m
   }
 });
 
-it("rejects a legal none shape when the submit asked for an active mode", async () => {
+it("rejects a marked menu when the submit asked for an active mode", async () => {
   const epoch = createViewMenuEpoch();
   const page = manualWindow(4);
   epoch.attach(page.win as never);
@@ -420,8 +420,8 @@ it("rejects a legal none shape when the submit asked for an active mode", async 
     control.wait = hold.promise;
     const pending = report(started.handlers, "translation", 1);
     for (const item of plainSlots(shell.current)) {
-      item.type = "normal";
-      item.checked = false;
+      item.type = "radio";
+      item.checked = item.id === viewTranslationEvent;
     }
     hold.resolve();
     await expect(pending).resolves.toEqual({

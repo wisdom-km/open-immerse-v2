@@ -11,6 +11,7 @@ export type StageMark = string;
 export type ViewMenuGatePorts = {
   readonly replace: (
     descriptions: readonly ViewSlotDescription[],
+    shape: ViewShape,
   ) => void | Promise<void>;
   readonly postCheck: () => boolean | Promise<boolean>;
   readonly dispatch: (event: string) => void | Promise<void>;
@@ -485,7 +486,7 @@ async function replaceShape(
   if (destroyedNow(state)) return "failed";
   const attempt = state.attempts.next();
   try {
-    await ports.replace(viewSlotDescriptions(shape));
+    await ports.replace(viewSlotDescriptions(shape), shape);
   } catch {
     return "failed";
   }

@@ -500,11 +500,9 @@ function countingGate(): {
     hold: undefined as Promise<void> | undefined,
   };
   const gate = createViewMenuGate({
-    replace(descriptions) {
+    replace(_descriptions, shape) {
       record.replaces += 1;
-      shapes.push(
-        descriptions.some((slot) => "type" in slot) ? "active" : "none",
-      );
+      shapes.push(shape);
     },
     async postCheck() {
       if (record.hold) await record.hold;

@@ -36,46 +36,54 @@ it("keeps one page column, page, history, and zoom across modes", async () => {
       }}
     />,
   );
-  expect(checked()).toBe("原文");
+  expect(shownMode()).toBe("原文");
   expect(await screen.findByText("第 1 / 3 页")).toBeTruthy();
-  const openedZoom = selectedZoomLabel();
-  fireEvent.click(screen.getByRole("button", { name: "放大" }));
-  const zoomed = selectedZoomLabel();
-  expect(zoomed).not.toBe(openedZoom);
+  expect(spokenZoom()).toBe("");
+  act(() => {
+    nav?.zoomIn();
+  });
+  const zoomed = spokenZoom();
   expect(zoomed).toBe("110%");
-  expect(zoomSelect().textContent).not.toBe(zoomed);
   vi.useFakeTimers();
   layOut(2);
   jump("3");
   expect(pageText()).toBe("第 3 / 3 页");
-  expect(movable("后退")).toBe(true);
-  expect(movable("前进")).toBe(false);
+  expect(screen.queryByRole("button", { name: "后退" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "前进" })).toBeNull();
+  expect(screen.queryByRole("radiogroup", { name: "栏位" })).toBeNull();
   const column = pageColumn();
   const main = document.querySelector(".oi-reader-main");
   const writes = seen.writes;
   expect(seen.opens).toBe(1);
-  for (const name of ["对照", "译文", "原文"] as const) {
-    fireEvent.click(screen.getByRole("radio", { name }));
-    expect(checked()).toBe(name);
+  for (const step of [
+    ["对照", "viewContrast"],
+    ["译文", "viewTranslation"],
+    ["原文", "viewOriginal"],
+  ] as const) {
+    act(() => {
+      nav?.[step[1]]();
+    });
+    expect(shownMode()).toBe(step[0]);
     expect(pageColumn()).toBe(column);
     expect(document.querySelector(".oi-reader-main")).toBe(main);
     expect(document.querySelectorAll(".oi-reader-main")).toHaveLength(1);
     expect(pageText()).toBe("第 3 / 3 页");
-    expect(selectedZoomLabel()).toBe(zoomed);
-    expect(movable("后退")).toBe(true);
-    expect(movable("前进")).toBe(false);
+    expect(spokenZoom()).toBe(zoomed);
     expect(seen.opens).toBe(1);
     expect(seen.writes).toBe(writes);
   }
   expect(screen.queryByText(VIEW_EMPTY_COPY)).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "后退" }));
+  act(() => {
+    nav?.back();
+  });
   paintFrame();
   expect(pageText()).toBe("第 2 / 3 页");
-  expect(movable("前进")).toBe(true);
   expect(pageColumn()).toBe(column);
-  expect(selectedZoomLabel()).toBe(zoomed);
+  expect(spokenZoom()).toBe(zoomed);
   expect(seen.writes).toBe(writes);
-  fireEvent.click(screen.getByRole("button", { name: "前进" }));
+  act(() => {
+    nav?.forward();
+  });
   paintFrame();
   expect(pageText()).toBe("第 3 / 3 页");
   expect(pageColumn()).toBe(column);
@@ -88,14 +96,13 @@ it("keeps one page column, page, history, and zoom across modes", async () => {
   act(() => {
     nav?.viewTranslation();
   });
-  expect(checked()).toBe("译文");
+  expect(shownMode()).toBe("译文");
   expect(pageColumn()).toBe(column);
   expect(column.isConnected).toBe(true);
   expect(column.closest("[inert]")).toBeTruthy();
   expect(column.contains(document.activeElement)).toBe(false);
-  expect(document.activeElement?.id).toBe("oi-reader-view-translation");
   expect(pageText()).toBe("第 3 / 3 页");
-  expect(selectedZoomLabel()).toBe(zoomed);
+  expect(spokenZoom()).toBe(zoomed);
   expect(seen.opens).toBe(1);
   expect(seen.writes).toBe(writes);
   const link = screen.getByRole("link", { name: "切到原文（Ctrl+1）" });
@@ -103,15 +110,18 @@ it("keeps one page column, page, history, and zoom across modes", async () => {
   act(() => {
     nav?.viewOriginal();
   });
-  expect(document.activeElement?.id).toBe("oi-reader-view-original");
-  expect(checked()).toBe("原文");
+  expect(link.isConnected).toBe(false);
+  expect(document.activeElement?.closest("[data-view-mode-return]")).toBeNull();
+  expect(shownMode()).toBe("原文");
   expect(screen.queryByText(VIEW_EMPTY_COPY)).toBeNull();
   expect(pageText()).toBe("第 3 / 3 页");
   expect(seen.opens).toBe(1);
   expect(seen.writes).toBe(writes);
   vi.useRealTimers();
   const stored = localStorage.length;
-  fireEvent.click(screen.getByRole("radio", { name: "译文" }));
+  act(() => {
+    nav?.viewTranslation();
+  });
   view.rerender(
     <ReaderScreen
       id="other"
@@ -123,7 +133,7 @@ it("keeps one page column, page, history, and zoom across modes", async () => {
       }}
     />,
   );
-  expect(checked()).toBe("原文");
+  expect(shownMode()).toBe("原文");
   expect(localStorage.length).toBe(stored);
   expect(await screen.findByText("第 1 / 3 页")).toBeTruthy();
   expect(seen.opens).toBe(2);
@@ -150,8 +160,12 @@ it("reports the slot when the reader opens and when the slot changes", async () 
   );
   expect(reported).toEqual(["original"]);
   expect(await screen.findByText("第 1 / 3 页")).toBeTruthy();
-  fireEvent.click(screen.getByRole("radio", { name: "对照" }));
-  fireEvent.click(screen.getByRole("radio", { name: "译文" }));
+  act(() => {
+    nav?.viewContrast();
+  });
+  act(() => {
+    nav?.viewTranslation();
+  });
   fireEvent.click(screen.getByRole("link", { name: "切到原文（Ctrl+1）" }));
   if (nav === undefined) throw new Error("nav");
   nav.viewContrast();
@@ -172,7 +186,8 @@ it("reports the slot when the reader opens and when the slot changes", async () 
     />,
   );
   expect(reported.at(-1)).toBe("original");
-  expect(await screen.findByRole("radio", { name: "原文" })).toBeTruthy();
+  expect(screen.queryByRole("radiogroup", { name: "栏位" })).toBeNull();
+  expect(await screen.findByRole("heading", { name: "Next" })).toBeTruthy();
 });
 
 it("does not replace loading or an error with the empty state", async () => {
@@ -180,16 +195,22 @@ it("does not replace loading or an error with the empty state", async () => {
   const pending = new Promise<{ ok: true }>((resolve) => {
     release = resolve;
   });
+  let nav: ReaderNav | undefined;
   const view = render(
     <ReaderScreen
       id="paper"
       title="Paper"
       client={client({ opens: 0, writes: 0 }, { openDocument: () => pending })}
       onLeave={() => undefined}
+      onBindNav={(next) => {
+        nav = next;
+      }}
     />,
   );
-  expect(await screen.findByRole("radio", { name: "原文" })).toBeTruthy();
-  fireEvent.click(screen.getByRole("radio", { name: "译文" }));
+  expect(screen.queryByText(VIEW_EMPTY_COPY)).toBeNull();
+  act(() => {
+    nav?.viewTranslation();
+  });
   expect(screen.queryByText(VIEW_EMPTY_COPY)).toBeNull();
   expect(document.querySelector(".oi-reader-column")).toBeNull();
   release?.({ ok: true });
@@ -205,50 +226,32 @@ it("does not replace loading or an error with the empty state", async () => {
         },
       )}
       onLeave={() => undefined}
+      onBindNav={(next) => {
+        nav = next;
+      }}
     />,
   );
   expect(await screen.findByText(ERROR_TITLE)).toBeTruthy();
   expect(screen.getByText(MISSING_DOCUMENT)).toBeTruthy();
-  fireEvent.click(screen.getByRole("radio", { name: "对照" }));
+  act(() => {
+    nav?.viewContrast();
+  });
   expect(screen.getByText(ERROR_TITLE)).toBeTruthy();
   expect(screen.queryByText(VIEW_EMPTY_COPY)).toBeNull();
 });
 
-function checked(): string {
-  const chosen = [
-    screen.getByRole("radio", { name: "原文" }),
-    screen.getByRole("radio", { name: "对照" }),
-    screen.getByRole("radio", { name: "译文" }),
-  ].filter((node) => node instanceof HTMLInputElement && node.checked);
-  expect(chosen).toHaveLength(1);
-  return (chosen[0]?.parentElement?.textContent ?? "").trim();
+function shownMode(): "原文" | "对照" | "译文" {
+  if (screen.queryByText(VIEW_EMPTY_COPY) === null) return "原文";
+  const column = document.querySelector(".oi-reader-column");
+  return column?.closest("[inert]") ? "译文" : "对照";
 }
 
-function selectedZoomLabel(): string {
-  const selected = zoomSelect().selectedOptions[0];
-  if (selected === undefined) {
-    throw new Error("zoom option");
-  }
-  return selected.text;
-}
-
-function zoomSelect(): HTMLSelectElement {
-  const node = screen.getByRole("combobox", { name: "缩放" });
-  if (!(node instanceof HTMLSelectElement)) {
-    throw new Error("zoom");
-  }
-  return node;
+function spokenZoom(): string {
+  return document.querySelector(".oi-reader-zoom")?.textContent ?? "";
 }
 
 function pageText(): string | null {
   return screen.getByRole("button", { name: /转到页码/ }).textContent;
-}
-
-function movable(name: "后退" | "前进"): boolean {
-  return (
-    screen.getByRole("button", { name }).getAttribute("aria-disabled") !==
-    "true"
-  );
 }
 
 function jump(value: string): void {

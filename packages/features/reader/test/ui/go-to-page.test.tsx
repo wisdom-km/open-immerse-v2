@@ -41,7 +41,6 @@ it("back closes the open page box and skips history and leave", () => {
   act(() => {
     navCommands(
       { canBack: true, back: () => (hit.history += 1), forward: noop },
-      () => (hit.leave += 1),
       { current: go },
       { zoomIn: noop } as ZoomNav,
     ).back();

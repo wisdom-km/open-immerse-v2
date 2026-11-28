@@ -79,7 +79,7 @@ test("field stays put on back", async ({ desktop }) => {
   await expect(page.getByRole("button", { name: /第 1 \/ 5/ })).toBeFocused();
 });
 
-test("jumps with the menu, steps back, then leaves when history is empty", async ({
+test("jumps with the menu, steps back, and history back stays in the reader", async ({
   desktop,
 }) => {
   const page = desktop.page;
@@ -95,6 +95,8 @@ test("jumps with the menu, steps back, then leaves when history is empty", async
     page.getByRole("button", { name: "转到页码，第 1 / 5 页" }),
   ).toBeVisible();
   await menuBack(desktop.app, page);
+  await expect(page.locator(".oi-reader")).toHaveCount(1);
+  await clickMenu(desktop.app, "返回文献库");
   await expect(page.locator(".oi-reader")).toHaveCount(0);
 });
 
@@ -187,7 +189,7 @@ async function barFont(page: Page): Promise<string> {
 
 async function zoomText(page: Page): Promise<string> {
   const value: unknown = await page.evaluate(
-    "(() => { const node = document.querySelector('.oi-reader-zoom-controls option[value=current]'); return node === null ? '' : node.textContent; })()",
+    "(() => { const node = document.querySelector('.oi-reader-zoom'); return node === null ? '' : node.textContent; })()",
   );
   if (typeof value !== "string") throw new Error("zoom text");
   return value;
