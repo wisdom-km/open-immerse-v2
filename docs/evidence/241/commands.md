@@ -30,3 +30,18 @@ Node `/home/ubuntu/.nvm/versions/node/v22.23.4/bin/node`，版本 v22.23.4。`GA
 | --- | --- | --- |
 | `corepack pnpm exec eslint apps/desktop/e2e/reader-nav.spec.ts --max-warnings 0` | 0 | 无警告 |
 | `corepack pnpm exec prettier --check apps/desktop/e2e/reader-nav.spec.ts docs/evidence/241/commands.md` | 0 | 格式符合 |
+
+## CI `177cac4` 的 node
+
+[node](https://github.com/wisdom-km/open-immerse-v2/actions/runs/46175282719/job/141072467454) 失败。201 个文件里 200 通过、1 失败。1006 条里 1005 通过、1 失败。失败的是 `packages/features/reader/test/ui/reader-screen.test.tsx` 的「focuses the page field when the menu opens it」。页码框已经出现，`document.activeElement` 仍是 `body`。同一 run 的 [desktop-e2e-windows](https://github.com/wisdom-km/open-immerse-v2/actions/runs/46175282719/job/141072467172) 通过，32 条都过。
+
+本地把这条用例连开 20 次，18 次过、2 次同样失败。菜单打开只调用 `setEditing(true)`，焦点在随后的效果里写上。`findByRole("textbox")` 可以在效果之前返回。`efdfb38` 在 `act` 里打开，并用 `waitFor` 等到框就是焦点；句柄还没接上时下一拍再打开。
+
+`efdfb38` 之前在工作树上跑了下面的命令。没有重跑 `pnpm test`、`pnpm run check`，没有启动 Electron。
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| 修复后把该用例冷启动 30 次：`corepack pnpm exec vitest run packages/features/reader/test/ui/reader-screen.test.tsx --test-name-pattern "focuses the page field when the menu opens it"` | 0 | 30 次都通过 |
+| `corepack pnpm exec vitest run packages/features/reader/test/ui/reader-screen.test.tsx` | 0 | 20 条通过 |
+| `corepack pnpm exec eslint packages/features/reader/test/ui/reader-screen.test.tsx --max-warnings 0` | 0 | 无警告 |
+| `corepack pnpm exec prettier --check packages/features/reader/test/ui/reader-screen.test.tsx` | 0 | 格式符合 |
