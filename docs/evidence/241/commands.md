@@ -45,3 +45,15 @@ Node `/home/ubuntu/.nvm/versions/node/v22.23.4/bin/node`，版本 v22.23.4。`GA
 | `corepack pnpm exec vitest run packages/features/reader/test/ui/reader-screen.test.tsx` | 0 | 20 条通过 |
 | `corepack pnpm exec eslint packages/features/reader/test/ui/reader-screen.test.tsx --max-warnings 0` | 0 | 无警告 |
 | `corepack pnpm exec prettier --check packages/features/reader/test/ui/reader-screen.test.tsx` | 0 | 格式符合 |
+
+## 只打开一次再等焦点
+
+在 `affd7d9` 的工作树上把这条用例改成：`act` 里调用一次 `openGoTo()`，然后 `waitFor` 到 textbox 就是 `document.activeElement`。这一改没有提交，试完已从工作树去掉。没有改 `go-to-page.tsx`。没有启动 Electron。
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| 冷启动 30 次：`corepack pnpm exec vitest run packages/features/reader/test/ui/reader-screen.test.tsx --test-name-pattern "focuses the page field when the menu opens it" --retry 0` | 29 次 0，1 次 1 | 失败那次约 1037ms。`Unable to find role="textbox"`。顶栏仍是按钮「转到页码，第 1 / 3 页」。输入框没有留下，焦点也就没有落到它上面 |
+| `corepack pnpm exec eslint packages/features/reader/test/ui/reader-screen.test.tsx --max-warnings 0` | 0 | 无警告。跑在未提交的那一改上 |
+| `corepack pnpm exec prettier --check packages/features/reader/test/ui/reader-screen.test.tsx` | 0 | 格式符合。跑在未提交的那一改上 |
+
+已在分支上的 `efdfb38` 仍是：在 `waitFor` 里打开，并等到框就是焦点。那一版此前 30 次冷启动都通过。这次单次打开没有替换它。
