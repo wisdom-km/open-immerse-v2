@@ -57,3 +57,7 @@ Node `/home/ubuntu/.nvm/versions/node/v22.23.4/bin/node`，版本 v22.23.4。`GA
 | `corepack pnpm exec prettier --check packages/features/reader/test/ui/reader-screen.test.tsx` | 0 | 格式符合。跑在未提交的那一改上 |
 
 已在分支上的 `efdfb38` 仍是：在 `waitFor` 里打开，并等到框就是焦点。那一版此前 30 次冷启动都通过。这次单次打开没有替换它。
+
+## 02:42 批准只登记
+
+Wisdom 2026-11-29 02:42 原话「批准为 PR241@ece3d0a 新编 Windows 桌面并做人工对照」写入 `docs/approvals.md`。精确 tip `ece3d0ac44f42eb71e2ef661facc4a76af97ca32` 的 tree 是 `8e4ef4d169b5d95e5930ae91a6e924f5ae2606d1`，与 `git rev-parse ece3d0a^{tree}` 一致。本环境没有新编 Windows 桌面，没有启动 Electron，没有代点或强杀应用，也没有重置 58a860d / 31dba901 的 1/1 构建计数。
