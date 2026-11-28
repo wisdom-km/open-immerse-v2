@@ -17,3 +17,16 @@ Node `/home/ubuntu/.nvm/versions/node/v22.23.4/bin/node`，版本 v22.23.4。`GA
 `check-file-size` 打印 `view-menu-gate.ts` 604 行，超过 600 的提示。父提交该文件是 603 行，提示原本就有，脚本退出码仍是 0。
 
 这不是真机 PASS。菜单圆点没有在 Windows 上目视确认。
+
+## CI `44749f1` 的 Windows e2e
+
+[desktop-e2e-windows](https://github.com/wisdom-km/open-immerse-v2/actions/runs/46174685505/job/141070689136) 在 `44749f1` 失败。32 条里 31 条通过。失败的是 `e2e/reader-nav.spec.ts` 的「ctrl wheel enlarges the pdf column and a plain wheel does not」。画布宽度已经变大，窗口缩放仍是 1，标题字号没变。`.oi-reader-zoom` 在那一拍仍是空字符串，和放大前相同。
+
+顶栏上的缩放下拉已去掉。这条用例改读读屏状态。滚轮调用 `zoomIn(true)`，百分比在 `ANNOUNCE_MS`（300）之后才写入。画布在 `setPercent` 后就变宽，所以立刻读文本会读到空。修复提交 `441be0d` 等读屏文本离开放大前的值，再断言普通滚轮不改它。本环境不启动 Electron，这条 Windows e2e 没有在本地重跑。
+
+`441be0d` 上只跑了下面两条，没有重跑 `pnpm test` 或 `pnpm run check`。
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| `corepack pnpm exec eslint apps/desktop/e2e/reader-nav.spec.ts --max-warnings 0` | 0 | 无警告 |
+| `corepack pnpm exec prettier --check apps/desktop/e2e/reader-nav.spec.ts docs/evidence/241/commands.md` | 0 | 格式符合 |
