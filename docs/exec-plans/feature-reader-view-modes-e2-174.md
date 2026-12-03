@@ -413,3 +413,48 @@ import 移到观察之前发生在 `0e3eb2a`，同一笔还加了 20 秒。不�
 `170070c` 与 `1ff89e5` 的超时仍不能倒推。20 秒偏差仍不追认。不修产品。不把 import 挪进 hook。
 
 这一笔只在 `shell.test.ts` 加诊断，不是修复。mock 工厂进入、`importOriginal` 返回后、工厂返回，和用例里的 Shell import 共用 `diag.state.startedAt`。状态放在 `vi.hoisted`，避免工厂提升时读到未初始化绑定。fixture 在安装后、import 前、render 前各打一行布尔和键个数，不调用这些方法。另外用 50ms 的 `setInterval` 累计 tick 和最大间隔，阶段行带上这两个数。不新增 `await`，不等新的 timer。`finally` 和 `afterEach` 都 `clearInterval`。断言、时限、mock 返回的真实 `ReaderScreen` 不变。只成功也不宣布根因或低风险。未进入工厂是加载或转换边界。停在 `importOriginal` 只说明卡在入口导入。长区间里 tick 还在增加，支持异步等待；tick 停住，支持事件循环或调度停顿。不能单凭 tick 断言 CPU 或 `pdfjs`。
+
+## 2026-12-04 E2-2
+
+上面的历史原句保留。本段不改写更早段落。它记录 2026-12-04 的开工范围。文首基线 `dc35b82`、2026-11-23 段的开工基线 `6f23e38`，以及交接里把标题栏 `radiogroup`「栏位」写成验收的句子，都留在原处。现行开工以本段为准。
+
+Wisdom 原话是「按推荐：同一分支改计划，补 clickMenu 对照/原文/译文 e2e，只给空态补 forced-colors 继承；不必先请 Loom；S3 冲突留给 S3；不合入 PR238；不发版」。登记在 [评论 7386113129](https://github.com/wisdom-km/open-immerse-v2/issues/174#issuecomment-7386113129)。
+
+开工基线是当前 main `e76bc90841e59b24355496f6947e29a97ba0a420`，tree `911859a26919483f5c8bd61cceb8fa3704c654d5`，唯一 parent `6ee0b9388e2a0945f5a96af0d107e543175e3fa7`。分支是 `feature/reader-view-modes-e2-2-174`。同一分支追加本段，不另开纯文档 PR。保持 Draft。不 Ready，不合入，不发版，不 force-push。不改 PR #238、旧 PR #240、旧 PR #241。
+
+E2-0 与 E2-1 已随 PR #237 合入。干净顶栏已随 PR #243 合入。顶栏只留标题和页码。现行读法是 [docs/reader-chrome-clarification.md](../reader-chrome-clarification.md)。H2、E2-04、标题栏 `radiogroup`「栏位」不再验收。不把栏位分段放回标题栏。
+
+原 E2-2 四项在这条基线上的对照：
+
+| 项 | 现行 |
+| --- | --- |
+| 链接文字的第二支 | 已落地。`copy.ts` 有 Windows 与 mac 两句。`view-mode-empty.test.tsx` 覆盖两句。本段不重做 |
+| shell 事件单测 | 已落地，划在 E2-1，PR #242 补了 `reportViewMenu`。`shell.test.ts` 断言栏位 `radiogroup` 为 null。本段不重做，也不删这些断言 |
+| `clickMenu` 栏位 e2e | 本分支补上。`reader-nav.spec.ts` 只用已有 `clickMenu`，调用 `clickMenu("对照")`、`clickMenu("原文")`、`clickMenu("译文")`。断言对照右栏、回到原文、译文空态。不按 Ctrl+1/2/3，不把加速键写成 e2e 已覆盖。不把标题栏 radio 写成验收 |
+| `forced-colors` | 按干净顶栏改写。要继承系统色的新控件只剩空态。见下节 |
+
+S3 仍排除。seam 计划里 S3「接受原文后才是恰一勾的 radio」与已批准 R04b「菜单不标当前栏位」冲突。留给 S3 另定。本分支不加 radio、checked、圆点或对勾。`reportViewMenu` 的 submit 不等于菜单勾选。
+
+不做翻译，不出现「开始翻译」或「去设置」。不改 core、contracts、main、preload、CI、锁、DESIGN、`docs/design-principles.md`。不改显示设置，不为取证改显示缩放。本范围没有新的放置或布局，不先请 Loom。若要把强制色做成新的可见皮肤、改顶栏结构、改空态排版，或把栏位控件放回标题栏，就停。
+
+### forced-colors
+
+空态不新增 `@media (forced-colors: active)` 规则。这不是高对比 PASS，也不是 DS-04 或 UIX-20 的手动通过。没有改系统显示设置。
+
+依据都在基线 `e76bc908` 的 `apps/desktop/src/renderer/reader.css`。本分支不改这个文件。
+
+- `.oi-reader` 的 `color` 是 `var(--oi-reader-ink, CanvasText)`。仓库里没有定义 `--oi-reader-ink`，所以用到的是系统色 `CanvasText`。
+- `.oi-reader-view-empty` 与其中的 `a` 已是 `color: inherit`，跟着阅读壳的 `CanvasText`。
+- 空态链接的 `:focus-visible` 与页码按钮共用一条。`outline` 用 `var(--oi-reader-focus, CanvasText)`。仓库里没有定义 `--oi-reader-focus`，焦点色回落是系统色 `CanvasText`。
+- 空态自己不设背景。壳的背景是 `--oi-reader-surface: #EEEBE4`。强制色模式里，浏览器把非系统色的 `background-color` 用值改成 `Canvas`。空态没有单独的底色。
+- 仓库没有 `forced-color-adjust: none`。系统色关键字在强制色下保留。
+
+因此现有 `color: inherit` 与 `CanvasText` 焦点回落已经覆盖空态的系统色继承。再写一条只作用于空态的强制色规则，会重复浏览器已经做的替换，或者变成另一套可见配色。这里不新增规则。
+
+### 这次的文件
+
+- `docs/exec-plans/feature-reader-view-modes-e2-174.md`：追加本段。
+- `docs/approvals.md`：登记 2026-12-04 01:10。
+- `apps/desktop/e2e/reader-nav.spec.ts`：补栏位 `clickMenu`。
+
+不改 `reader.css`。
