@@ -82,6 +82,43 @@ test("field stays put on back", async ({ desktop }) => {
   await expect(page.getByRole("button", { name: /第 1 \/ 5/ })).toBeFocused();
 });
 
+test("shows the contrast right pane, the original again, and the translation empty state from the menu", async ({
+  desktop,
+}) => {
+  const page = desktop.page;
+  await openSample(desktop.app, page, 5);
+  const pages = page.getByRole("button", { name: "转到页码，第 1 / 5 页" });
+  await expect(pages).toBeVisible();
+  await expect(emptyState(page)).toHaveCount(0);
+
+  await clickMenu(desktop.app, "对照");
+  await expect(page.locator(".oi-reader-panes > .oi-reader-pane")).toHaveCount(
+    2,
+  );
+  await expect(contrastColumn(page)).toBeVisible();
+  await expect(contrastEmpty(page)).toBeVisible();
+  await expect(emptyState(page)).toBeVisible();
+  await expect.poll(async () => columnInert(page)).toBe(false);
+  await expect(pages).toBeVisible();
+  await expect(page.locator(".oi-reader")).toHaveCount(1);
+
+  await clickMenu(desktop.app, "原文");
+  await expect(emptyState(page)).toHaveCount(0);
+  await expect(page.locator(".oi-reader-column")).toBeVisible();
+  await expect.poll(async () => columnInert(page)).toBe(false);
+  await expect(pages).toBeVisible();
+  await expect(page.locator(".oi-reader")).toHaveCount(1);
+
+  await clickMenu(desktop.app, "译文");
+  await expect(emptyState(page)).toBeVisible();
+  await expect(page.locator(".oi-reader-column")).toHaveCount(1);
+  await expect.poll(async () => columnInert(page)).toBe(true);
+  await expect(pages).toBeVisible();
+  await expect(page.locator(".oi-reader")).toHaveCount(1);
+  await expect(page.getByText("开始翻译", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("去设置", { exact: true })).toHaveCount(0);
+});
+
 test("jumps with the menu, steps back, and history back stays in the reader", async ({
   desktop,
 }) => {
@@ -102,6 +139,34 @@ test("jumps with the menu, steps back, and history back stays in the reader", as
   await clickMenu(desktop.app, "返回文献库");
   await expect(page.locator(".oi-reader")).toHaveCount(0);
 });
+
+const emptySentence = "本阶段暂不提供译文，请先阅读原文。";
+
+function emptyState(page: Page): ReturnType<Page["getByText"]> {
+  return page.getByText(emptySentence, { exact: true });
+}
+
+function contrastColumn(page: Page): ReturnType<Page["locator"]> {
+  return page
+    .locator(".oi-reader-panes > .oi-reader-pane")
+    .nth(0)
+    .locator(".oi-reader-column");
+}
+
+function contrastEmpty(page: Page): ReturnType<Page["locator"]> {
+  return page
+    .locator(".oi-reader-panes > .oi-reader-pane")
+    .nth(1)
+    .locator(".oi-reader-view-empty");
+}
+
+async function columnInert(page: Page): Promise<boolean> {
+  const value: unknown = await page.evaluate(
+    "(() => { const column = document.querySelector('.oi-reader-column'); return column !== null && column.closest('[inert]') !== null; })()",
+  );
+  if (typeof value !== "boolean") throw new Error("column inert");
+  return value;
+}
 
 async function openSample(
   app: ElectronApplication,
