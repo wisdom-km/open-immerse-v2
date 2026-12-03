@@ -64,8 +64,11 @@ test("ctrl wheel enlarges the pdf column and a plain wheel does not", async ({
     .toBeGreaterThan(width);
   expect(await windowZoom(desktop.app)).toBe(1);
   expect(await barFont(page)).toBe(title);
+  // 滚轮先改页面。读屏百分比在手势停稳后才写入，不能在画布变宽的同一拍读取。
+  await expect
+    .poll(async () => zoomText(page), { timeout: 10_000 })
+    .not.toBe(before);
   const zoomed = await zoomText(page);
-  expect(zoomed).not.toBe(before);
   await page.mouse.wheel(0, -400);
   expect(await zoomText(page)).toBe(zoomed);
 });
@@ -79,7 +82,7 @@ test("field stays put on back", async ({ desktop }) => {
   await expect(page.getByRole("button", { name: /第 1 \/ 5/ })).toBeFocused();
 });
 
-test("jumps with the menu, steps back, then leaves when history is empty", async ({
+test("jumps with the menu, steps back, and history back stays in the reader", async ({
   desktop,
 }) => {
   const page = desktop.page;
@@ -95,6 +98,8 @@ test("jumps with the menu, steps back, then leaves when history is empty", async
     page.getByRole("button", { name: "转到页码，第 1 / 5 页" }),
   ).toBeVisible();
   await menuBack(desktop.app, page);
+  await expect(page.locator(".oi-reader")).toHaveCount(1);
+  await clickMenu(desktop.app, "返回文献库");
   await expect(page.locator(".oi-reader")).toHaveCount(0);
 });
 
@@ -187,7 +192,7 @@ async function barFont(page: Page): Promise<string> {
 
 async function zoomText(page: Page): Promise<string> {
   const value: unknown = await page.evaluate(
-    "(() => { const node = document.querySelector('.oi-reader-zoom-controls option[value=current]'); return node === null ? '' : node.textContent; })()",
+    "(() => { const node = document.querySelector('.oi-reader-zoom'); return node === null ? '' : node.textContent; })()",
   );
   if (typeof value !== "string") throw new Error("zoom text");
   return value;

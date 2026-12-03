@@ -18,6 +18,9 @@ it("uses the approved Windows sentence and a text link", () => {
   const onOriginal = vi.fn();
   render(<ViewModeEmpty onOriginal={onOriginal} />);
   const region = emptyRegion();
+  expect(region.style.textAlign).toBe("center");
+  expect(region.style.alignItems).toBe("");
+  expect(region.style.justifyContent).toBe("");
   expect(copyText(region)).toBe(APPROVED_EMPTY);
   expect(
     region.querySelector("[data-slot='view-mode-empty-degrade']")?.textContent,

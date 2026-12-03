@@ -22,9 +22,9 @@ it("reads real menu items after menu will show", async () => {
   try {
     const reports = parseReports(await runElectron(await compilePair(dir)));
     expectPlain(reportFor(reports, "none"));
-    expectRadio(reportFor(reports, "original"), "原文");
-    expectRadio(reportFor(reports, "contrast"), "对照");
-    expectRadio(reportFor(reports, "translation"), "译文");
+    expectPlain(reportFor(reports, "original"));
+    expectPlain(reportFor(reports, "contrast"));
+    expectPlain(reportFor(reports, "translation"));
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -195,11 +195,4 @@ function expectPlain(report: Report): void {
     expect(slot.type).toBe("normal");
     expect(slot.checked).toBe(false);
   }
-}
-
-function expectRadio(report: Report, label: string): void {
-  const slots = slotsOf(report);
-  for (const slot of slots) expect(slot.type).toBe("radio");
-  const checked = slots.filter((slot) => slot.checked);
-  expect(checked.map((slot) => slot.label)).toEqual([label]);
 }

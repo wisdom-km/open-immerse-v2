@@ -1,4 +1,5 @@
 .oi-reader {
+  --oi-reader-surface: #EEEBE4;
   position: fixed;
   inset: 0;
   display: flex;
@@ -16,25 +17,10 @@
   padding: 0 var(--oi-space-3, 0.75rem);
 }
 
-.oi-reader-back {
-  width: 1.75rem;
-  height: 1.75rem;
-  border: 0;
-  background: transparent;
-  color: var(--oi-text-2, CanvasText);
-}
-
-.oi-reader-back:focus-visible,
-.oi-reader-zoom-controls :focus-visible,
-.oi-reader-view-mode input:focus-visible,
+button.oi-reader-pages:focus-visible,
 .oi-reader-view-empty a:focus-visible {
   outline: var(--oi-focus-width, 2px) solid var(--oi-reader-focus, CanvasText);
   outline-offset: var(--oi-focus-offset, 2px);
-}
-
-.oi-reader-back[aria-disabled="true"],
-.oi-reader-zoom-controls button[aria-disabled="true"] {
-  opacity: 0.45;
 }
 
 .oi-reader-live,
@@ -46,26 +32,6 @@
   clip-path: inset(50%);
   margin: 0;
   white-space: nowrap;
-}
-
-.oi-reader-zoom-controls {
-  display: flex;
-  align-items: center;
-  gap: var(--oi-space-1, 0.25rem);
-}
-
-.oi-reader-zoom-controls button,
-.oi-reader-zoom-controls select {
-  min-width: 1.75rem;
-  min-height: 1.75rem;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-}
-
-.oi-reader-zoom-controls select {
-  width: 5rem;
 }
 
 button.oi-reader-pages {
@@ -82,11 +48,6 @@ button.oi-reader-pages {
 
 .oi-reader-gap {
   flex: 1;
-}
-
-.oi-reader-chip {
-  width: 1.5rem;
-  height: 1.5rem;
 }
 
 .oi-reader-main {
@@ -118,7 +79,7 @@ button.oi-reader-pages {
 .oi-reader-sheet {
   box-sizing: content-box;
   border: 1px solid var(--oi-reader-line, ButtonText);
-  background: var(--oi-reader-surface, Canvas);
+  background: #fff;
 }
 
 .oi-reader-error {
@@ -135,24 +96,6 @@ button.oi-reader-pages {
   .oi-reader-skeleton {
     animation: none;
   }
-}
-
-.oi-reader-view-mode {
-  display: flex;
-  align-items: center;
-  gap: var(--oi-space-2, 0.5rem);
-  margin: 0;
-  padding: 0;
-  border: 0;
-  min-inline-size: 0;
-}
-
-.oi-reader-view-mode label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--oi-space-1, 0.25rem);
-  min-width: 1.5rem;
-  min-height: 1.5rem;
 }
 
 .oi-reader-panes {
@@ -184,6 +127,7 @@ button.oi-reader-pages {
   min-width: 0;
   padding: var(--oi-space-6, 1.5rem);
   color: inherit;
+  text-align: center;
 }
 
 .oi-reader-view-empty a {

@@ -16,31 +16,45 @@ afterEach(() => {
   cleanup();
 });
 
-it("does not write on scrollend or the back button after a failed page read", async () => {
+it("does not write on scrollend, and the file menu leaves after a failed page read", async () => {
   const calls: string[] = [];
-  render(failedScreen(calls));
+  let leave: (() => void) | undefined;
+  render(
+    <ReaderScreen
+      id="paper"
+      title="Paper"
+      client={failedClient(calls)}
+      onBindLeave={(next) => {
+        leave = next;
+      }}
+      onLeave={() => undefined}
+    />,
+  );
   expect(await screen.findByText(LOST_PLACE)).toBeTruthy();
   expect(screen.getByText("第 1 / 3 页")).toBeTruthy();
   layOut(2);
   column().dispatchEvent(new Event("scrollend", { bubbles: true }));
   await flush();
   expect(calls).toEqual([]);
-  fireEvent.click(screen.getByRole("button", { name: BACK_LABEL }));
+  leave?.();
   await waitFor(() => {
     expect(calls).toEqual(["revoke", "close"]);
   });
 });
 
-it("does not write when menu back leaves after a failed page read", async () => {
+it("does not leave on history back after a failed page read", async () => {
   let back: (() => void) | undefined;
-  await leaveWithoutWrite(
-    () => {
-      back?.();
-    },
-    (nav) => {
+  const calls: string[] = [];
+  render(
+    failedScreen(calls, (nav) => {
       back = nav?.back;
-    },
+    }),
   );
+  expect(await screen.findByText(LOST_PLACE)).toBeTruthy();
+  layOut(1);
+  back?.();
+  await flush();
+  expect(calls).toEqual([]);
 });
 
 it("does not write when the menu leaves after a failed page read", async () => {
@@ -93,21 +107,6 @@ it("does not write on leave when reading the stored page rejects", async () => {
   await flush();
   expect(calls).toEqual(["close", "revoke"]);
 });
-
-async function leaveWithoutWrite(
-  leave: () => void,
-  onBindNav?: (nav: { readonly back: () => void } | undefined) => void,
-): Promise<void> {
-  const calls: string[] = [];
-  const view = render(failedScreen(calls, onBindNav));
-  expect(await screen.findByText(LOST_PLACE)).toBeTruthy();
-  layOut(1);
-  leave();
-  await waitFor(() => {
-    expect(calls).toEqual(["revoke", "close"]);
-  });
-  view.unmount();
-}
 
 function failedScreen(
   calls: string[],

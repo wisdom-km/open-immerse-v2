@@ -11,7 +11,7 @@ export function ViewModeEmpty(props: {
 }): ReactElement {
   const mac = /Mac/.test(navigator.userAgent);
   return (
-    <div className="oi-reader-view-empty">
+    <div className="oi-reader-view-empty" style={{ textAlign: "center" }}>
       <p data-slot="view-mode-empty-copy">{VIEW_EMPTY_COPY}</p>
       <p data-slot="view-mode-empty-degrade" />
       <a
