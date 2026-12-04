@@ -22,6 +22,8 @@ it("shows only AI 服务 and a single save button", async () => {
   expect(nav.querySelectorAll("button").length).toBe(1);
   expect(nav.textContent).toBe("AI 服务");
   expect(screen.getByRole("button", { name: "保存" })).toBeTruthy();
+  expect(document.querySelectorAll(".oi-settings-save").length).toBe(1);
+  expect(document.querySelectorAll(".oi-settings-row").length).toBe(6);
   expect(screen.queryByRole("button", { name: "测试连接" })).toBeNull();
   expect(document.body.textContent).not.toContain(MARKETING);
   expect(document.body.textContent).not.toContain("测试连接");

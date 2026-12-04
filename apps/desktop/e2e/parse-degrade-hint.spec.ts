@@ -42,6 +42,12 @@ test("shows the unconfigured sentence only in contrast and translation", async (
   ).toHaveCount(1);
   await expect(page.getByRole("button", { name: "保存" })).toBeVisible();
   await expect(page.getByRole("button", { name: "测试连接" })).toHaveCount(0);
+  expect(await settingsRows(page)).toEqual({
+    count: 6,
+    separated: true,
+    fieldHeight: true,
+    primary: true,
+  });
   await page.getByRole("button", { name: "返回" }).click();
   await expect(page.getByText("第 1 / 1 页")).toBeVisible();
   await expect(page.getByText(EMPTY_COPY, { exact: true })).toBeVisible();
@@ -90,6 +96,52 @@ test("hides the sentence when the seam is configured or a W7 error", async ({
 
 function degradeSlot(page: Page): ReturnType<Page["locator"]> {
   return page.locator("[data-slot='view-mode-empty-degrade']");
+}
+
+async function settingsRows(page: Page): Promise<{
+  readonly count: number;
+  readonly separated: boolean;
+  readonly fieldHeight: boolean;
+  readonly primary: boolean;
+}> {
+  const rows = page.locator(".oi-settings-row");
+  const count = await rows.count();
+  let separated = count > 0;
+  let fieldHeight = count > 0;
+  for (let index = 0; index < count; index += 1) {
+    const row = rows.nth(index);
+    const label = await row.locator(".oi-settings-row-label").boundingBox();
+    const field = await row.locator("input, textarea").boundingBox();
+    const hosts = (await row.getAttribute("class"))?.includes(
+      "oi-settings-row-hosts",
+    );
+    if (label === null || field === null) {
+      separated = false;
+      fieldHeight = false;
+      continue;
+    }
+    const overlaps =
+      label.x < field.x + field.width &&
+      field.x < label.x + label.width &&
+      label.y < field.y + field.height &&
+      field.y < label.y + label.height;
+    if (overlaps || field.width <= 0) {
+      separated = false;
+    }
+    const minHeight = hosts === true ? 56 : 28;
+    if (field.height + 0.5 < minHeight) {
+      fieldHeight = false;
+    }
+  }
+  const painted: unknown = await page.evaluate(
+    "(() => { const node = document.querySelector('button.oi-settings-save'); const shell = document.querySelector('.oi-settings'); if (!(node instanceof HTMLElement) || !(shell instanceof HTMLElement)) return false; const button = getComputedStyle(node); const pageColor = getComputedStyle(shell).backgroundColor; return button.height === '28px' && button.backgroundColor !== 'rgba(0, 0, 0, 0)' && button.backgroundColor !== pageColor; })()",
+  );
+  return {
+    count,
+    separated,
+    fieldHeight,
+    primary: painted === true,
+  };
 }
 
 async function slotFollowsCopy(page: Page): Promise<boolean> {

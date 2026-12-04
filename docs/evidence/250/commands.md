@@ -30,4 +30,6 @@ Playwright 七行是：
 
 CI `desktop-e2e-windows` 在 `c829235` 失败：`e2e/reader-nav.spec.ts` 译文空态仍要求「去设置」为 0。未配置时这条链接应当在。随后把期望改成 1 条链接。本机在已有 `dist` 上重跑 `e2e/reader-nav.spec.ts:85` 与 `e2e/parse-degrade-hint.spec.ts`，3 通过。没有重跑全量 `pnpm run check`。
 
-同一检查在 `6f82104` 改在 Desktop unit tests：`shell.test.ts` 的 `beforeAll` 停在 `mock-enter`，20 秒到点。本机重跑该文件 4 通过（517ms）。钩子时限改为 60 秒，沿用该文件已有的安装预算说明。
+同一检查在 `6f82104` 改在 Desktop unit tests：`shell.test.ts` 的 `beforeAll` 停在 `mock-enter`，20 秒到点。本机重跑该文件 4 通过（517ms）。钩子时限改为 60 秒，沿用该文件已有的安装预算说明。`657daec` 上 6 项 CI 通过。
+
+2026-12-05 01:12 批准的布局修复：设置字段改成一行一个，`TextField` / `SecretField` / `SettingsRow` 用高 28 和 1px `--oi-line-strong`，「保存」用系统强调色。`vitest` 的 `settings-screen.test.tsx` 6 通过。重新打包渲染进程后，`e2e/parse-degrade-hint.spec.ts:13` 通过，并量到 6 行互不重叠、输入高度达标、主按钮底色与页面底色不同。没有重跑全量 `pnpm run check`。AC-11 整项仍不标通过。
