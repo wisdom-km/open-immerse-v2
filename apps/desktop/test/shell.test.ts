@@ -117,6 +117,7 @@ const viewEvents = [
 // This hook timeout is the importOriginal install budget, not the assertion
 // budget. Run 47282412042 attempt 2 job 144876482201 measured
 // mock-enter → mock-after-original at 5910ms, past this test's 5000ms clock.
+// Run 47343202905 job 145076090128 stayed at mock-enter for the whole 20000ms.
 beforeAll(async () => {
   vi.stubGlobal("fetch", () => Promise.resolve({ ok: false }));
   Object.assign(window, {
@@ -162,7 +163,7 @@ beforeAll(async () => {
   diag.stage("before-warmup");
   await import("../src/renderer/shell.js");
   diag.stage("after-warmup");
-}, 20000);
+}, 60000);
 
 afterEach(() => {
   diag.stop();
