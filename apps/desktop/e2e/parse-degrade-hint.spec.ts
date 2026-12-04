@@ -1,0 +1,141 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+import { type ElectronApplication, type Page } from "@playwright/test";
+
+import { blankPdf } from "./blank-pdf.js";
+import { expect, test } from "./fixtures/electron-app.js";
+
+const SENTENCE = "解析服务尚未配置。";
+const EMPTY_COPY = "本阶段暂不提供译文，请先阅读原文。";
+
+test("shows the unconfigured sentence only in contrast and translation", async ({
+  desktop,
+}) => {
+  const page = desktop.page;
+  await openSample(desktop.app, page);
+  await expect(page.locator(".oi-reader-column")).toBeVisible();
+  await expect(page.getByText(SENTENCE, { exact: true })).toHaveCount(0);
+  await expect(page.locator(".oi-reader-chip")).toHaveCount(0);
+  await expect(
+    page.locator("[data-slot='view-mode-empty-degrade']"),
+  ).toHaveCount(0);
+
+  await clickMenu(desktop.app, "对照");
+  await expect(degradeSlot(page)).toHaveText(SENTENCE);
+  await expect(degradeSlot(page)).toHaveAttribute("role", "status");
+  await expect(page.getByText(EMPTY_COPY, { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: /切到原文/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: SENTENCE })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "开始翻译" })).toHaveCount(0);
+  await expect(page.getByText("去设置", { exact: true })).toHaveCount(0);
+  await expect(page.locator(".oi-reader-column")).toBeVisible();
+  await expect(page.locator(".oi-reader-column")).not.toContainText(SENTENCE);
+  await expect(page.locator(".oi-reader-bar")).not.toContainText(SENTENCE);
+  await expect(page.locator(".oi-reader-live")).not.toContainText(SENTENCE);
+  expect(await slotFollowsCopy(page)).toBe(true);
+
+  await clickMenu(desktop.app, "原文");
+  await expect(page.getByText(SENTENCE, { exact: true })).toHaveCount(0);
+  await expect(page.locator(".oi-reader-column")).toBeVisible();
+
+  await clickMenu(desktop.app, "译文");
+  await expect(degradeSlot(page)).toHaveText(SENTENCE);
+  await expect(page.locator(".oi-reader-column")).not.toContainText(SENTENCE);
+  await expect(page.locator(".oi-reader")).toHaveCount(1);
+});
+
+test("hides the sentence when the seam is configured or a W7 error", async ({
+  desktop,
+}) => {
+  const page = desktop.page;
+  await openSample(desktop.app, page);
+  for (const result of [
+    { ok: true, value: { state: "configured" } },
+    { ok: false, error: { code: "storage_corrupt", retryable: false } },
+    { ok: false, error: { code: "secret_unavailable", retryable: false } },
+    { ok: false, error: { code: "handler_threw", retryable: true } },
+  ]) {
+    await replaceParseCapabilities(desktop.app, result);
+    await clickMenu(desktop.app, "返回文献库");
+    await expect(page.locator(".oi-reader")).toHaveCount(0);
+    await page.getByRole("cell", { name: "sample" }).dblclick();
+    await expect(page.getByText("第 1 / 1 页")).toBeVisible();
+    await clickMenu(desktop.app, "对照");
+    await expect(degradeSlot(page)).toHaveText("");
+    await expect(degradeSlot(page)).not.toHaveAttribute("role", "status");
+    await expect(page.getByText(EMPTY_COPY, { exact: true })).toBeVisible();
+    await expect(page.getByText(SENTENCE, { exact: true })).toHaveCount(0);
+    await expect(page.locator(".oi-reader-column")).toBeVisible();
+    await clickMenu(desktop.app, "译文");
+    await expect(degradeSlot(page)).toHaveText("");
+    await expect(page.getByText(SENTENCE, { exact: true })).toHaveCount(0);
+    await clickMenu(desktop.app, "原文");
+    await expect(page.locator(".oi-reader-column")).toBeVisible();
+    await expect(page.getByText(SENTENCE, { exact: true })).toHaveCount(0);
+  }
+});
+
+function degradeSlot(page: Page): ReturnType<Page["locator"]> {
+  return page.locator("[data-slot='view-mode-empty-degrade']");
+}
+
+async function slotFollowsCopy(page: Page): Promise<boolean> {
+  const value: unknown = await page.evaluate(
+    "(() => { const copy = document.querySelector('[data-slot=\"view-mode-empty-copy\"]'); const degrade = document.querySelector('[data-slot=\"view-mode-empty-degrade\"]'); const link = document.querySelector('[data-view-mode-return]'); if (copy === null || degrade === null || link === null) return false; const after = Node.DOCUMENT_POSITION_FOLLOWING; return (copy.compareDocumentPosition(degrade) & after) !== 0 && (degrade.compareDocumentPosition(link) & after) !== 0 && degrade.querySelector('a, button') === null; })()",
+  );
+  return value === true;
+}
+
+async function replaceParseCapabilities(
+  app: ElectronApplication,
+  result: unknown,
+): Promise<void> {
+  const replaced: unknown = await app.evaluate(({ ipcMain }, next) => {
+    ipcMain.removeHandler("parsing.getParseCapabilities");
+    ipcMain.handle("parsing.getParseCapabilities", () => next);
+    return true;
+  }, result);
+  expect(replaced).toBe(true);
+}
+
+async function openSample(app: ElectronApplication, page: Page): Promise<void> {
+  const dir = await mkdtemp(path.join(tmpdir(), "oi-pdf-"));
+  const pdfPath = path.join(dir, "sample.pdf");
+  await writeFile(pdfPath, blankPdf(1));
+  try {
+    await app.evaluate(({ dialog }, filePath) => {
+      dialog.showOpenDialogSync = () => [filePath];
+    }, pdfPath);
+    await page.getByRole("button", { name: "打开文件…" }).click();
+    await page.getByRole("cell", { name: "sample" }).dblclick();
+    await expect(page.getByText("第 1 / 1 页")).toBeVisible();
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+async function clickMenu(
+  app: ElectronApplication,
+  label: string,
+): Promise<void> {
+  const clicked: unknown = await app.evaluate(({ Menu }, name) => {
+    const isClick = (value: unknown): value is () => void =>
+      typeof value === "function";
+    const stack = [Menu.getApplicationMenu()];
+    while (stack.length > 0) {
+      const menu = stack.pop();
+      if (menu === null || menu === undefined) continue;
+      for (const item of menu.items) {
+        if (item.label === name && isClick(item.click)) {
+          item.click();
+          return true;
+        }
+        if (item.submenu) stack.push(item.submenu);
+      }
+    }
+    return false;
+  }, label);
+  expect(clicked).toBe(true);
+}
