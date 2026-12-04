@@ -27,3 +27,5 @@ Playwright 七行是：
 `e2e/parse-degrade-hint.spec.ts:59:1 › hides the sentence when the seam is configured or a W7 error`
 
 这不是 Windows 或 macOS 真机，也不是官方 CI 的 `desktop-e2e-windows` 结果。e2e 没有做真实 `safeStorage` 保存。
+
+CI `desktop-e2e-windows` 在 `c829235` 失败：`e2e/reader-nav.spec.ts` 译文空态仍要求「去设置」为 0。未配置时这条链接应当在。随后把期望改成 1 条链接。本机在已有 `dist` 上重跑 `e2e/reader-nav.spec.ts:85` 与 `e2e/parse-degrade-hint.spec.ts`，3 通过。没有重跑全量 `pnpm run check`。
