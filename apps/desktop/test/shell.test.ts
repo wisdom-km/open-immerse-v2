@@ -279,6 +279,62 @@ it("submits the read epoch and the next generation for each reported slot", asyn
   expect(failed).toEqual([{ op: "read" }]);
 });
 
+it("keeps a single invoke in flight when another slot is reported before the read settles", async () => {
+  const { createReaderViewReporter } = await import("../src/renderer/shell.js");
+  const calls: unknown[] = [];
+  let reads = 0;
+  let finishFirstRead:
+    | ((value: { ok: true; value: { epoch: number } }) => void)
+    | undefined;
+  const report = createReaderViewReporter(() => ({
+    reportViewMenu(input: { readonly op: string }) {
+      calls.push(input);
+      if (input.op !== "read") {
+        return Promise.resolve({ ok: true as const, value: { epoch: 3 } });
+      }
+      reads += 1;
+      if (reads > 1) {
+        return Promise.resolve({ ok: true as const, value: { epoch: 3 } });
+      }
+      return new Promise<{ ok: true; value: { epoch: number } }>((resolve) => {
+        finishFirstRead = resolve;
+      });
+    },
+  }));
+  report("original");
+  report("contrast");
+  report("translation");
+  await settled();
+  expect(calls).toEqual([{ op: "read" }]);
+  if (finishFirstRead === undefined) throw new Error("read");
+  finishFirstRead({ ok: true, value: { epoch: 3 } });
+  await settled();
+});
+
+it("does not send another invoke when submit fails and no newer slot is reported", async () => {
+  const { createReaderViewReporter } = await import("../src/renderer/shell.js");
+  const calls: unknown[] = [];
+  const report = createReaderViewReporter(() => ({
+    reportViewMenu(input: { readonly op: string }) {
+      calls.push(input);
+      if (input.op === "read") {
+        return Promise.resolve({ ok: true as const, value: { epoch: 4 } });
+      }
+      return Promise.resolve({
+        ok: false as const,
+        error: { code: "rejected" },
+      });
+    },
+  }));
+  report("original");
+  await settled();
+  await settled();
+  expect(calls).toEqual([
+    { op: "read" },
+    { op: "submit", mode: "original", epoch: 4, generation: 1 },
+  ]);
+});
+
 async function settled(): Promise<void> {
   for (let turn = 0; turn < 12; turn += 1) {
     await Promise.resolve();

@@ -434,6 +434,31 @@ it("rejects a marked menu when the submit asked for an active mode", async () =>
   }
 });
 
+it("keeps plain items after original, contrast, and translation are accepted", async () => {
+  const epoch = createViewMenuEpoch();
+  const page = manualWindow(4);
+  epoch.attach(page.win as never);
+  page.emit("did-navigate", {}, "oi-app://app/index.html");
+  const started = boot(epoch);
+  try {
+    await control.task;
+    const modes = ["original", "contrast", "translation"] as const;
+    for (const [index, mode] of modes.entries()) {
+      const accepted = await report(started.handlers, mode, index + 1);
+      expect(accepted).toEqual({ ok: true, value: { epoch: 1 } });
+      expect(epoch.read(4)?.floor).toBe(index + 1);
+      const slots = plainSlots(shell.current);
+      expect(slots).toHaveLength(3);
+      for (const item of slots) {
+        expect(item.type).toBe("normal");
+        expect(item.checked).toBe(false);
+      }
+    }
+  } finally {
+    started.close();
+  }
+});
+
 it("N5 destroys after a leading listener closes during attached", async () => {
   const hold = deferred();
   control.wait = hold.promise;
