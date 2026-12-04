@@ -6,6 +6,7 @@ export type IpcJsonSchema = {
   readonly const?: string | number | boolean | null;
   readonly items?: IpcJsonSchema;
   readonly maximum?: number;
+  readonly minItems?: number;
   readonly minLength?: number;
   readonly minimum?: number;
   readonly pattern?: string;
@@ -538,6 +539,95 @@ export const ipcRegistry: readonly IpcRegistryEntry[] = [
               type: "string",
             },
           ],
+        },
+      },
+      required: ["state"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "settings.getParseServiceStatus",
+    idempotent: true,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {},
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        state: {
+          anyOf: [
+            {
+              const: "configured",
+              type: "string",
+            },
+            {
+              const: "unconfigured",
+              type: "string",
+            },
+          ],
+        },
+      },
+      required: ["state"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "settings.saveParseService",
+    idempotent: false,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        allowedHosts: {
+          items: {
+            minLength: 1,
+            type: "string",
+          },
+          minItems: 1,
+          type: "array",
+        },
+        baseUrl: {
+          minLength: 1,
+          type: "string",
+        },
+        format: {
+          minLength: 1,
+          type: "string",
+        },
+        modelId: {
+          minLength: 1,
+          type: "string",
+        },
+        secret: {
+          minLength: 1,
+          type: "string",
+        },
+        vendorId: {
+          minLength: 1,
+          type: "string",
+        },
+      },
+      required: [
+        "vendorId",
+        "format",
+        "baseUrl",
+        "modelId",
+        "allowedHosts",
+        "secret",
+      ],
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        state: {
+          const: "configured",
+          type: "string",
         },
       },
       required: ["state"],

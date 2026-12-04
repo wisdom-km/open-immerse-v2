@@ -29,12 +29,22 @@ test("shows the unconfigured sentence only in contrast and translation", async (
   await expect(page.getByRole("link", { name: /切到原文/ })).toBeVisible();
   await expect(page.getByRole("link", { name: SENTENCE })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "开始翻译" })).toHaveCount(0);
-  await expect(page.getByText("去设置", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "去设置" })).toHaveCount(1);
   await expect(page.locator(".oi-reader-column")).toBeVisible();
   await expect(page.locator(".oi-reader-column")).not.toContainText(SENTENCE);
   await expect(page.locator(".oi-reader-bar")).not.toContainText(SENTENCE);
   await expect(page.locator(".oi-reader-live")).not.toContainText(SENTENCE);
   expect(await slotFollowsCopy(page)).toBe(true);
+  await page.getByRole("link", { name: "去设置" }).click();
+  await expect(page.getByRole("heading", { name: "AI 服务" })).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "设置" }).getByRole("button"),
+  ).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "保存" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "测试连接" })).toHaveCount(0);
+  await page.getByRole("button", { name: "返回" }).click();
+  await expect(page.getByText("第 1 / 1 页")).toBeVisible();
+  await expect(page.getByText(EMPTY_COPY, { exact: true })).toBeVisible();
 
   await clickMenu(desktop.app, "原文");
   await expect(page.getByText(SENTENCE, { exact: true })).toHaveCount(0);
@@ -67,6 +77,7 @@ test("hides the sentence when the seam is configured or a W7 error", async ({
     await expect(degradeSlot(page)).not.toHaveAttribute("role", "status");
     await expect(page.getByText(EMPTY_COPY, { exact: true })).toBeVisible();
     await expect(page.getByText(SENTENCE, { exact: true })).toHaveCount(0);
+    await expect(page.getByText("去设置", { exact: true })).toHaveCount(0);
     await expect(page.locator(".oi-reader-column")).toBeVisible();
     await clickMenu(desktop.app, "译文");
     await expect(degradeSlot(page)).toHaveText("");

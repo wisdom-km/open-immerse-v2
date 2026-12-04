@@ -12,9 +12,9 @@ const closed = { additionalProperties: false } as const;
 const nonEmpty = Type.String({ minLength: 1 });
 
 /**
- * 内部写入。expose 为 false，renderer 不生成调用。
- * 只定形状，不调用 provider-config-validate，不写存储。
- * secret 只在这条请求里。响应和错误都不带它，也不带 secretRef 或路径。
+ * 写入解析服务。secret 只在这条请求里。
+ * 响应和错误都不带它，也不带 secretRef 或路径。
+ * 不调用 provider-config-validate。
  */
 const saveParseServiceRequest = Type.Object(
   {
@@ -39,7 +39,7 @@ export const saveParseService = {
   response: parseServiceConfiguredSchema,
   errors: [...parseServiceReadErrors, saveFailed] as const,
   idempotent: false as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -50,7 +50,7 @@ export const getParseServiceStatus = {
   response: parseServiceStatusSchema,
   errors: parseServiceReadErrors,
   idempotent: true as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 

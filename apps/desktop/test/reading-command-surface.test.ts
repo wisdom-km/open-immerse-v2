@@ -3,10 +3,7 @@ import { expect, expectTypeOf, it } from "vitest";
 import { ipcRegistry } from "../src/main/ipc/registry.generated.js";
 import { createOi } from "../src/preload/oi.generated.js";
 
-const hidden = [
-  "settings.saveParseService",
-  "settings.getParseServiceStatus",
-] as const;
+const hidden = ["settings.answerEgressConsent"] as const;
 
 const exposed = [
   "ingest.openDocument",
@@ -19,6 +16,8 @@ const exposed = [
   "library.revokeReadingAsset",
   "library.setProgressPage",
   "parsing.getParseCapabilities",
+  "settings.getParseServiceStatus",
+  "settings.saveParseService",
   "shell.reportViewMenu",
 ] as const;
 
@@ -34,13 +33,16 @@ it("keeps internal commands off the registry and the preload object", () => {
 
 it("types the window and the preload return as the same exposed commands", () => {
   expectTypeOf<keyof Window["oi"]>().toEqualTypeOf<
-    "ingest" | "library" | "parsing" | "shell"
+    "ingest" | "library" | "parsing" | "settings" | "shell"
   >();
   expectTypeOf<keyof Window["oi"]["library"]>().toEqualTypeOf<ExposedName>();
   expectTypeOf<keyof Window["oi"]["ingest"]>().toEqualTypeOf<"openDocument">();
   expectTypeOf<
     keyof Window["oi"]["parsing"]
   >().toEqualTypeOf<"getParseCapabilities">();
+  expectTypeOf<keyof Window["oi"]["settings"]>().toEqualTypeOf<
+    "getParseServiceStatus" | "saveParseService"
+  >();
   expectTypeOf<keyof Window["oi"]["shell"]>().toEqualTypeOf<"reportViewMenu">();
   expectTypeOf<PreloadName>().toEqualTypeOf<ExposedName>();
   expectTypeOf<PreloadIngest>().toEqualTypeOf<"openDocument">();

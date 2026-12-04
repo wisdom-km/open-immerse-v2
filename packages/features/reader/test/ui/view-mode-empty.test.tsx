@@ -75,6 +75,48 @@ it("uses the approved mac link sentence", () => {
   expect(screen.queryByRole("link", { name: APPROVED_WIN })).toBeNull();
 });
 
+it("places 去设置 after the degrade sentence only while that sentence is shown", () => {
+  const onOpenSettings = vi.fn();
+  const { rerender } = render(
+    <ViewModeEmpty
+      onOriginal={() => undefined}
+      degrade="解析服务尚未配置。"
+      onOpenSettings={onOpenSettings}
+    />,
+  );
+  const region = emptyRegion();
+  const degrade = region.querySelector("[data-slot='view-mode-empty-degrade']");
+  const settings = screen.getByRole("link", { name: "去设置" });
+  const original = region.querySelector("[data-view-mode-return]");
+  expect(degrade?.textContent).toBe("解析服务尚未配置。");
+  expect(settings.closest("button")).toBeNull();
+  expect(degrade?.querySelector("a, button")).toBeNull();
+  if (degrade === null || original === null) {
+    throw new Error("order");
+  }
+  expect(follows(degrade, settings)).toBe(true);
+  expect(follows(settings, original)).toBe(true);
+  fireEvent.click(settings);
+  expect(onOpenSettings).toHaveBeenCalledTimes(1);
+  rerender(
+    <ViewModeEmpty
+      onOriginal={() => undefined}
+      degrade=""
+      onOpenSettings={onOpenSettings}
+    />,
+  );
+  expect(screen.queryByRole("link", { name: "去设置" })).toBeNull();
+  expect(screen.getByText(APPROVED_EMPTY)).toBeTruthy();
+});
+
+function follows(before: Node, after: Node): boolean {
+  return (
+    (before.compareDocumentPosition(after) &
+      Node.DOCUMENT_POSITION_FOLLOWING) !==
+    0
+  );
+}
+
 function copyText(region: HTMLElement): string | null | undefined {
   return region.querySelector("[data-slot='view-mode-empty-copy']")
     ?.textContent;

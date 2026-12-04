@@ -2,9 +2,11 @@ import { expect, it } from "vitest";
 
 import {
   applicationMenuTemplate,
+  darwinFileMenu,
   fileMenu,
   openFileEvent,
   openFileScript,
+  openSettingsEvent,
   returnLibraryEvent,
   returnLibraryScript,
   scriptForMenuEvent,
@@ -20,7 +22,16 @@ it("describes open and return when the file menu is built", () => {
   expect(fileMenu.items).toEqual([
     { label: "打开…", accelerator: "CmdOrCtrl+O", event: "oi-open-file" },
     { label: "返回文献库", event: "oi-return-library" },
+    { label: "设置…", accelerator: "CmdOrCtrl+,", event: "oi-open-settings" },
   ]);
+  expect(darwinFileMenu.items).toEqual([
+    { label: "打开…", accelerator: "CmdOrCtrl+O", event: "oi-open-file" },
+    { label: "返回文献库", event: "oi-return-library" },
+  ]);
+  expect(openSettingsEvent).toBe("oi-open-settings");
+  expect(scriptForMenuEvent(openSettingsEvent)).toBe(
+    'window.dispatchEvent(new Event("oi-open-settings"))',
+  );
   expect(openFileEvent).toBe("oi-open-file");
   expect(returnLibraryEvent).toBe("oi-return-library");
   expect(openFileScript()).toBe(
@@ -54,6 +65,14 @@ it("keeps the system roles and adds the file menu", () => {
   expect(applicationMenuTemplate("linux")).toEqual(
     applicationMenuTemplate("win32"),
   );
+  expect(JSON.stringify(applicationMenuTemplate("darwin"))).toContain("设置…");
+  expect(JSON.stringify(applicationMenuTemplate("win32"))).toContain(
+    "CmdOrCtrl+,",
+  );
+  const darwinFile = applicationMenuTemplate("darwin").find(
+    (entry) => "label" in entry && entry.label === "文件",
+  );
+  expect(JSON.stringify(darwinFile)).not.toContain("设置…");
   expect(JSON.stringify(applicationMenuTemplate("darwin"))).not.toMatch(
     /打开文件夹|删除|访达|资源管理器/,
   );

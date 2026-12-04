@@ -16,14 +16,14 @@
 
 | 步骤 | 计划 | 实际 | 证据 |
 | --- | --- | --- | --- |
-| 1 | 两条 settings 命令 `expose` 改为 true，跑 codegen。响应和错误仍不带 secret、secretRef 或路径 |  |  |
-| 2 | `ParseServiceStore` 增加写入。保存用例先写密钥，失败则不写元数据；元数据失败则回滚刚写的密钥。成功体只有 `{ state: "configured" }` |  |  |
-| 3 | `createFileSecretStore` 写 `secrets.bin`。密文来自注入的 cipher。Electron `safeStorage` 只在 desktop main。不可用时不落明文，返回 `secret_unavailable` |  |  |
-| 4 | 生产装配换成这个端口。`parsing.getParseCapabilities` 与 `settings.getParseServiceStatus` 共用同一个状态用例 |  |  |
-| 5 | 应用内设置页：返回与 Esc；左导航只有「AI 服务」；表单顺序为服务商、接口格式、基础地址、模型、允许的主机、密钥、状态、唯一主按钮「保存」。不回填密钥，不回读元数据 |  |  |
-| 6 | Windows 文件菜单与 mac 应用菜单「设置…」，加速键 `CmdOrCtrl+,`。阅读屏保持挂载，返回后视图和滚动位置还在 |  |  |
-| 7 | 空态在降级句之后加文字链「去设置」，只在该句出现时渲染。E2 句保留。`configured` 与 W7 错误不显示这句和链接 |  |  |
-| 8 | 规格里因此失真的现状句补上 2026-12-04。不把 AC-11 整项改成通过。不改 DESIGN 正文 |  |  |
+| 1 | 两条 settings 命令 `expose` 改为 true，跑 codegen。响应和错误仍不带 secret、secretRef 或路径 | `settings-parse.ts` 两条 `expose: true`。`pnpm codegen` 写出三份生成物。保存请求才有 `secret`。`IpcJsonSchema` 补上 `minItems`，因为允许主机数组有 `minItems: 1` | 实现提交；命令退出码见证据目录 |
+| 2 | `ParseServiceStore` 增加写入。保存用例先写密钥，失败则不写元数据；元数据失败则回滚刚写的密钥。成功体只有 `{ state: "configured" }` | `writeMetadata` 在事务里先删后插。`createSaveParseService` 先 `put` 槽位 `parse`，写入失败则 `revert`。成功体只有 `{ state: "configured" }` | 同上 |
+| 3 | `createFileSecretStore` 写 `secrets.bin`。密文来自注入的 cipher。Electron `safeStorage` 只在 desktop main。不可用时不落明文，返回 `secret_unavailable` | 文件是 `{ v: 1, slots }`，模式 `0o600`，临时文件改名。适配器不 import `@oi/kernel`。`electronSecretCipher` 包住同步 `safeStorage`。读不到 `safeStorage` 时当作不可用，不写明文 | 同上 |
+| 4 | 生产装配换成这个端口。`parsing.getParseCapabilities` 与 `settings.getParseServiceStatus` 共用同一个状态用例 | `settings-wiring.ts` 用 `createFileSecretStore` 和 `storage.layout.secretsFile`。没有存储时三条都返回 `handler_threw`。不再走 `createUnavailableSecretLookup` | 同上 |
+| 5 | 应用内设置页：返回与 Esc；左导航只有「AI 服务」；表单顺序为服务商、接口格式、基础地址、模型、允许的主机、密钥、状态、唯一主按钮「保存」。不回填密钥，不回读元数据 | `SettingsScreen` 盖在当前屏上。导航只有「AI 服务」。空项不发送。保存失败行内提示并保留已填内容。成功只清空密钥输入并显示「已设置」 | 同上 |
+| 6 | Windows 文件菜单与 mac 应用菜单「设置…」，加速键 `CmdOrCtrl+,`。阅读屏保持挂载，返回后视图和滚动位置还在 | 文件菜单（Windows / Linux）与 mac 应用菜单都有「设置…」。darwin 的文件菜单没有这项。事件 `oi-open-settings`。文献库和阅读屏用 `hidden` 与 `inert` 留在树上 | 同上 |
+| 7 | 空态在降级句之后加文字链「去设置」，只在该句出现时渲染。E2 句保留。`configured` 与 W7 错误不显示这句和链接 | 链接是 `<a href="#oi-open-settings" data-open-settings>`。只在降级句非空且调用方传入 `onOpenSettings` 时出现。E2 句仍在 | 同上 |
+| 8 | 规格里因此失真的现状句补上 2026-12-04。不把 AC-11 整项改成通过。不改 DESIGN 正文 | `docs/arch/02-05.md`、`docs/prd/08.md` 用 2026-12-04 补正。变更记录一行。DESIGN、设计原则和 `docs/design/**` 未改。AC-11 未标通过 | 同上 |
 
 ## 决策记录（Decision Log）
 
@@ -38,8 +38,8 @@
 
 ## 证据链接
 
-- `docs/evidence/<PR号>/`：实现提交之后补。
+- `docs/evidence/<PR号>/commands.md`：实现提交之后，按该 PR 号补命令和退出码。
 
 ## 自检
 
-- [ ] 影响 arch / prd 吗？影响。同一次实现更新 [docs/arch/02-05.md](../arch/02-05.md) 与 [docs/prd/08.md](../prd/08.md) 里「expose 仍为 false / 生产不返回 configured」的现状，并在规格变更记录加一行。不改 AC-11 的通过状态。
+- [x] 影响 arch / prd 吗？影响。同一次实现更新 [docs/arch/02-05.md](../arch/02-05.md) 与 [docs/prd/08.md](../prd/08.md) 里「expose 仍为 false / 生产不返回 configured」的现状，并在规格变更记录加一行。不改 AC-11 的通过状态。

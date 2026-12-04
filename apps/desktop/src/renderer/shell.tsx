@@ -1,5 +1,6 @@
 import { LibraryApp } from "@oi/feature-library/app";
 import { ReaderScreen } from "@oi/feature-reader/ui";
+import { SettingsScreen } from "@oi/feature-settings/ui";
 import {
   useCallback,
   useEffect,
@@ -10,11 +11,13 @@ import {
 import { flushSync } from "react-dom";
 
 import { desktopReaderClient } from "./reader-client.js";
+import { desktopSettingsClient } from "./settings-client.js";
 import {
   goToPageEvent,
   historyBackEvent,
   historyForwardEvent,
   openFileEvent,
+  openSettingsEvent,
   returnLibraryEvent,
   viewBilingualEvent,
   viewOriginalEvent,
@@ -42,6 +45,8 @@ type MenuNav = {
 
 export function Shell(): ReactElement {
   const [openId, setOpenId] = useState<string | undefined>(undefined);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsClient] = useState(() => desktopSettingsClient());
   const [reportView] = useState(() =>
     createReaderViewReporter(readViewMenuShell),
   );
@@ -57,11 +62,18 @@ export function Shell(): ReactElement {
   useEffect(() => blockLibraryInput(openId !== undefined), [openId]);
   useEffect(() => {
     const onEvent = (event: Event): void => {
+      if (event.type === openSettingsEvent) {
+        flushSync(() => {
+          setSettingsOpen(true);
+        });
+        return;
+      }
       flushSync(() => {
         menuAction(event.type, leaveRef.current, navRef.current)?.();
       });
     };
     const names = [
+      openSettingsEvent,
       returnLibraryEvent,
       historyBackEvent,
       historyForwardEvent,
@@ -79,9 +91,13 @@ export function Shell(): ReactElement {
       for (const name of names) window.removeEventListener(name, onEvent);
     };
   }, []);
+  const libraryBlocked = settingsOpen || openId !== undefined;
   return (
     <>
-      <div inert={openId !== undefined ? true : undefined}>
+      <div
+        hidden={settingsOpen ? true : undefined}
+        inert={libraryBlocked ? true : undefined}
+      >
         <LibraryApp
           onOpen={(id) => {
             setTitle(selectedTitle());
@@ -90,20 +106,36 @@ export function Shell(): ReactElement {
         />
       </div>
       {openId === undefined ? null : (
-        <ReaderScreen
-          id={openId}
-          title={title}
-          client={client}
-          onBindLeave={bindLeave}
-          onBindNav={bindNav}
-          onReportView={reportView}
-          onLeave={() => {
-            leaveRef.current = undefined;
-            navRef.current = undefined;
-            setOpenId(undefined);
+        <div
+          hidden={settingsOpen ? true : undefined}
+          inert={settingsOpen ? true : undefined}
+        >
+          <ReaderScreen
+            id={openId}
+            title={title}
+            client={client}
+            onBindLeave={bindLeave}
+            onBindNav={bindNav}
+            onReportView={reportView}
+            onOpenSettings={() => {
+              setSettingsOpen(true);
+            }}
+            onLeave={() => {
+              leaveRef.current = undefined;
+              navRef.current = undefined;
+              setOpenId(undefined);
+            }}
+          />
+        </div>
+      )}
+      {settingsOpen ? (
+        <SettingsScreen
+          client={settingsClient}
+          onClose={() => {
+            setSettingsOpen(false);
           }}
         />
-      )}
+      ) : null}
     </>
   );
 }

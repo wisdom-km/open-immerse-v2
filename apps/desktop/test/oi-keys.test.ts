@@ -19,6 +19,8 @@ it("lists the exposed library commands", () => {
     "library.revokeReadingAsset",
     "library.setProgressPage",
     "parsing.getParseCapabilities",
+    "settings.getParseServiceStatus",
+    "settings.saveParseService",
     "shell.reportViewMenu",
   ]);
   expect("invoke" in oi).toBe(false);

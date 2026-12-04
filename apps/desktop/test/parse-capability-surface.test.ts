@@ -7,23 +7,34 @@ import type {
 } from "../src/main/ipc/registry.generated.js";
 import { createOi } from "../src/preload/oi.generated.js";
 
-// `settings` and secret names stay off the surface. `parsing.getParseCapabilities`
-// is the one exposed parse command. Do not delete the remaining names to make
-// a failure go away.
-const forbidden = [
-  "settings.saveParseService",
-  "settings.getParseServiceStatus",
-  "saveParseService",
-  "getParseServiceStatus",
-  "settings",
-  "secret",
-  "secretRef",
-] as const;
+// secretRef stays off every schema. secret is allowed only on the save request.
+// Do not delete secretRef to make a failure go away.
+const forbidden = ["secretRef"] as const;
 
-it("keeps parse contracts and secret names off the registry and preload", () => {
+it("keeps secretRef off the registry and preload", () => {
   const names = surfaceNames();
   for (const name of forbidden) {
     expect(names, name).not.toContain(name);
+  }
+  expect(names).toContain("settings.saveParseService");
+  expect(names).toContain("settings.getParseServiceStatus");
+});
+
+it("puts secret only on the save request", () => {
+  for (const entry of ipcRegistry) {
+    if (entry.kind !== "command") {
+      continue;
+    }
+    const response = schemaNames(entry.response);
+    expect(response, entry.channel).not.toContain("secret");
+    expect(response, entry.channel).not.toContain("secretRef");
+    const request = schemaNames(entry.request);
+    expect(request, entry.channel).not.toContain("secretRef");
+    if (entry.channel === "settings.saveParseService") {
+      expect(request).toContain("secret");
+    } else {
+      expect(request, entry.channel).not.toContain("secret");
+    }
   }
 });
 

@@ -38,6 +38,7 @@ export function ReaderScreen(props: {
     | undefined;
   readonly onBindNav?: ((nav: ReaderNav | undefined) => void) | undefined;
   readonly onReportView?: (mode: ReaderViewMode) => void;
+  readonly onOpenSettings?: (() => void) | undefined;
 }): ReactElement {
   const session = useReaderSession(props.client, props.id, props.onLeave);
   const degrade = useParseDegrade(props.client);
@@ -117,6 +118,7 @@ export function ReaderScreen(props: {
         releasePixels={leaving.releasePixels}
         onLeave={leaving.leave}
         degrade={degrade}
+        onOpenSettings={props.onOpenSettings}
       />
     </section>
   );
@@ -184,6 +186,7 @@ function ReaderBody(props: {
   readonly releasePixels: { current: boolean };
   readonly onLeave: () => void;
   readonly degrade: string;
+  readonly onOpenSettings?: (() => void) | undefined;
 }): ReactElement {
   if (props.loading) {
     return <LoadingPane />;
@@ -215,6 +218,7 @@ function ReaderBody(props: {
       empty={
         <ViewModeEmpty
           degrade={props.degrade}
+          onOpenSettings={props.onOpenSettings}
           onOriginal={() => {
             props.onView("original");
           }}

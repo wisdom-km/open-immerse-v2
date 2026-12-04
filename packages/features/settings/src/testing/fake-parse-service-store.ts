@@ -11,5 +11,8 @@ export function createFakeParseServiceStore(
     readMetadata() {
       return row;
     },
+    writeMetadata() {
+      return { ok: false, error: { code: "save_failed" } };
+    },
   };
 }
