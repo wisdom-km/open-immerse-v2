@@ -25,9 +25,7 @@ it("AC-11 shows the unconfigured sentence only after contrast or translation", a
     },
   });
   expect(calls).toBe(1);
-  expect(document.body.textContent).not.toContain(
-    PARSE_UNCONFIGURED_SENTENCE,
-  );
+  expect(document.body.textContent).not.toContain(PARSE_UNCONFIGURED_SENTENCE);
   expect(document.querySelector(".oi-reader-chip")).toBeNull();
   expect(document.querySelector(".oi-reader-column")).toBeTruthy();
 
@@ -61,9 +59,7 @@ it("AC-11 shows the unconfigured sentence only after contrast or translation", a
   expect(
     document.querySelector("[data-slot='view-mode-empty-degrade']"),
   ).toBeNull();
-  expect(document.body.textContent).not.toContain(
-    PARSE_UNCONFIGURED_SENTENCE,
-  );
+  expect(document.body.textContent).not.toContain(PARSE_UNCONFIGURED_SENTENCE);
   expect(document.querySelector(".oi-reader-column")).toBeTruthy();
 
   act(() => {
