@@ -645,7 +645,7 @@ Wisdom 原话是「按推荐：保留 R04b；S3 做文档改口、形状锁定�
 | 标题栏栏位 `radiogroup` 仍是 null | 已覆盖，不删 | `apps/desktop/test/shell.test.ts` `changes the open reader once per view event and ignores events after leave`。`view-mode-panes.test.tsx` `reports the slot when the reader opens and when the slot changes`，以及本批同值用例 |
 | 旧「恰一勾的 radio」 | 废止为验收 | 不新增 radio、checked、圆点或对勾 |
 
-命令与退出码写在本 PR 的 `docs/evidence/<PR号>/commands.md`。官方六项交给 GitHub CI。本环境不冒充 Windows 真机，不跑 `desktop-e2e-windows`。
+命令与退出码写在 [docs/evidence/246/commands.md](../evidence/246/commands.md)。官方六项交给 GitHub CI。本环境不冒充 Windows 真机，不跑 `desktop-e2e-windows`。
 
 ### 本段决策
 
