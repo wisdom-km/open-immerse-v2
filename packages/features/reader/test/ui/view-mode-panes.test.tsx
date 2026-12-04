@@ -365,6 +365,12 @@ function client(
     revoke() {
       return Promise.resolve();
     },
+    readParseCapabilities() {
+      return Promise.resolve({
+        ok: true as const,
+        state: "configured" as const,
+      });
+    },
     openPdf() {
       return Promise.resolve({
         pageCount: 3,

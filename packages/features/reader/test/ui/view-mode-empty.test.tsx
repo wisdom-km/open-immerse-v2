@@ -34,6 +34,37 @@ it("uses the approved Windows sentence and a text link", () => {
   expect(onOriginal).toHaveBeenCalledTimes(1);
 });
 
+it("shows the unconfigured sentence as plain status text between the empty copy and the original link", () => {
+  setAgent("Windows");
+  render(
+    <ViewModeEmpty degrade="解析服务尚未配置。" onOriginal={() => undefined} />,
+  );
+  const region = emptyRegion();
+  const copy = region.querySelector("[data-slot='view-mode-empty-copy']");
+  const degrade = region.querySelector("[data-slot='view-mode-empty-degrade']");
+  const link = region.querySelector("a");
+  if (
+    !(copy instanceof HTMLElement) ||
+    !(degrade instanceof HTMLElement) ||
+    !(link instanceof HTMLAnchorElement)
+  ) {
+    throw new Error("empty order");
+  }
+  expect(degrade.textContent).toBe("解析服务尚未配置。");
+  expect(degrade.getAttribute("role")).toBe("status");
+  expect(degrade.querySelector("a, button")).toBeNull();
+  expect(degrade.closest("a, button")).toBeNull();
+  expect(
+    copy.compareDocumentPosition(degrade) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(
+    degrade.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "解析服务尚未配置。" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "开始翻译" })).toBeNull();
+  expect(screen.queryByText("去设置")).toBeNull();
+});
+
 it("uses the approved mac link sentence", () => {
   setAgent("Mac");
   render(<ViewModeEmpty onOriginal={() => undefined} />);

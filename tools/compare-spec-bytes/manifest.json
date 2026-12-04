@@ -639,6 +639,21 @@
       "source": "ARCHITECTURE.md",
       "old": "（如 `ids.ts`、`errors.ts`；清单由脚本按 import 图算出，不手写）",
       "new": "（如 `ids.ts`、`errors.ts`）。机器目前只认前两个文件名，不按 import 图计算"
+    },
+    {
+      "source": "PRD.md",
+      "old": "作为 8 GB 设备用户，没有配置任何解析服务时也能打开论文读文字层并看到明确的「未解析 / 去配置」提示",
+      "new": "作为 8 GB 设备用户，没有配置任何解析服务时也能打开论文读文字层并看到明确的「解析服务尚未配置。」提示"
+    },
+    {
+      "source": "PRD.md",
+      "old": "界面降级句还没有接上，不得把该状态标成验收通过。",
+      "new": "对照或译文空态在 `parsing.getParseCapabilities` 返回 `unconfigured` 时显示「解析服务尚未配置。」。`configured` 以及 `storage_corrupt`、`secret_unavailable`、`handler_threw` 不显示这句。文字层通读和记笔记仍未做，不得把 AC-11 整项标成验收通过。"
+    },
+    {
+      "source": "ARCHITECTURE.md",
+      "old": "界面降级句还没有接上。不得把 AC-11 或这条降级状态标成验收通过。",
+      "new": "对照或译文空态在这条查询返回 `unconfigured` 时显示「解析服务尚未配置。」。`configured` 以及 `storage_corrupt`、`secret_unavailable`、`handler_threw` 不显示这句。文字层通读和记笔记仍未做，不得把 AC-11 整项标成验收通过。"
     }
   ]
 }

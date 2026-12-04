@@ -21,8 +21,13 @@ export type OpenedPdf = {
   close(): Promise<void>;
 };
 
+export type ParseCapabilityView =
+  | { readonly ok: true; readonly state: "configured" | "unconfigured" }
+  | { readonly ok: false; readonly code: string };
+
 export type ReaderClient = {
   openDocument(id: string): Promise<{ ok: true } | { ok: false; code: string }>;
+  readParseCapabilities(): Promise<ParseCapabilityView>;
   bind(
     id: string,
   ): Promise<

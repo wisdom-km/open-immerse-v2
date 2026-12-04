@@ -10,6 +10,18 @@
 
 > 本任务受 UI 与业务核心解耦约束：ARCHITECTURE.md §2.1 与 RULES.md §8。改 UI 不得改变核心行为，也不得让核心测试失败；seam 不够用时先停下来说明缺什么。
 
+## 2026-12-04 改口
+
+Wisdom 2026-12-04 15:13（Asia/Shanghai）批准 6-1 A、6-2 B、6-3 A。原话是：「按推荐：只在对照/译文空态说一次」；「按推荐：改为「解析服务尚未配置。」纯文字」；「按推荐：继续 W7，本批不新写文案，记缺口；不合入 PR238；不发版」。来源是 Issue #174 评论 [7404442459](https://github.com/wisdom-km/open-immerse-v2/issues/174#issuecomment-7404442459)，另见 PR #238 评论 [7404443135](https://github.com/wisdom-km/open-immerse-v2/pull/238#issuecomment-7404443135)。台账追加这一行。下面各节里写成标题栏 `.oi-reader-chip`、「打开原文即见 chip」和「未解析 / 去配置」的，以本节为准，不再施工。
+
+现行 main 的阅读顶栏没有 `oi-reader-chip`。降级句只放在对照或译文空态已有的 `data-slot="view-mode-empty-degrade"`，位置在「本阶段暂不提供译文，请先阅读原文。」之后、「切到原文（Ctrl+1 / ⌘1）」链接之前。只在 `parsing.getParseCapabilities` 返回 `unconfigured` 时显示「解析服务尚未配置。」。`role=status`，纯文字，不是链接，不是按钮，没有「开始翻译」，没有「去设置」。`configured` 不出这句。界面不自己判断有没有配置。生产查询走已经打开的这一条命令。不实现保存，不写密钥，不把 `settings.*` 暴露给界面。
+
+原文栏可浏览，没有降级 UI。不恢复 `oi-reader-chip`，不把栏位 chip 加回顶栏，不用可见的 `.oi-reader-status` 常驻这句，不写进视觉隐藏的 live 区，不加横幅、toast、模态、InfoBar，不放进「视图」菜单。
+
+`storage_corrupt`、`secret_unavailable`、`handler_threw` 继续 W7：不新写文案，不借用旧句或这句新句。空态只留 E2 那句，降级槽保持空。原文仍可浏览。W6 随旧句收口：新句里没有「去配置」，不再把这三个字做成链接。
+
+可以单独看的是：原文无降级 UI；切到对照或译文且 seam 为 `unconfigured` 时出现这句；`configured` 与上面三种错误不出这句。AC-11 整句仍不标通过。文字层通读和记笔记仍不在本笔。不合入 PR #238，不发版。不改 DESIGN 正文。US-16 和因此失真的 `docs/prd/08.md`、`docs/arch/02-05.md` 要改成这个事实，并在 `tools/compare-spec-bytes/manifest.json` 末尾追加唯一替换。文首「不动 manifest」「本分支不改台账」是改口之前的停点，本笔不再适用。
+
 ## 现状理解
 
 - 已有阅读屏。[packages/features/reader/src/ui/reader-screen.tsx](../../packages/features/reader/src/ui/reader-screen.tsx) 第 55 行是空的 `<span className="oi-reader-chip" />`，放在拖拽空白后面。测试 [reader-screen.test.tsx](../../packages/features/reader/test/ui/reader-screen.test.tsx) 第 48 行锁住这段文字是空字符串。丢位置的提示已经是 `role=status`（同文件第 49–52 行）。[copy.ts](../../packages/features/reader/src/ui/copy.ts) 没有降级句。
@@ -37,9 +49,9 @@
 
 ## 目标
 
-未配置解析服务时，打开一篇已入库的 PDF，原文仍能看。标题栏任务摘要 chip 显示 US-16 的「未解析 / 去配置」，`role=status`，不是按钮，不是链接。查询来自真实的元数据表。没有记录就是 `unconfigured`。本批不写密钥，因此生产路径不会返回 `configured`。
+未配置解析服务时，打开一篇已入库的 PDF，原文仍能看，原文栏没有降级句。切到对照或译文后，空态在 E2 那句之后显示「解析服务尚未配置。」，`role=status`，不是按钮，不是链接。句子只在 `parsing.getParseCapabilities` 返回 `unconfigured` 时出现。查询来自真实的元数据表。没有记录就是 `unconfigured`。本批不写密钥，因此生产路径不会返回 `configured`。`configured` 只在测试替身里出现，那时不显示这句。
 
-用户能看见的成功：空库打开 PDF，原文在，chip 上有这句。切到对照或译文时，空态把同一句再说一次。栏位和空态容器属于 PR #206。本批只提供这句，以及给那个容器用的函数。
+2026-12-04 15:13 放弃标题栏 chip，也放弃「打开原文即见 chip」。用户能看见的成功改成：空库打开 PDF，原文在，且没有降级 UI；切到对照或译文后，空态出现这句。
 
 ## 模块、读口、依赖
 
@@ -137,19 +149,17 @@ createGetParseServiceStatus(deps: {
 
 不改 `packages/features/library/src/`，除非决定 W3 点头。CSP 和协议注册本批不做，见下面的缺口。发现必须改就停，不在这一批里改。
 
-## chip 的位置和文案
+## 降级句的位置和文案
 
-位置沿用现在的 `.oi-reader-chip`：标题栏里，拖拽空白之后。这就是 DESIGN §4.5.1 第 468 行的「任务摘要 chip」，也是 §4.1 第 367 行的状态摘要。不放到原文栏，不加阅读区横幅（3A）。
+2026-12-04 15:13 放弃 `.oi-reader-chip`。不放进标题栏，不恢复栏位 chip，不加阅读区横幅。只放在对照或译文空态已有的 `data-slot="view-mode-empty-degrade"`。DESIGN §3.8.1 的进度、失败、完成是解析任务的状态，本批没有解析任务，不用那三句。DESIGN §4.1 的译文空态指向翻译设置。本批不改 DESIGN（N-10）。
 
-未配置时的句子用 US-16 的「未解析 / 去配置」。DESIGN §3.8.1 第 341 行的进度、失败、完成是解析任务的状态，本批没有解析任务，不用那三句。DESIGN §4.1 第 394 行是译文空态，指向翻译设置。3A 的原话是「切到对照/译文时空态再说一次」，所以空态必须再出现「未解析 / 去配置」，不用第 394 行那句，也不改 DESIGN（N-10）。
+未配置时的句子是已批的「解析服务尚未配置。」。US-16 已改成这句。它是 `role=status` 的纯文字。没有 `href`，没有按钮，不导航。没有「开始翻译」，没有「去设置」。旧句里的「去配置」不再保留，见上面的改口。
 
-chip 是 `role=status` 的文本。没有 `href`，没有按钮，不导航。「去配置」三个字留在句子里，因为 US-16 就是这么写的。本批不把它做成入口，见 W6。
-
-`configured`（只有测试替身能造出来）：chip 保持空，不显示降级句。`storage_corrupt`、`secret_unavailable` 与 `handler_threw`：不显示「未解析 / 去配置」，也不借用「解析失败 · 查看」。chip 留空，原文仍可浏览。本批不给这两种错误新句子，见 W7。
+`configured`（只有测试替身能造出来）：不显示降级句。`storage_corrupt`、`secret_unavailable` 与 `handler_threw`：不显示这句，也不借用「解析失败 · 查看」或旧的「未解析 / 去配置」。降级槽保持空，原文仍可浏览。本批不给这三种错误新句子，见 W7。
 
 对照 / 译文的空态只有 PR #206 的 `view-mode-empty.tsx`。这个文件要在 #206 的 E2 合入后才存在。本批不新建 `parse-empty-note.tsx`，也不在 `reader-screen` 上再挂一个兄弟节点。
 
-接缝：#206 拥有这个组件，并先放进 2026-11-14 14:13 已批的 6-1 A（Issue #174 评论 [6872935563](https://github.com/wisdom-km/open-immerse-v2/issues/174#issuecomment-6872935563)）：「本阶段暂不提供译文，请先阅读原文。」加上「切到原文（Ctrl+1）」链接，mac 显示 ⌘1。本批只导出 `parse-degrade-copy.ts` 里的一句「未解析 / 去配置」，以及一个函数：读口结果是 `unconfigured` 时返回这句，否则返回空。`view-mode-empty.tsx` 在 6-1 A 那句之后调用这个函数，`role=status`。不是 `unconfigured` 时，空态只有 6-1 A，没有降级句。
+接缝：#206 拥有这个组件，并先放进 2026-11-14 14:13 已批的 6-1 A（Issue #174 评论 [6872935563](https://github.com/wisdom-km/open-immerse-v2/issues/174#issuecomment-6872935563)）：「本阶段暂不提供译文，请先阅读原文。」加上「切到原文（Ctrl+1）」链接，mac 显示 ⌘1。本批只导出 `parse-degrade-copy.ts` 里的一句「解析服务尚未配置。」，以及一个函数：读口结果是 `unconfigured` 时返回这句，否则返回空。`view-mode-empty.tsx` 在 6-1 A 那句之后调用这个函数，`role=status`。不是 `unconfigured` 时，空态只有 6-1 A，没有降级句。
 
 合入顺序：第 2 笔合入，并且 PR #206 的 E2 合入之后，再从 main 开第 3 笔的新分支。`view-mode-empty.tsx` 要在 E2 合入后才存在，里面先有 6-1 A。本批的 reader PR 以那一版为基线，只在该文件里、6-1 A 文案之后插入上面的函数调用。本批不创建这个文件，也不改 #206 的计划。第 3 笔不在 E2 之前插入空态。真机上的空态截图等这个顺序完成，见测试计划。
 
@@ -161,8 +171,8 @@ AC-11 整句仍不标通过。文字层通读和记笔记没有做。可以单�
 
 1. 库里没有 `purpose = 'parse'` 的 `set_providers` 行。
 2. 打开一篇已入库 PDF，原文能浏览。
-3. chip 显示「未解析 / 去配置」，`role=status`，句子来自读口的 `unconfigured`，不是界面写死的常量分支绕过查询。单测里的常量只是文案；生产组件必须先拿到 `unconfigured` 才渲染它。
-4. 证据是：分类与用例单测、chip 组件测试、Electron e2e、Windows 真机截图。四样都在，这一截才算可验收。
+3. 原文可浏览且没有降级 UI。切到对照或译文后，空态显示「解析服务尚未配置。」，`role=status`，句子来自读口的 `unconfigured`，不是界面写死的常量分支绕过查询。单测里的常量只是文案；生产组件必须先拿到 `unconfigured` 才渲染它。`configured` 与 W7 的三种错误不显示这句。
+4. 证据是：分类与用例单测、空态组件测试、Electron e2e、Windows 真机截图。四样都在，这一截才算可验收。真机由 Anvil 在 tip 稳定后做。本笔先交 Draft 和可在 CI 跑的测试。AC-11 整句仍不标通过。
 
 PRC-10 不写入 PRD，也不改批次 D 计划里的 D-19 / D-20（N-14，那两行是当时的记录）。本批把 D-20 所指的那块 chip 证据收成上面第 3、4 步。审查时看本文件的这一节。
 
@@ -176,7 +186,7 @@ Forge 排序，非业主决定。G18 只数 `packages/features/<name>/src`（`to
 | --- | --- | --- | --- |
 | 1 | `settings` 切片：`set_providers` 的 `0001` 用 `purpose` 和 `credential_slot`，不再改列名。分类、用例、SQLite、固定不可用的密钥端口、`parsing.getParseCapabilities` 的 handler 工厂、临时库测试。不注册进生产 map，不改 `expose`，不建 `settings.getParseServiceStatus` 的 handler | 2026-11-14 14:49 已批。本分支已实现 | 只有 `settings` |
 | 2 | `library-main` 接受额外迁移，默认空，并把已打开的存储交回调用方。`library-wiring.ts` 只把 parsing 这一条 handler 并进现有 map。库打不开时这条仍在 map 里，返回 `handler_threw`。settings 迁移读不出来时也不打开库，结果与库打不开相同。`expose` 只打开 `parsing.getParseCapabilities`，重新 codegen，同一笔改表面测试，并按 W4 只改 02-05 第 32 行与 prd 08 第 25 行、同步 manifest。`settings.*` 仍是 false。`composition-root.ts` 不改 | W1–W4 已于 14:37 批。还要第 1 笔已合入，并且本轮计划复审 PASS | 只有 `library`。契约和主进程在同一笔，见「不拆」 |
-| 3 | reader chip、`readParseStatus`、桌面 client 的生产调用、降级句函数、e2e。不新建空态组件。#206 的 E2 合入后，`view-mode-empty.tsx` 才存在，才在 6-1 A 之后插入降级句 | 第 2 笔已合入，并且 #206 的 E2 已合入。2026-11-14 15:13 已批。W5、W6、W7、W9 本批不做 | 只有 `reader` |
+| 3 | 对照或译文空态的降级句、`readParseCapabilities`、桌面 client 的生产调用、e2e。不新建空态组件，不恢复标题栏 chip。句子用 2026-12-04 已批的「解析服务尚未配置。」 | 第 2 笔与 E2 已在 main。2026-12-04 15:13 改放置和文案。W5、W7、W9 仍不做。W6 随旧句收口 | 只有 `reader` |
 
 第 1 笔单独合入还不满足 AC-11。第 3 笔的 e2e 要跑在第 2 笔与 #206 的 E2 都已合入的 main 上。第 2 笔和第 3 笔不能合成一笔：RULES §8 第 2 条把 `contracts/src/ipc/**` 算作 core，UI 改动的 PR 不能带 core。
 
@@ -198,18 +208,18 @@ Forge 排序，非业主决定。G18 只数 `packages/features/<name>/src`（`to
 - 升级：先有一份只含 library 迁移的库，再打开并带上 `set_providers` 迁移。`lib_*` 行还在。`app_schema` 仍是打开前那个受支持的数（现在是 1，`applyMigrations` 把它写成 `supportedAppSchema`，不另加一）。没有 parse 行时查询是 `unconfigured`。做不到就按「还没核实」停，不改 `STORAGE_APP_SCHEMA`，也不改 [docs/arch/08-04.md](../arch/08-04.md)。归第 2 笔。
 - 库打不开：`createLibraryMain` 走 `unavailableHandlers()`（`library-main.ts` 第 82 行与第 183 行）。parsing 这条仍在 map 里，返回与文献库失败路径相同的 `handler_threw`，不返回 `unconfigured`。chip 不显示降级句。归第 2 笔。settings 迁移读不出来时同样不打开库，文献库命令和 parsing 都是这个结果。
 - 只读打开：`appSchema` 高于本应用时走 `openReadonly`（`open-storage.ts` 第 105–107 行），不跑迁移。表在就按分类规则 SELECT。表不在就是 `handler_threw`，不当成 `unconfigured`，也不当成 `storage_corrupt`。`storage_corrupt` 只留给已经读到、但内容坏了的记录。不写库。chip 对这个错误留空。
-- chip：`unconfigured` 显示这句且 `role=status`，节点在标题栏，不在 `.oi-reader-column` 里。`configured` 的假客户端留下空 chip。`handler_threw` 和两种读错误不显示这句。
+- 降级句：原文没有这句，也没有降级槽。切到对照或译文且 `unconfigured` 时，`view-mode-empty-degrade` 显示这句且 `role=status`，不在 `.oi-reader-column` 里，也不在顶栏。`configured` 的假客户端留下空槽。`handler_threw` 和两种读错误不显示这句。
 - `parse-degrade-copy` 只在 `unconfigured` 时返回这句。
 - 打开 PDF 的现有路径不调用 `submitParse`。本批没有这条命令的生产调用。
 - `reader-screen.test.tsx`、`failed-read-leave.test.tsx`、`open-reading.test.ts` 的假客户端默认返回 `configured`。
 
-Electron e2e：新文件 `apps/desktop/e2e/parse-status-chip.spec.ts`。不改 [electron-app.ts](../../apps/desktop/e2e/fixtures/electron-app.ts) 的默认启动。这个 spec 自己用临时 `user-data-dir`，保证表是空的。PDF 用测试里生成的一页最小文件，不提交出版社 PDF。走现有导入再打开。断言 chip 文本、`role=status`、原文栏里有画出的页。它跑在现有的 `desktop-e2e-windows` job 里。
+Electron e2e：新文件 `apps/desktop/e2e/parse-degrade-hint.spec.ts`。不改 [electron-app.ts](../../apps/desktop/e2e/fixtures/electron-app.ts) 的默认启动。这个 spec 自己用临时 `user-data-dir`，保证表是空的。PDF 用测试里生成的一页最小文件，不提交出版社 PDF。走现有导入再打开。空库是真实的 `unconfigured`：原文没有这句；切到对照或译文后空态有这句、`role=status`，原文栏仍可浏览。`configured` 与 W7 的三种错误由同一条 IPC 通道换上结果后再打开，断言这句不出现。它跑在现有的 `desktop-e2e-windows` job 里。
 
 Windows 真机：
 
 - 机器按已有口径：8 GB 的 Windows。没有这台机器就写「未验证」，不用更大内存的机器顶上（台账 2026-11-05 22:13 与 2026-11-08 23:45）。
-- 项 1：空配置打开一篇 PDF，原文可见，chip 可见。截图放进 `docs/evidence/<实现 PR 号>/`。没有这张图，AC-11 的这一截仍是未验收。
-- 项 2：切到对照或译文，空态里有「未解析 / 去配置」，并且 #206 自己的句子若已存在，只能在旁边。栏位切换在 PR #206。E2 还没合入时，`view-mode-empty.tsx` 还不存在，这一项写「未验证」，不在本批里做临时切换控件。
+- 项 1：空配置打开一篇 PDF，原文可见，原文没有降级句。截图放进 `docs/evidence/<实现 PR 号>/`。没有这张图，AC-11 的这一截仍是未验收。
+- 项 2：切到对照或译文，空态里有「解析服务尚未配置。」，E2 那句仍在它前面。栏位切换已经在 main 上。
 - 本计划 PR 不跑真机，不附截图。
 
 ## 风险
@@ -263,7 +273,7 @@ W5、W6、W7、W9 不再请批。登记成缺口，实现时不补。
 | ID | 缺口 | 本批的行为 |
 | --- | --- | --- |
 | W5 | 不实现 `settings.saveParseService`，也不改它的成功体 | 生产上不会返回 `configured`。写入要等密钥存储的另一批 |
-| W6 | 不把「去配置」做成链接或按钮 | chip 和空态里的这句都是纯文本。没有设置页 |
+| W6 | 不把「去配置」做成链接或按钮 | 2026-12-04 的新句里没有这三个字。空态里的降级句仍是纯文本。没有设置页 |
 | W7 | 不给 `storage_corrupt` 和 `secret_unavailable` 新写文案 | 这两种结果 chip 留空，原文仍可浏览。不用「解析失败 · 查看」 |
 | W9 | 不改 CSP，不改 `oi-asset` 协议注册 | 走已有 IPC。实现里一旦发现必须改，停下来，不在这一批里改 |
 
@@ -286,7 +296,7 @@ W5、W6、W7、W9 不再请批。登记成缺口，实现时不补。
 | 3 | 按审查 6873016564 与 6873205344 修订本文件。不改台账，不改规格正文 |  |  |
 | 4 | settings 切片，见「实现顺序」第 1 笔 | 已写入 `packages/features/settings`。`0001_set_providers.sql` 含 `purpose`、`credential_slot` 和 `WHERE purpose = 'parse'` 的部分唯一索引。分类、用例、SQLite 只读、固定不可用密钥端口、handler 工厂。`credential_slot` 空串有单独用例。未注册生产 map，未改 expose。适配器不直接 import kernel 或 contracts，所以没有 05-01 未画出的边。domain 对 kernel 的类型导入实现了图上已有的 DOM→K，`tools/check-arch-graph/check.test.ts` 的 planned 计数从 13 改为 12。`pnpm-lock.yaml` 只加了这个包的 workspace 依赖，desktop 仍不依赖它。R3-N1 已去掉 #206 的行号。缺表时存储层抛出，不收成 `storage_corrupt`。非文本列是 `storage_corrupt`。settings 单测 3 个文件、17 通过。`app_schema` 仍是 1 | `docs/evidence/205/commands.md` |
 | 5 | library 迁移、主进程只接 parsing、expose。W1–W4 已批。代码等本轮计划复审 PASS | 已在 `feature/config-wiring-174` 写。`createLibraryMain` 收额外迁移，默认空，交出 `storage`。`library-wiring.ts` 只把 `parsing.getParseCapabilities` 并进 map。`expose` 只开这一条。02-05 第 32 行与 prd 08 第 25 行已改成事实，manifest 已同步。升级测试：library 行还在，`app_schema` 仍是 1，没有 parse 行是 `unconfigured`。缺 `set_providers` 时经路由得到 `handler_threw`。库打不开时这条也是 `handler_threw`。settings 迁移读不出来时同样不打开库。`composition-root.ts` 未改。`settings.*` 仍是 false | `docs/evidence/208/commands.md` |
-| 6 | chip、降级句函数、e2e、Windows 截图 |  |  |
+| 6 | 空态降级句、降级句函数、e2e、Windows 截图 | 按 2026-12-04 改口写在 `feature/m2-ac11-degrade-hint-174`。不恢复 chip。Windows 真机截图仍未做 | 本 PR 的 `docs/evidence/` |
 
 ## 决策记录（Decision Log）
 
@@ -300,6 +310,7 @@ W5、W6、W7、W9 不再请批。登记成缺口，实现时不补。
 | W1–W4 全批。仅计划，不 Ready、不合入、不发版 | 原话见 Issue #174 评论 [6873227945](https://github.com/wisdom-km/open-immerse-v2/issues/174#issuecomment-6873227945) 与 PR #205 评论 [6873228513](https://github.com/wisdom-km/open-immerse-v2/pull/205#issuecomment-6873228513)。范围只到这四项。代码要等本轮计划复审 PASS 后才开工。14:37 台账行由 #206 补 | 2026-11-14 14:37 | Wisdom。来源是 Forge 卡片点选 |
 | 三笔实现按顺序做。第 1 笔接在本分支、本 PR | 原话：「按推荐：PR205 实现三笔都批，按顺序做。第 1 笔 settings 存储 core 接在 PR205 同一分支、同一 PR；第 2 笔主进程接线加 W1–W4、第 3 笔 reader chip 加空态降级句，各等上一笔合入后从 main 开新分支，第 3 笔还要等 #206 合入；每笔过 Forge 审查、CI、Box，真机项真机跑；不 Ready/合入/发版，每次合入单独问我」。见 Issue #174 评论 [6873363453](https://github.com/wisdom-km/open-immerse-v2/issues/174#issuecomment-6873363453) 与 PR #205 评论 [6873364010](https://github.com/wisdom-km/open-immerse-v2/pull/205#issuecomment-6873364010)。14:49 台账行由 #206 补。本行只授权第 1 笔写进本分支。第 3 笔「等 #206 合入」已由下一行收窄为等 E2 | 2026-11-14 14:49 | Wisdom。来源是 Forge 卡片点选 |
 | 第 3 笔等第 2 笔合入，并且 #206 的 E2 合入 | 原话第 5 条：「按推荐：PR205 第 3 笔改为等 #206 的 E2 合入」。见 Issue #174 评论 [6873638323](https://github.com/wisdom-km/open-immerse-v2/issues/174#issuecomment-6873638323) 与 PR #205 评论 [6873639800](https://github.com/wisdom-km/open-immerse-v2/pull/205#issuecomment-6873639800)。`view-mode-empty.tsx` 要在 E2 合入后才存在。第 3 笔从那时的 main 开新分支。本分支不写台账。不含写代码、Ready、合入、发版 | 2026-11-14 15:13 | Wisdom。来源是 Forge 卡片点选 |
+| 降级句只在对照或译文空态说一次，文案改为「解析服务尚未配置。」，W7 继续不新写文案 | 原话见上面「2026-12-04 改口」。放弃 `.oi-reader-chip` 和「未解析 / 去配置」。不是合入 PR #238，不是发版 | 2026-12-04 15:13 | Wisdom。来源是 widget t3877s20125，评论 [7404442459](https://github.com/wisdom-km/open-immerse-v2/issues/174#issuecomment-7404442459) |
 
 ## 不改
 

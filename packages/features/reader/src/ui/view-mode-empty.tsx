@@ -8,12 +8,19 @@ import {
 
 export function ViewModeEmpty(props: {
   readonly onOriginal: () => void;
+  readonly degrade?: string;
 }): ReactElement {
   const mac = /Mac/.test(navigator.userAgent);
+  const degrade = props.degrade ?? "";
   return (
     <div className="oi-reader-view-empty" style={{ textAlign: "center" }}>
       <p data-slot="view-mode-empty-copy">{VIEW_EMPTY_COPY}</p>
-      <p data-slot="view-mode-empty-degrade" />
+      <p
+        data-slot="view-mode-empty-degrade"
+        role={degrade === "" ? undefined : "status"}
+      >
+        {degrade}
+      </p>
       <a
         href="#oi-reader-view-original"
         data-view-mode-return=""

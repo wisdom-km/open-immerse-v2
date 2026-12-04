@@ -38,6 +38,17 @@ type DesktopOi = {
       readonly generation: number;
     }): Promise<unknown>;
   };
+  readonly parsing: {
+    getParseCapabilities(input: Record<string, never>): Promise<
+      | {
+          readonly ok: true;
+          readonly value: {
+            readonly state: "configured" | "unconfigured";
+          };
+        }
+      | { readonly ok: false; readonly error: { readonly code: string } }
+    >;
+  };
 };
 
 export function desktopReaderClient(): ReaderClient {
@@ -74,6 +85,13 @@ export function desktopReaderClient(): ReaderClient {
     },
     async revoke(id, generation) {
       await oi.library.revokeReadingAsset({ id, generation });
+    },
+    async readParseCapabilities() {
+      const result = await oi.parsing.getParseCapabilities({});
+      if (!result.ok) {
+        return { ok: false as const, code: result.error.code };
+      }
+      return { ok: true as const, state: result.value.state };
     },
     openPdf: loadAssetPdf,
   };

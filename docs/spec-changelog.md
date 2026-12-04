@@ -14,6 +14,7 @@ Q1–Q12 已由 Wisdom 于 2026-10-30 全部决定；v0.2 加入许可证政策�
 
 | 日期 | PR | 文件 | 摘要 |
 | --- | --- | --- | --- |
+| 2026-12-04 | Draft `feature/m2-ac11-degrade-hint-174` | `docs/prd/05.md`、`docs/prd/08.md`、`docs/arch/02-05.md`、`docs/approvals.md`、`docs/exec-plans/feature-config-store-chip-174.md`、`tools/compare-spec-bytes/manifest.json`、`docs/spec-changelog.md` | Refs #174。Wisdom 2026-12-04 15:13 批准 AC-11 降级提示：只在对照或译文空态、seam 返回 `unconfigured` 时显示「解析服务尚未配置。」。US-16 改口这句。放弃标题栏 `.oi-reader-chip`。W7 不新写文案。AC-11 整项仍不标通过。不合入 PR #238，不发版。规格版本仍是 v0.6 |
 | 2026-11-29 | [#241](https://github.com/wisdom-km/open-immerse-v2/pull/241) | `docs/approvals.md`、`docs/spec-changelog.md` | Refs #174。补 02:42 批准，原话「批准为 PR241@ece3d0a 新编 Windows 桌面并做人工对照」，见 [评论 7244012392](https://github.com/wisdom-km/open-immerse-v2/pull/241#issuecomment-7244012392)。只登记这一次 1/1 Windows 对照，不重置既有构建计数。不含 Ready、合入、发版。规格版本仍是 v0.6 |
 | 2026-11-29 | [#241](https://github.com/wisdom-km/open-immerse-v2/pull/241) | `docs/reader-chrome-clarification.md`、`docs/approvals.md`、`docs/spec-changelog.md`、`docs/evidence/241/commands.md` | Refs #174。6-3 A：不改 DESIGN 结构。澄清可见边距、UIX-41 覆盖原文、视口与滚动条、顶栏控件改到菜单，以及 UIX-16 的返回文献库与历史后退。`--oi-reader-surface` 记为 `#EEEBE4`。规格版本仍是 v0.6 |
 | 2026-11-22 | Draft `feature/view-menu-native-a-174` | `docs/arch/06.md`、`docs/arch/13.md`、`ARCHITECTURE.md`、`RULES.md`、`tools/compare-spec-bytes/manifest.json`、`tools/gate-remediation/catalog.json`、`docs/spec-changelog.md` | Refs #174。Forge 审查 `22359df` 后，纯行数改为打印，不因此失败。PLR0915 仍是语句数量，`pyproject.toml` 不改。规格版本仍是 v0.6 |

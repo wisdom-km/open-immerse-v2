@@ -16,6 +16,7 @@ import { navCommands, useBoundNav, type ReaderNav } from "./use-bound-nav.js";
 import { usePositionHistory } from "./use-position-history.js";
 import { useReaderLeave } from "./use-reader-leave.js";
 import { useReaderSession } from "./use-reader-session.js";
+import { useParseDegrade } from "./use-parse-degrade.js";
 import { useViewMode, type ReaderViewMode } from "./use-view-mode.js";
 import { useZoom } from "./use-zoom.js";
 import { ViewModeEmpty } from "./view-mode-empty.js";
@@ -39,6 +40,7 @@ export function ReaderScreen(props: {
   readonly onReportView?: (mode: ReaderViewMode) => void;
 }): ReactElement {
   const session = useReaderSession(props.client, props.id, props.onLeave);
+  const degrade = useParseDegrade(props.client);
   const leaving = useReaderLeave(session.leave, props.onBindLeave);
   const view = useViewMode(props.id);
   const reportView = props.onReportView;
@@ -114,6 +116,7 @@ export function ReaderScreen(props: {
         zoom={zoom.ratio}
         releasePixels={leaving.releasePixels}
         onLeave={leaving.leave}
+        degrade={degrade}
       />
     </section>
   );
@@ -180,6 +183,7 @@ function ReaderBody(props: {
   readonly boxes: readonly { width: number; height: number }[] | undefined;
   readonly releasePixels: { current: boolean };
   readonly onLeave: () => void;
+  readonly degrade: string;
 }): ReactElement {
   if (props.loading) {
     return <LoadingPane />;
@@ -210,6 +214,7 @@ function ReaderBody(props: {
       }
       empty={
         <ViewModeEmpty
+          degrade={props.degrade}
           onOriginal={() => {
             props.onView("original");
           }}
