@@ -24,6 +24,8 @@ const diag = vi.hoisted(() => {
     ticks: 0,
     maxGap: 0,
     timer: undefined as number | undefined,
+    watchOriginal: false,
+    testOriginalGapMs: undefined as number | undefined,
   };
   function stage(name: string): void {
     const elapsed = String(Math.round(performance.now() - state.startedAt));
@@ -54,12 +56,19 @@ const diag = vi.hoisted(() => {
       }
     }, tickMs);
   }
-  return { state, stage, start, stop };
+  function recordOriginalGap(gapMs: number): void {
+    if (state.watchOriginal) {
+      state.testOriginalGapMs = gapMs;
+    }
+  }
+  return { state, stage, start, stop, recordOriginalGap };
 });
 
 vi.mock("@oi/feature-reader/ui", async (importOriginal) => {
+  const enteredAt = performance.now();
   diag.stage("mock-enter");
   const actual = await importOriginal<typeof import("@oi/feature-reader/ui")>();
+  diag.recordOriginalGap(performance.now() - enteredAt);
   diag.stage("mock-after-original");
   function CountingReader(
     props: ComponentProps<typeof actual.ReaderScreen>,
@@ -105,7 +114,10 @@ const viewEvents = [
   viewTranslationEvent,
 ] as const;
 
-beforeAll(() => {
+// This hook timeout is the importOriginal install budget, not the assertion
+// budget. Run 47282412042 attempt 2 job 144876482201 measured
+// mock-enter → mock-after-original at 5910ms, past this test's 5000ms clock.
+beforeAll(async () => {
   vi.stubGlobal("fetch", () => Promise.resolve({ ok: false }));
   Object.assign(window, {
     oi: {
@@ -146,7 +158,11 @@ beforeAll(() => {
     },
   });
   fixtureBits("installed");
-});
+  diag.state.startedAt = performance.now();
+  diag.stage("before-warmup");
+  await import("../src/renderer/shell.js");
+  diag.stage("after-warmup");
+}, 20000);
 
 afterEach(() => {
   diag.stop();
@@ -155,6 +171,8 @@ afterEach(() => {
   seen.viewOriginal = 0;
   seen.viewContrast = 0;
   seen.viewTranslation = 0;
+  diag.state.watchOriginal = false;
+  diag.state.testOriginalGapMs = undefined;
 });
 
 it("changes the open reader once per view event and ignores events after leave", async () => {
@@ -163,7 +181,15 @@ it("changes the open reader once per view event and ignores events after leave",
   try {
     diag.stage("before-import");
     fixtureBits("before-import");
+    diag.state.watchOriginal = true;
     const { Shell } = await import("../src/renderer/shell.js");
+    diag.state.watchOriginal = false;
+    const originalGapMs = diag.state.testOriginalGapMs;
+    if (originalGapMs !== undefined && originalGapMs >= 1000) {
+      throw new Error(
+        `importOriginal regression: mock-enter → mock-after-original took ${String(Math.round(originalGapMs))}ms inside the test`,
+      );
+    }
     diag.stage("after-import");
     const add = vi.spyOn(window, "addEventListener");
     const remove = vi.spyOn(window, "removeEventListener");
