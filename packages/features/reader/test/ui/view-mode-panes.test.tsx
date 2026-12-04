@@ -190,6 +190,38 @@ it("reports the slot when the reader opens and when the slot changes", async () 
   expect(await screen.findByRole("heading", { name: "Next" })).toBeTruthy();
 });
 
+it("reports the same slot again when the view command repeats", async () => {
+  const reported: string[] = [];
+  let nav: ReaderNav | undefined;
+  const seen = { opens: 0, writes: 0 };
+  render(
+    <ReaderScreen
+      id="paper"
+      title="Paper"
+      client={client(seen)}
+      onLeave={() => undefined}
+      onReportView={(mode) => {
+        reported.push(mode);
+      }}
+      onBindNav={(next) => {
+        nav = next;
+      }}
+    />,
+  );
+  expect(reported).toEqual(["original"]);
+  expect(await screen.findByText("第 1 / 3 页")).toBeTruthy();
+  if (nav === undefined) throw new Error("nav");
+  const bound = nav;
+  act(() => {
+    bound.viewContrast();
+  });
+  act(() => {
+    bound.viewContrast();
+  });
+  expect(reported).toEqual(["original", "contrast", "contrast"]);
+  expect(screen.queryByRole("radiogroup", { name: "栏位" })).toBeNull();
+});
+
 it("does not replace loading or an error with the empty state", async () => {
   let release: ((value: { ok: true }) => void) | undefined;
   const pending = new Promise<{ ok: true }>((resolve) => {

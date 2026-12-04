@@ -601,3 +601,56 @@ Forge 对 `b314e4291cfd82daa8fbcae9be240d91c5983ff6` 的代码复审是 PASS，�
 guard 观察限制：评论写明真实 inspect 在 21:06 Asia/Shanghai 完成，16/16 只读探针成功，`inspection_complete=true`。观察结论是 HOLD，`project_acceptance=NOT_ASSESSED`，`launch_enabled=false`。这不是项目验收 PASS。执行树 `9fb5b8d` 与官方 `83b745a` 分账。本提交不新增 guard 文件，不把这次观察写成强制拦截已落地。Box 约 1153 inode 的观察不作为这台 Cloud 的资源结论，也不在这里跑 Box 的项目测试。
 
 预算不随换 tip 重置。Cloud 这次至多跑一次冻结后的 `pnpm run check`，不另开全库 Node、Python、Vitest 或本地 e2e。Anvil 的九文件一批和一次 G9 官方 wrapper 不在本提交执行。`1d0607a` 的代码 FAIL、Node 24、误全库、G9 的 169 与 166 之差、真实平台未验都保留，不追认。保持 Draft。不含 Ready、合入、发版、E2 或 S3。
+
+## 2026-12-04 S3 现行（R04b）
+
+上面的历史原句保留。本段不改写更早段落。文首「仍然成立」里「活动三模式用 radio，构造参数里恰一项 `checked: true`」对现行菜单不再适用。分批表 S3 行「文献库是普通项。接受原文后才是恰一勾的 radio」废止为验收。轨迹表「打开阅读 | 接受后才是 radio，且只勾原文」同样废止为验收。这些句子留在原处。两边说法冲突时，菜单形状以本段为准。
+
+Wisdom 原话是「按推荐：保留 R04b；S3 做文档改口、形状锁定，并对照 seam 异步清单补必要测试；不必先请 Loom；不合入 PR238；不发版」。登记在 [Issue #174 评论 7402827259](https://github.com/wisdom-km/open-immerse-v2/issues/174#issuecomment-7402827259)，同一原话在 [PR #238 评论 7402828157](https://github.com/wisdom-km/open-immerse-v2/pull/238#issuecomment-7402828157)。
+
+开工时 `origin/main` 仍是 `773e32dc3e4c0580551e28cda5d0092cfd21c4d9`，tree `05a53806efc76850a3d7dd2b35a2ec1fababa750`，唯一 parent `e76bc90841e59b24355496f6947e29a97ba0a420`。没有换基线。分支是 `feature/s3-view-menu-r04b-174`。不另建第三份执行计划。保持 Draft。不 Ready，不合入，不发版，不 force-push。不改 PR #238、#240、#241。不必先请 Loom。不改 PRD、ARCHITECTURE、RULES、DESIGN，因此不改 `docs/spec-changelog.md`。
+
+菜单形状：文献库与阅读中，含接受 original、contrast、translation 之后，三项都是普通项。不写 `type: "radio"`，不写 `checked: true`，不用圆点或对勾。打开阅读和切换栏位继续走已有 `shell.reportViewMenu`。不新造 `reader.setViewMode`。submit 不是「菜单已勾选」。上报留在 `apps/desktop/src/renderer/shell.tsx` 的 `createReaderViewReporter`。不新建 `view-menu-report.ts`。不把 `use-view-mode.ts` 改成上报入口。不改 reader 的 domain、application、`index.ts`、`pure.ts`，不改 `contracts/src/ipc/reader.ts`。顶栏继续只留标题和页码。
+
+[feature-reader-nav-zoom-174.md](feature-reader-nav-zoom-174.md) 批次 E 菜单表里的「单选」是历史语义。本段只在那份计划文末追加一句交叉引用，不改那一行历史句。
+
+### S3 异步清单核对
+
+对照的是上文「S3：」那一段里、菜单 radio 以外的断言。结论只写已覆盖、本批补测，或明示不做。产品语义对不上的，记成缺口，不改 reporter。
+
+| 断言 | 结论 | 落点 |
+| --- | --- | --- |
+| 未完成 invoke 始终不超过一个 | 本批补测 | `apps/desktop/test/shell.test.ts` `keeps a single invoke in flight when another slot is reported before the read settles`。第一个 read 未兑现时，另外两次 report 不增加 invoke |
+| 最新槽始终不超过一个 | 缺口，不改产品语义 | 现行 `createReaderViewReporter` 把每一次 report 串在同一条 tail 上，没有可覆盖的最新槽。未完成时 invoke 仍是一个，排队的调用可以多于一份。这和「只保留最后一份」不是同一行为。本批不改上报 |
+| 唯一 original 在 read 成功后被 submit，中间不要求再改栏位 | 已覆盖 | 同文件 `submits the read epoch and the next generation for each reported slot`。一次 `report("original")` 在 read 成功后提交这一份 |
+| read 期间多次变化只提交最后一份 | 缺口，不改产品语义 | 上一条现有用例锁的是 original 与 contrast 按序各交一份。本批不把该用例改成只交最后一份，也不改 reporter |
+| 早读失败在 load 前、load 后两种到达都只再读一次 | 明示缺口 | 现行 reporter 没有 load，也没有重读标记。read 被拒绝后不再 submit，已由上一条用例的第二段锁住（失败数组里只有一次 read）。本批不新造 load 再读 |
+| load 撞上 busy 不丢掉那一次 | 明示缺口 | 同上。没有 load，也没有可留下的那一次重读标记。本批不新造 |
+| read 成功后不再消耗它 | 明示缺口 | 「它」是那次重读标记。现行没有这个标记。一次成功的 read 接着一次 submit，已由正常接续用例看见，那不是在消耗重读标记 |
+| 无新快照时 submit 失败不自旋 | 本批补测 | 同文件 `does not send another invoke when submit fails and no newer slot is reported` |
+| 超时不增加 invoke，也不清除 busy | 本批补测可观察部分；不新造超时器 | 现行没有超时器，也没有可被清掉的 busy 字段。未兑现的 read 占住这条链：`keeps a single invoke in flight when another slot is reported before the read settles` 在不兑现期间断言 invoke 仍是一次。不因为时间到而再发，也不把这次从链上拿掉 |
+| 同值命令仍回调目标快照 | 本批补测 | `packages/features/reader/test/ui/view-mode-panes.test.tsx` `reports the same slot again when the view command repeats`。已经是对照时再发对照，回调再收到一次 `contrast`。`use-view-mode.ts` 不改 |
+| 正常接续和失败补发分成两组断言 | 已覆盖，失败组本批再补一条 | 正常接续是 `submits the read epoch and the next generation for each reported slot`：read 成功后 submit 这一份，中间不再改栏位。失败组是同一用例里 read 拒绝后不再 submit，以及 `does not send another invoke when submit fails and no newer slot is reported`。失败不把同一份再放回去 |
+| 不断言源码文本 | 明示遵守 | 本批用例只看调用参数、菜单项 `type` 与 `checked`、以及回调收到的栏位 |
+| `clickMenu` 只算事件 | 已覆盖，本批不重做 | `apps/desktop/e2e/reader-nav.spec.ts` `shows the contrast right pane, the original again, and the translation empty state from the menu`（E2-2，PR #245）。它证明菜单事件换了栏位画面，不把勾选写成验收 |
+| 物理键、读屏、菜单仍开着的画面、mac | 明示继续排除 | 上文已标未验证。本批不新做 |
+| R-E13 | 明示继续排除 | 本文件不跑这项测量。本批不新做，也不称 8GB 或 32GB 验证 |
+
+菜单形状另列，避免和异步清单混成一条：
+
+| 断言 | 结论 | 落点 |
+| --- | --- | --- |
+| 文献库是普通项 | 已覆盖 | `apps/desktop/test/view-menu-mirror.test.ts` `omits type and checked for every view shape` 含 `none`。`apps/desktop/test/view-menu-wiring.test.ts` `returns the command map before postCheck and installs plain none`，以及 `sends the three view clicks through the gate and leaves other items on dispatch` |
+| 接受原文、对照、译文之后仍是普通项，`checked === false` | 本批补测 | 同文件 `keeps plain items after original, contrast, and translation are accepted`。`apps/desktop/native-windows/view-menu-native.test.ts` `reads real menu items after menu will show` 已对四种形状做 `expectPlain`。本批不重跑那条 Electron |
+| 标题栏栏位 `radiogroup` 仍是 null | 已覆盖，不删 | `apps/desktop/test/shell.test.ts` `changes the open reader once per view event and ignores events after leave`。`view-mode-panes.test.tsx` `reports the slot when the reader opens and when the slot changes`，以及本批同值用例 |
+| 旧「恰一勾的 radio」 | 废止为验收 | 不新增 radio、checked、圆点或对勾 |
+
+命令与退出码写在本 PR 的 `docs/evidence/<PR号>/commands.md`。官方六项交给 GitHub CI。本环境不冒充 Windows 真机，不跑 `desktop-e2e-windows`。
+
+### 本段决策
+
+| 决定 | 理由 | 日期 | 谁定的 |
+| --- | --- | --- | --- |
+| 菜单形状以 R04b 为准，旧 radio 句废止为验收 | 原话见 7402827259 | 2026-12-04 13:51 | Wisdom |
+| 最新槽、只交最后一份、load 重读不在本批改产品 | 现行 tail 与这些句子不是同一行为。交接要求对不上就写明缺口，不猜测着改语义 | 2026-12-04 | 本段 |
+| 不新建 `view-menu-report.ts` | 上报已在 `createReaderViewReporter`。不为对齐旧文件名拆文件 | 2026-12-04 | 本段 |

@@ -458,3 +458,19 @@ S3 仍排除。seam 计划里 S3「接受原文后才是恰一勾的 radio」与
 - `apps/desktop/e2e/reader-nav.spec.ts`：补栏位 `clickMenu`。
 
 不改 `reader.css`。
+
+## 2026-12-04 S3
+
+上面的历史原句保留。本段不改写更早段落。2026-12-04 E2-2 段里「S3 仍排除」「冲突留给 S3」留在原处。现行开工以本段为准。
+
+Wisdom 原话是「按推荐：保留 R04b；S3 做文档改口、形状锁定，并对照 seam 异步清单补必要测试；不必先请 Loom；不合入 PR238；不发版」。登记在 [评论 7402827259](https://github.com/wisdom-km/open-immerse-v2/issues/174#issuecomment-7402827259)，同一原话在 [PR #238 评论 7402828157](https://github.com/wisdom-km/open-immerse-v2/pull/238#issuecomment-7402828157)。
+
+开工基线是 main `773e32dc3e4c0580551e28cda5d0092cfd21c4d9`，tree `05a53806efc76850a3d7dd2b35a2ec1fababa750`，唯一 parent `e76bc90841e59b24355496f6947e29a97ba0a420`。开工时 `origin/main` 仍是这个提交。分支是 `feature/s3-view-menu-r04b-174`。不另开第三份执行计划。保持 Draft。不 Ready，不合入，不发版，不 force-push。不改 PR #238、旧 PR #240、旧 PR #241。
+
+纳入：追加本计划、seam 计划、批次 E 的一句交叉引用、澄清文档一句，以及台账 13:51 这一行。菜单形状锁定为普通项。对照 seam「S3：」段，只补现行行为已经成立、测试还没写明的缺口。核对表在 [seam 计划文末](feature-reader-view-menu-seam-174.md)。
+
+排除：翻译、M3、「开始翻译」、「去设置」、合入或重放 PR #238、发版、改 CI 门禁、读屏走查、R-E13、物理加速键 e2e、完整高对比 PASS、把栏位控件放回标题栏、重开 E2-2 的 `clickMenu`、关闭 PR #240 与 PR #241、新建 `view-menu-report.ts`。无新放置或新布局，不必先请 Loom。
+
+产品行为保持：打开阅读与切换栏位仍走已有 `shell.reportViewMenu`。不新造 `reader.setViewMode`。submit 不是菜单已勾选。不把 `use-view-mode.ts` 改成上报入口。不改 reader 的 domain、application、`index.ts`、`pure.ts`，不改 `contracts/src/ipc/reader.ts`。
+
+seam 里「最新槽只保留一份」「read 期间只交最后一份」和 load 重读，与现行 tail 不是同一行为。本批写明缺口，不改上报语义。细则见 seam 计划文末的核对表。

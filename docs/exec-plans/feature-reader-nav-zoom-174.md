@@ -407,3 +407,7 @@ Windows 真机要有录屏和对应截图，Box 不能代替：
 pr-size 估计约 450，上限 600。超过就停，不写 G12。离开阅读屏仍不清零，不调用 `cleanup()`。
 
 Forge [6879364408](https://github.com/wisdom-km/open-immerse-v2/pull/211#issuecomment-6879364408) 的 N1–N4 留到 E1c：`reader-screen.tsx` 行数顶满；打开时串行 `getPage`；阅读中途改显示缩放不重画；scroll 不对全部页节流。N7 在离开回调里用微任务把标志设回 true。外壳 `onLeave` 会卸下阅读屏，清零发生在这个微任务之前。
+
+## 2026-12-04 交叉引用
+
+上面菜单表里「视图 › 原文 / 对照 / 译文」的「单选」是当时的历史语义。本段不改那一行。S3 现行菜单形状以 R04b 为准，见 [feature-reader-view-menu-seam-174.md](feature-reader-view-menu-seam-174.md) 文末 2026-12-04 段。
