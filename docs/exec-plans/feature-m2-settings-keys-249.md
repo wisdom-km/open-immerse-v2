@@ -38,7 +38,7 @@
 
 ## 证据链接
 
-- `docs/evidence/<PR号>/commands.md`：实现提交之后，按该 PR 号补命令和退出码。
+- [docs/evidence/250/commands.md](../evidence/250/commands.md)：实现提交 `4f6ddea` 上的命令和退出码。本文件的 PR 号替换在其后的证据提交，没有重跑那些命令。
 
 ## 自检
 
