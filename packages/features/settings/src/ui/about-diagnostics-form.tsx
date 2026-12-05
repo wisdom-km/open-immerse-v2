@@ -108,18 +108,19 @@ export function AboutDiagnosticsForm(props: {
       <div className="oi-settings-row">
         <span className="oi-settings-row-label">{DIAG_LOCATION_LABEL}</span>
         <span>{state?.logName ?? "调试日志"}</span>
-        {state === null ? null : (
-          <button
-            type="button"
-            disabled={dialog !== null}
-            onClick={() => {
-              void reveal(props.client, setStatus);
-            }}
-          >
-            {state.revealLabel}
-          </button>
-        )}
       </div>
+      {state === null ? null : (
+        <button
+          type="button"
+          className="oi-settings-reveal"
+          disabled={dialog !== null}
+          onClick={() => {
+            void reveal(props.client, setStatus);
+          }}
+        >
+          {state.revealLabel}
+        </button>
+      )}
       <button
         type="button"
         className="oi-settings-danger"

@@ -19,3 +19,5 @@ Node `/home/ubuntu/.nvm/versions/node/v22.23.4/bin/node`，版本 v22.23.4。pnp
 build 之前曾直接跑过一次 `playwright test e2e/isolation.spec.ts`，退出码 1，原因是 `dist/main/index.js` 还不存在。build 之后的那一次是上面的 5 通过。
 
 Windows CI `desktop-e2e-windows` 在 `c694d99` 失败：`e2e/parse-degrade-hint.spec.ts` 仍要求设置导航只有 1 个按钮。本笔左导航是「AI 服务」和「关于」，断言改为这两个名字，共 2 个。本机在已有 `dist` 上重跑 `e2e/parse-degrade-hint.spec.ts`，2 通过（3.3s）。点了「去设置」，看到「AI 服务」标题和「关于」。没有重跑全量 `pnpm run check`。
+
+2026-12-06 01:47 只修两处，叠在冻结 tip `ac73629` 之后。揭示按钮移出 7.5rem 的标签列，单行显示，与「清空日志…」隔开 12px。不包含行改为以「绝对路径。」结尾。`vitest run` 设置 UI 两个文件 13 通过。没有跑 Windows 构建，也没有把 CI 绿当成真机通过。

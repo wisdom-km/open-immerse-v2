@@ -22,7 +22,7 @@ export const DIAG_EXPORT_BUSY = "正在打包…";
 export const DIAG_INCLUDED =
   "包含：应用版本与平台摘要；设置摘要（无密钥）；用量/错误码计数；阶段耗时；相关哈希与长度。";
 export const DIAG_EXCLUDED =
-  "不包含：API 密钥与 Authorization；论文正文与译文全文；提示词；绝对路径（按 ARCH）。";
+  "不包含：API 密钥与 Authorization；论文正文与译文全文；提示词；绝对路径。";
 export const DIAG_DEBUG_LABEL = "调试模式";
 export const DIAG_DEBUG_HINT = "最多保留 7 天、总量 50 MB，先到先清";
 export const DIAG_DEBUG_ON = "开";

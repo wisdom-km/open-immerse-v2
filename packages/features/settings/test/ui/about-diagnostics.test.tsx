@@ -20,7 +20,7 @@ const PAPER = "/home/user/paper.pdf";
 const INCLUDED =
   "包含：应用版本与平台摘要；设置摘要（无密钥）；用量/错误码计数；阶段耗时；相关哈希与长度。";
 const EXCLUDED =
-  "不包含：API 密钥与 Authorization；论文正文与译文全文；提示词；绝对路径（按 ARCH）。";
+  "不包含：API 密钥与 Authorization；论文正文与译文全文；提示词；绝对路径。";
 
 afterEach(() => {
   cleanup();
@@ -165,7 +165,11 @@ it("uses the seam label for the log folder and hides paths", async () => {
   renderScreen({ revealLogs });
   await openAbout();
   expect(await screen.findByText("调试日志")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "在访达中显示" }));
+  const reveal = screen.getByRole("button", { name: "在访达中显示" });
+  expect(reveal.className).toContain("oi-settings-reveal");
+  expect(reveal.closest(".oi-settings-row")).toBeNull();
+  expect(document.body.textContent).not.toContain("按 ARCH");
+  fireEvent.click(reveal);
   expect(revealLogs).toHaveBeenCalledTimes(1);
   expect(await screen.findByRole("status")).toHaveProperty(
     "textContent",

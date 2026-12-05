@@ -178,6 +178,14 @@ button.oi-settings-export {
   width: 10em;
 }
 
+button.oi-settings-reveal {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  white-space: nowrap;
+  margin: 0 0 var(--oi-space-3);
+}
+
 button.oi-settings-export:disabled,
 button.oi-settings-switch:disabled,
 .oi-settings-diagnostics button:disabled {
