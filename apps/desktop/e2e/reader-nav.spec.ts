@@ -116,7 +116,7 @@ test("shows the contrast right pane, the original again, and the translation emp
   await expect(pages).toBeVisible();
   await expect(page.locator(".oi-reader")).toHaveCount(1);
   await expect(page.getByText("开始翻译", { exact: true })).toHaveCount(0);
-  await expect(page.getByText("去设置", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "去设置" })).toHaveCount(1);
 });
 
 test("jumps with the menu, steps back, and history back stays in the reader", async ({

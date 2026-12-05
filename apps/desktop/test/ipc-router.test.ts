@@ -30,6 +30,8 @@ it("registers one handle for each exposed library command", () => {
     "library.revokeReadingAsset",
     "library.setProgressPage",
     "parsing.getParseCapabilities",
+    "settings.getParseServiceStatus",
+    "settings.saveParseService",
     "shell.reportViewMenu",
   ]);
   const handlers = new Map<string, IpcCommandHandler>(

@@ -13,11 +13,17 @@
       "types": "./src/adapters/settings-main.js",
       "development": "./src/adapters/settings-main.ts",
       "default": "./dist/adapters/settings-main.js"
+    },
+    "./ui": {
+      "types": "./src/ui/index.js",
+      "default": "./src/ui/index.ts"
     }
   },
   "dependencies": {
     "@oi/contracts": "workspace:*",
     "@oi/kernel": "workspace:*",
-    "@oi/platform-node": "workspace:*"
+    "@oi/platform-node": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   }
 }

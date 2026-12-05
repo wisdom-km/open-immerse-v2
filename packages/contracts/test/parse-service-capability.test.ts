@@ -45,9 +45,9 @@ const hidden = [
   "credentialSlot",
 ] as const;
 
-it("exposes only the parse capability query", () => {
-  expect(saveParseService.expose).toBe(false);
-  expect(getParseServiceStatus.expose).toBe(false);
+it("exposes the parse capability query and the two settings commands", () => {
+  expect(saveParseService.expose).toBe(true);
+  expect(getParseServiceStatus.expose).toBe(true);
   expect(parsingCapabilities.expose).toBe(true);
   expect(saveParseService).toBe(exportedSave);
   expect(getParseServiceStatus).toBe(exportedStatus);

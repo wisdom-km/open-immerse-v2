@@ -1,5 +1,6 @@
 export const openFileEvent = "oi-open-file";
 export const returnLibraryEvent = "oi-return-library";
+export const openSettingsEvent = "oi-open-settings";
 export const viewOriginalEvent = "oi-view-original";
 export const viewBilingualEvent = "oi-view-bilingual";
 export const viewTranslationEvent = "oi-view-translation";
@@ -10,7 +11,25 @@ export type MenuItemSpec = {
   readonly accelerator?: string;
 };
 
+const settingsItem: MenuItemSpec = {
+  label: "设置…",
+  accelerator: "CmdOrCtrl+,",
+  event: openSettingsEvent,
+};
+
 export const fileMenu: {
+  readonly label: string;
+  readonly items: readonly MenuItemSpec[];
+} = {
+  label: "文件",
+  items: [
+    { label: "打开…", accelerator: "CmdOrCtrl+O", event: openFileEvent },
+    { label: "返回文献库", event: returnLibraryEvent },
+    settingsItem,
+  ],
+};
+
+export const darwinFileMenu: {
   readonly label: string;
   readonly items: readonly MenuItemSpec[];
 } = {
@@ -34,10 +53,12 @@ const viewActions = [
   ["适合宽度", "oi-zoom-fit-width", "Alt+Cmd+0", "Ctrl+Alt+0"],
 ] as const;
 
-export type ShellMenuRole = "appMenu" | "editMenu" | "windowMenu";
-
 export type ShellMenuEntry =
-  | { readonly role: ShellMenuRole }
+  | {
+      readonly role: "appMenu";
+      readonly items: readonly MenuItemSpec[];
+    }
+  | { readonly role: "editMenu" | "windowMenu" }
   | {
       readonly label: string;
       readonly items: readonly MenuItemSpec[];
@@ -50,7 +71,13 @@ export function applicationMenuTemplate(
   const windowMenu = { role: "windowMenu" } as const;
   const view = viewMenu(platform);
   if (platform === "darwin") {
-    return [{ role: "appMenu" }, fileMenu, view, edit, windowMenu];
+    return [
+      { role: "appMenu", items: [settingsItem] },
+      darwinFileMenu,
+      view,
+      edit,
+      windowMenu,
+    ];
   }
   return [fileMenu, view, edit, windowMenu];
 }

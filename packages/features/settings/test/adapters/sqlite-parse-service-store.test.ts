@@ -1,4 +1,5 @@
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { Buffer } from "node:buffer";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -9,9 +10,13 @@ import {
 } from "@oi/platform-node";
 import { expect, it } from "vitest";
 
+import {
+  createFileSecretStore,
+  type SecretCipher,
+} from "../../src/adapters/file-secret-store.js";
 import { createSqliteParseServiceStore } from "../../src/adapters/sqlite-parse-service-store.js";
 import {
-  createSettingsParseCapabilities,
+  createSettingsParseHandlers,
   settingsMigrationsDirectory,
 } from "../../src/adapters/settings-main.js";
 import { createUnavailableSecretLookup } from "../../src/adapters/unavailable-secret-lookup.js";
@@ -174,10 +179,17 @@ it("throws when set_providers is absent", () =>
     }).toThrow();
   }, false));
 
-it("never reports configured from the production adapter and does not read a secret file", () =>
+it("reports secret_unavailable when the row has no secret file", () =>
   withSettings(async (storage) => {
     insert(storage, "slot-1");
-    const body = await createSettingsParseCapabilities(storage)({});
+    const handlers = createSettingsParseHandlers(
+      storage,
+      createFileSecretStore({
+        file: storage.layout.secretsFile,
+        cipher: closedCipher(),
+      }),
+    );
+    const body = await handlers.getParseCapabilities();
     expect(body).toEqual({
       ok: false,
       error: { code: "secret_unavailable", retryable: false },
@@ -186,3 +198,71 @@ it("never reports configured from the production adapter and does not read a sec
     expect(JSON.stringify(body)).not.toContain("secretRef");
     expect(existsSync(storage.layout.secretsFile)).toBe(false);
   }));
+
+it("saves ciphertext outside sqlite and then reports configured", () =>
+  withSettings(async (storage) => {
+    const secret = "oitest_parse_service_key";
+    const handlers = createSettingsParseHandlers(
+      storage,
+      createFileSecretStore({
+        file: storage.layout.secretsFile,
+        cipher: xorCipher(),
+      }),
+    );
+    const saved = await handlers.saveParseService({
+      vendorId: "vendor",
+      format: "openai",
+      baseUrl: "https://example.test",
+      modelId: "model",
+      allowedHosts: ["example.test"],
+      secret,
+    });
+    expect(saved).toEqual({ ok: true, value: { state: "configured" } });
+    expect(await handlers.getParseServiceStatus()).toEqual({
+      ok: true,
+      value: { state: "configured" },
+    });
+    expect(
+      readFileSync(storage.layout.databaseFile).includes(secretBytes(secret)),
+    ).toBe(false);
+    expect(
+      readFileSync(storage.layout.secretsFile).includes(secretBytes(secret)),
+    ).toBe(false);
+    expect(JSON.stringify(saved)).not.toContain(secret);
+  }));
+
+function secretBytes(secret: string): Buffer {
+  return Buffer.from(secret);
+}
+
+function closedCipher(): SecretCipher {
+  return {
+    available: () => false,
+    seal: () => undefined,
+    open: () => undefined,
+  };
+}
+
+function xorCipher(): SecretCipher {
+  return {
+    available: () => true,
+    seal(plain) {
+      return Buffer.from(xorBytes(Buffer.from(plain, "utf8"))).toString(
+        "base64",
+      );
+    },
+    open(sealed) {
+      return Buffer.from(xorBytes(Buffer.from(sealed, "base64"))).toString(
+        "utf8",
+      );
+    },
+  };
+}
+
+function xorBytes(bytes: Uint8Array): Uint8Array {
+  const out = new Uint8Array(bytes.length);
+  for (let index = 0; index < bytes.length; index += 1) {
+    out[index] = (bytes[index] ?? 0) ^ 0xa5;
+  }
+  return out;
+}

@@ -1,0 +1,186 @@
+.oi-settings {
+  --oi-bg: #f6f3ec;
+  --oi-surface: #fcfaf6;
+  --oi-text: #22201c;
+  --oi-text-muted: #655f54;
+  --oi-line-strong: #8a806c;
+  --oi-danger: #b3261e;
+  --oi-hover: rgb(34 32 28 / 6%);
+  --oi-pressed: rgb(34 32 28 / 10%);
+  --oi-radius-md: 6px;
+  --oi-space-3: 12px;
+  --oi-font-ui:
+    system-ui, -apple-system, "Segoe UI Variable", "Segoe UI", "PingFang SC",
+    "Microsoft YaHei UI", sans-serif;
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  background: var(--oi-bg);
+  color: var(--oi-text);
+  font-family: var(--oi-font-ui);
+}
+
+@media (prefers-color-scheme: dark) {
+  .oi-settings {
+    --oi-bg: #1b1c1f;
+    --oi-surface: #24262a;
+    --oi-text: #eceae6;
+    --oi-text-muted: #a8a49b;
+    --oi-line-strong: #8a8f98;
+    --oi-danger: #f2b8b5;
+    --oi-hover: rgb(255 255 255 / 6%);
+    --oi-pressed: rgb(255 255 255 / 10%);
+  }
+
+  button.oi-settings-save {
+    background: #7fb8c0;
+    background: AccentColor;
+    color: #10282b;
+    color: AccentColorText;
+  }
+}
+
+.oi-settings-side,
+.oi-settings-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--oi-space-3);
+}
+
+.oi-settings-side {
+  padding: 16px;
+}
+
+.oi-settings-main {
+  flex: 1;
+  max-width: 720px;
+  padding: 16px 24px;
+}
+
+.oi-settings-main h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+}
+
+.oi-settings form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--oi-space-3);
+  align-items: stretch;
+  margin: 0;
+}
+
+.oi-settings-row {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  column-gap: var(--oi-space-3);
+  align-items: center;
+  margin: 0;
+}
+
+.oi-settings-row-hosts {
+  align-items: start;
+}
+
+.oi-settings-row-label {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.oi-settings-field {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  margin: 0;
+  padding: 0 8px;
+  border: 1px solid var(--oi-line-strong);
+  border-radius: var(--oi-radius-md);
+  background: var(--oi-surface);
+  color: var(--oi-text);
+  font: inherit;
+}
+
+textarea.oi-settings-field {
+  height: auto;
+  min-height: 56px;
+  padding: 4px 8px;
+  resize: vertical;
+}
+
+.oi-settings-side button {
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--oi-line-strong);
+  border-radius: var(--oi-radius-md);
+  background: var(--oi-surface);
+  color: var(--oi-text);
+  font: inherit;
+  align-self: flex-start;
+}
+
+.oi-settings form > p {
+  margin: 0;
+  color: var(--oi-text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.oi-settings form > p[role="alert"] {
+  color: var(--oi-danger);
+}
+
+button.oi-settings-save {
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--oi-radius-md);
+  background: #2a6670;
+  background: AccentColor;
+  color: #fff;
+  color: AccentColorText;
+  font: inherit;
+  align-self: flex-start;
+}
+
+button.oi-settings-save:hover {
+  box-shadow: inset 0 0 0 100px var(--oi-hover);
+}
+
+button.oi-settings-save:active {
+  box-shadow: inset 0 0 0 100px var(--oi-pressed);
+}
+
+button.oi-settings-save:disabled {
+  opacity: 0.45;
+}
+
+.oi-settings :focus-visible {
+  outline: 2px solid AccentColor;
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .oi-settings {
+    --oi-bg: Canvas;
+    --oi-surface: Canvas;
+    --oi-text: CanvasText;
+    --oi-text-muted: CanvasText;
+    --oi-line-strong: CanvasText;
+    --oi-danger: CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  button.oi-settings-save {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}

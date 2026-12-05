@@ -10,13 +10,11 @@ import {
 import { platform } from "node:process";
 
 import { createLibraryMain, type LibraryMain } from "@oi/feature-library/main";
-import {
-  createSettingsParseCapabilities,
-  settingsMigrationsDirectory,
-} from "@oi/feature-settings/main";
+import { settingsMigrationsDirectory } from "@oi/feature-settings/main";
 import { readSliceMigrations } from "@oi/platform-node";
 
 import type { IpcCommandHandler } from "./ipc/ipc-router.js";
+import { settingsCommandHandlers } from "./settings-wiring.js";
 import { createReadingAssetPath } from "./reading-asset-path.js";
 import {
   handleReadingAssetProtocol,
@@ -96,21 +94,10 @@ function withParseCapabilities(
   main: LibraryMain,
 ): ReadonlyMap<string, IpcCommandHandler> {
   const merged = new Map(commands);
-  merged.set("parsing.getParseCapabilities", parseCapabilitiesHandler(main));
-  return merged;
-}
-
-function parseCapabilitiesHandler(main: LibraryMain): IpcCommandHandler {
-  const storage = main.storage;
-  if (storage === null) {
-    return () =>
-      Promise.resolve({
-        ok: false,
-        error: { code: "handler_threw", retryable: true },
-      });
+  for (const [channel, handler] of settingsCommandHandlers(main.storage)) {
+    merged.set(channel, handler);
   }
-  const handle = createSettingsParseCapabilities(storage);
-  return () => handle({});
+  return merged;
 }
 
 function withOpenDocument(
@@ -255,11 +242,50 @@ function toMenuItem(
   descriptions: readonly ViewSlotDescription[],
   gate: ViewMenuGate,
 ): MenuItemConstructorOptions {
-  if ("role" in entry) return { role: entry.role };
+  if ("role" in entry) return roleMenu(entry, descriptions, gate);
   return {
     label: entry.label,
     submenu: entry.items.map((item) => menuEntry(item, descriptions, gate)),
   };
+}
+
+function roleMenu(
+  entry: Extract<ShellMenuEntry, { readonly role: string }>,
+  descriptions: readonly ViewSlotDescription[],
+  gate: ViewMenuGate,
+): MenuItemConstructorOptions {
+  if (entry.role !== "appMenu") return { role: entry.role };
+  return macApplicationMenu(entry.items, descriptions, gate);
+}
+
+function macApplicationMenu(
+  items: readonly MenuItemSpec[],
+  descriptions: readonly ViewSlotDescription[],
+  gate: ViewMenuGate,
+): MenuItemConstructorOptions {
+  return {
+    label: applicationLabel(),
+    submenu: [
+      ...items.map((item) => menuEntry(item, descriptions, gate)),
+      { type: "separator" },
+      { role: "services" },
+      { type: "separator" },
+      { role: "hide" },
+      { role: "hideOthers" },
+      { role: "unhide" },
+      { type: "separator" },
+      { role: "quit" },
+    ],
+  };
+}
+
+function applicationLabel(): string {
+  try {
+    const name = app.getName();
+    return name.length > 0 ? name : "Open Immerse";
+  } catch {
+    return "Open Immerse";
+  }
 }
 
 function menuEntry(

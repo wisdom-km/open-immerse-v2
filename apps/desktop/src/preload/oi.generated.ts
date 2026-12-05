@@ -240,6 +240,46 @@ export function createOi(bridge: IpcBridge) {
         return call(bridge, "parsing.getParseCapabilities", input);
       },
     },
+    settings: {
+      /** idempotent: true */
+      getParseServiceStatus(
+        input: Readonly<{}>,
+      ): Promise<
+        Result<
+          Readonly<{ state: "configured" | "unconfigured" }>,
+          | { readonly code: "storage_corrupt"; readonly retryable: false }
+          | { readonly code: "secret_unavailable"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "settings.getParseServiceStatus", input);
+      },
+      /** idempotent: false */
+      saveParseService(
+        input: Readonly<{
+          allowedHosts: readonly string[];
+          baseUrl: string;
+          format: string;
+          modelId: string;
+          secret: string;
+          vendorId: string;
+        }>,
+      ): Promise<
+        Result<
+          Readonly<{ state: "configured" }>,
+          | { readonly code: "storage_corrupt"; readonly retryable: false }
+          | { readonly code: "secret_unavailable"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+          | { readonly code: "save_failed"; readonly retryable: false }
+        >
+      > {
+        return call(bridge, "settings.saveParseService", input);
+      },
+    },
     shell: {
       /** idempotent: false */
       reportViewMenu(

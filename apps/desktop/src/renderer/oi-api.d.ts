@@ -67,13 +67,28 @@ export type OiError<Channel extends string> =
                           | "sender_rejected"
                           | "invalid_payload"
                           | "handler_threw"
-                      : Channel extends "shell.reportViewMenu"
+                      : Channel extends "settings.getParseServiceStatus"
                         ?
-                            | "rejected"
+                            | "storage_corrupt"
+                            | "secret_unavailable"
                             | "sender_rejected"
                             | "invalid_payload"
                             | "handler_threw"
-                        : never;
+                        : Channel extends "settings.saveParseService"
+                          ?
+                              | "storage_corrupt"
+                              | "secret_unavailable"
+                              | "sender_rejected"
+                              | "invalid_payload"
+                              | "handler_threw"
+                              | "save_failed"
+                          : Channel extends "shell.reportViewMenu"
+                            ?
+                                | "rejected"
+                                | "sender_rejected"
+                                | "invalid_payload"
+                                | "handler_threw"
+                            : never;
 
 declare global {
   interface Window {
@@ -262,6 +277,42 @@ declare global {
             | { readonly code: "sender_rejected"; readonly retryable: false }
             | { readonly code: "invalid_payload"; readonly retryable: false }
             | { readonly code: "handler_threw"; readonly retryable: true }
+          >
+        >;
+      };
+      readonly settings: {
+        /** idempotent: true */
+        getParseServiceStatus(
+          input: Readonly<{}>,
+        ): Promise<
+          Result<
+            Readonly<{ state: "configured" | "unconfigured" }>,
+            | { readonly code: "storage_corrupt"; readonly retryable: false }
+            | { readonly code: "secret_unavailable"; readonly retryable: false }
+            | { readonly code: "sender_rejected"; readonly retryable: false }
+            | { readonly code: "invalid_payload"; readonly retryable: false }
+            | { readonly code: "handler_threw"; readonly retryable: true }
+          >
+        >;
+        /** idempotent: false */
+        saveParseService(
+          input: Readonly<{
+            allowedHosts: readonly string[];
+            baseUrl: string;
+            format: string;
+            modelId: string;
+            secret: string;
+            vendorId: string;
+          }>,
+        ): Promise<
+          Result<
+            Readonly<{ state: "configured" }>,
+            | { readonly code: "storage_corrupt"; readonly retryable: false }
+            | { readonly code: "secret_unavailable"; readonly retryable: false }
+            | { readonly code: "sender_rejected"; readonly retryable: false }
+            | { readonly code: "invalid_payload"; readonly retryable: false }
+            | { readonly code: "handler_threw"; readonly retryable: true }
+            | { readonly code: "save_failed"; readonly retryable: false }
           >
         >;
       };

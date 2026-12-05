@@ -654,6 +654,31 @@
       "source": "ARCHITECTURE.md",
       "old": "界面降级句还没有接上。不得把 AC-11 或这条降级状态标成验收通过。",
       "new": "对照或译文空态在这条查询返回 `unconfigured` 时显示「解析服务尚未配置。」。`configured` 以及 `storage_corrupt`、`secret_unavailable`、`handler_threw` 不显示这句。文字层通读和记笔记仍未做，不得把 AC-11 整项标成验收通过。"
+    },
+    {
+      "source": "ARCHITECTURE.md",
+      "old": "内部契约 `saveParseService` 与 `getParseServiceStatus`（`expose` 为 false，存储尚未实现）",
+      "new": "`saveParseService` 与 `getParseServiceStatus`（2026-12-04 `expose` 为 true；元数据写入 `set_providers`，密钥只在 main 的 `secrets.bin`，响应不回显）"
+    },
+    {
+      "source": "ARCHITECTURE.md",
+      "old": "`settings.saveParseService` 与 `settings.getParseServiceStatus` 仍是内部契约，`expose` 为 false。",
+      "new": "`settings.saveParseService` 与 `settings.getParseServiceStatus` 曾是内部契约，`expose` 为 false。2026-12-04 这两条改为 `expose` true，与设置页和密钥端口同一次交付。"
+    },
+    {
+      "source": "ARCHITECTURE.md",
+      "old": "生产密钥端口固定不可用，不读密钥文件，所以不返回 `configured`。",
+      "new": "生产密钥端口曾经固定不可用，不读密钥文件，所以当时不返回 `configured`。2026-12-04 起生产端口改为 `secrets.bin` 与 `safeStorage`。没有记录仍是 `unconfigured`；记录有效且密钥可用才是 `configured`；密钥不可用是 `secret_unavailable`。这不把 AC-11 整项标成验收通过。"
+    },
+    {
+      "source": "PRD.md",
+      "old": "`settings.*` 仍是 `expose` 为 false。",
+      "new": "`settings.saveParseService` 与 `settings.getParseServiceStatus` 在 2026-12-04 改为 `expose` true。其余 `settings.*` 仍是 `expose` 为 false。"
+    },
+    {
+      "source": "PRD.md",
+      "old": "生产不读密钥文件，不返回 `configured`。",
+      "new": "生产曾经不读密钥文件，当时不返回 `configured`。2026-12-04 起密钥在 main 的 `secrets.bin`，经 `safeStorage` 保存。没有记录仍是 `unconfigured`；记录有效且密钥可用才是 `configured`。这不把 AC-11 整项标成验收通过。"
     }
   ]
 }
