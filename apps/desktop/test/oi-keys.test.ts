@@ -9,6 +9,11 @@ it("lists the exposed library commands", () => {
     subscribe: () => () => undefined,
   });
   expect(keyPaths(oi)).toEqual([
+    "diagnostics.clearDebugLogs",
+    "diagnostics.exportPack",
+    "diagnostics.getState",
+    "diagnostics.revealLogs",
+    "diagnostics.setDebugMode",
     "ingest.openDocument",
     "library.bindReadingAsset",
     "library.getProgressPage",

@@ -35,6 +35,174 @@ export type IpcRegistryEntry = IpcRegistryCommand | IpcRegistryEvent;
 export const ipcRegistry: readonly IpcRegistryEntry[] = [
   {
     kind: "command",
+    channel: "diagnostics.clearDebugLogs",
+    idempotent: false,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {},
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        cleared: {
+          const: true,
+          type: "boolean",
+        },
+      },
+      required: ["cleared"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "diagnostics.exportPack",
+    idempotent: false,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {},
+      type: "object",
+    },
+    response: {
+      anyOf: [
+        {
+          additionalProperties: false,
+          properties: {
+            cancelled: {
+              const: true,
+              type: "boolean",
+            },
+          },
+          required: ["cancelled"],
+          type: "object",
+        },
+        {
+          additionalProperties: false,
+          properties: {
+            fileName: {
+              minLength: 1,
+              pattern: "^[^/\\\\]+$",
+              type: "string",
+            },
+          },
+          required: ["fileName"],
+          type: "object",
+        },
+      ],
+    },
+  },
+  {
+    kind: "command",
+    channel: "diagnostics.getState",
+    idempotent: true,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {},
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        debugEnabled: {
+          type: "boolean",
+        },
+        logName: {
+          const: "调试日志",
+          type: "string",
+        },
+        revealLabel: {
+          anyOf: [
+            {
+              const: "在访达中显示",
+              type: "string",
+            },
+            {
+              const: "在资源管理器中显示",
+              type: "string",
+            },
+            {
+              const: "在文件管理器中显示",
+              type: "string",
+            },
+          ],
+        },
+      },
+      required: ["debugEnabled", "logName", "revealLabel"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "diagnostics.revealLogs",
+    idempotent: false,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {},
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        revealed: {
+          const: true,
+          type: "boolean",
+        },
+      },
+      required: ["revealed"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "diagnostics.setDebugMode",
+    idempotent: false,
+    transport: "invoke",
+    request: {
+      anyOf: [
+        {
+          additionalProperties: false,
+          properties: {
+            enabled: {
+              const: true,
+              type: "boolean",
+            },
+          },
+          required: ["enabled"],
+          type: "object",
+        },
+        {
+          additionalProperties: false,
+          properties: {
+            deleteFiles: {
+              type: "boolean",
+            },
+            enabled: {
+              const: false,
+              type: "boolean",
+            },
+          },
+          required: ["enabled", "deleteFiles"],
+          type: "object",
+        },
+      ],
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        debugEnabled: {
+          type: "boolean",
+        },
+      },
+      required: ["debugEnabled"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
     channel: "ingest.openDocument",
     idempotent: true,
     transport: "invoke",

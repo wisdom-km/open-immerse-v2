@@ -60,7 +60,7 @@ export default tseslint.config(
             "apps/desktop/test/shell.test.ts",
             "apps/desktop/test/settings-entry.test.tsx",
           ],
-          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 78,
+          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 80,
         },
         tsconfigRootDir: import.meta.dirname,
       },

@@ -3,6 +3,7 @@ import { stderr } from "node:process";
 
 import { createFileLogger } from "@oi/platform-node";
 
+import { startDiagnostics } from "./diagnostic-host.js";
 import { wireIpc } from "./ipc/wire-ipc.js";
 import { startLibrary } from "./library-wiring.js";
 import type { ViewMenuEpoch } from "./view-menu-epoch.js";
@@ -12,12 +13,19 @@ const processLogger: {
 } = { current: undefined };
 
 export function startMainLogger(epoch?: ViewMenuEpoch): void {
-  processLogger.current = createFileLogger({
-    appDataDirectory: app.getPath("userData"),
+  const dataRoot = app.getPath("userData");
+  const logger = createFileLogger({
+    appDataDirectory: dataRoot,
     clock: { nowMs: () => Date.now() },
   });
+  processLogger.current = logger;
   wireIpc({
-    handlers: startLibrary(app.getPath("userData"), undefined, epoch),
+    handlers: startLibrary(
+      dataRoot,
+      undefined,
+      epoch,
+      startDiagnostics(logger, dataRoot),
+    ),
     logOversize: (record) => {
       processLogger.current?.log(record);
     },

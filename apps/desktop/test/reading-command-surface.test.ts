@@ -6,6 +6,11 @@ import { createOi } from "../src/preload/oi.generated.js";
 const hidden = ["settings.answerEgressConsent"] as const;
 
 const exposed = [
+  "diagnostics.clearDebugLogs",
+  "diagnostics.exportPack",
+  "diagnostics.getState",
+  "diagnostics.revealLogs",
+  "diagnostics.setDebugMode",
   "ingest.openDocument",
   "library.bindReadingAsset",
   "library.getProgressPage",
@@ -33,7 +38,10 @@ it("keeps internal commands off the registry and the preload object", () => {
 
 it("types the window and the preload return as the same exposed commands", () => {
   expectTypeOf<keyof Window["oi"]>().toEqualTypeOf<
-    "ingest" | "library" | "parsing" | "settings" | "shell"
+    "diagnostics" | "ingest" | "library" | "parsing" | "settings" | "shell"
+  >();
+  expectTypeOf<keyof Window["oi"]["diagnostics"]>().toEqualTypeOf<
+    "clearDebugLogs" | "exportPack" | "getState" | "revealLogs" | "setDebugMode"
   >();
   expectTypeOf<keyof Window["oi"]["library"]>().toEqualTypeOf<ExposedName>();
   expectTypeOf<keyof Window["oi"]["ingest"]>().toEqualTypeOf<"openDocument">();

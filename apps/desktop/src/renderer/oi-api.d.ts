@@ -5,94 +5,188 @@ type Result<T, E> =
   | { readonly ok: false; readonly error: E };
 
 export type OiError<Channel extends string> =
-  Channel extends "ingest.openDocument"
-    ? "not_found" | "sender_rejected" | "invalid_payload" | "handler_threw"
-    : Channel extends "library.bindReadingAsset"
+  Channel extends "diagnostics.clearDebugLogs"
+    ? "sender_rejected" | "invalid_payload" | "handler_threw"
+    : Channel extends "diagnostics.exportPack"
       ?
-          | "not_found"
-          | "rejected"
           | "sender_rejected"
           | "invalid_payload"
           | "handler_threw"
-      : Channel extends "library.getProgressPage"
-        ?
-            | "not_found"
-            | "rejected"
-            | "sender_rejected"
-            | "invalid_payload"
-            | "handler_threw"
-        : Channel extends "library.import"
+          | "export_failed"
+      : Channel extends "diagnostics.getState"
+        ? "sender_rejected" | "invalid_payload" | "handler_threw"
+        : Channel extends "diagnostics.revealLogs"
           ?
-              | "cancelled"
-              | "not_pdf"
-              | "hash_mismatch"
               | "sender_rejected"
               | "invalid_payload"
               | "handler_threw"
-          : Channel extends "library.importDropped"
-            ?
-                | "not_pdf"
-                | "hash_mismatch"
-                | "sender_rejected"
-                | "invalid_payload"
-                | "handler_threw"
-            : Channel extends "library.list"
-              ? "sender_rejected" | "invalid_payload" | "handler_threw"
-              : Channel extends "library.relocate"
+              | "not_found"
+          : Channel extends "diagnostics.setDebugMode"
+            ? "sender_rejected" | "invalid_payload" | "handler_threw"
+            : Channel extends "ingest.openDocument"
+              ?
+                  | "not_found"
+                  | "sender_rejected"
+                  | "invalid_payload"
+                  | "handler_threw"
+              : Channel extends "library.bindReadingAsset"
                 ?
                     | "not_found"
-                    | "cancelled"
-                    | "not_pdf"
-                    | "hash_mismatch"
+                    | "rejected"
                     | "sender_rejected"
                     | "invalid_payload"
                     | "handler_threw"
-                : Channel extends "library.revokeReadingAsset"
+                : Channel extends "library.getProgressPage"
                   ?
+                      | "not_found"
                       | "rejected"
                       | "sender_rejected"
                       | "invalid_payload"
                       | "handler_threw"
-                  : Channel extends "library.setProgressPage"
+                  : Channel extends "library.import"
                     ?
-                        | "not_found"
-                        | "rejected"
+                        | "cancelled"
+                        | "not_pdf"
+                        | "hash_mismatch"
                         | "sender_rejected"
                         | "invalid_payload"
                         | "handler_threw"
-                    : Channel extends "parsing.getParseCapabilities"
+                    : Channel extends "library.importDropped"
                       ?
-                          | "storage_corrupt"
-                          | "secret_unavailable"
+                          | "not_pdf"
+                          | "hash_mismatch"
                           | "sender_rejected"
                           | "invalid_payload"
                           | "handler_threw"
-                      : Channel extends "settings.getParseServiceStatus"
+                      : Channel extends "library.list"
                         ?
-                            | "storage_corrupt"
-                            | "secret_unavailable"
                             | "sender_rejected"
                             | "invalid_payload"
                             | "handler_threw"
-                        : Channel extends "settings.saveParseService"
+                        : Channel extends "library.relocate"
                           ?
-                              | "storage_corrupt"
-                              | "secret_unavailable"
+                              | "not_found"
+                              | "cancelled"
+                              | "not_pdf"
+                              | "hash_mismatch"
                               | "sender_rejected"
                               | "invalid_payload"
                               | "handler_threw"
-                              | "save_failed"
-                          : Channel extends "shell.reportViewMenu"
+                          : Channel extends "library.revokeReadingAsset"
                             ?
                                 | "rejected"
                                 | "sender_rejected"
                                 | "invalid_payload"
                                 | "handler_threw"
-                            : never;
+                            : Channel extends "library.setProgressPage"
+                              ?
+                                  | "not_found"
+                                  | "rejected"
+                                  | "sender_rejected"
+                                  | "invalid_payload"
+                                  | "handler_threw"
+                              : Channel extends "parsing.getParseCapabilities"
+                                ?
+                                    | "storage_corrupt"
+                                    | "secret_unavailable"
+                                    | "sender_rejected"
+                                    | "invalid_payload"
+                                    | "handler_threw"
+                                : Channel extends "settings.getParseServiceStatus"
+                                  ?
+                                      | "storage_corrupt"
+                                      | "secret_unavailable"
+                                      | "sender_rejected"
+                                      | "invalid_payload"
+                                      | "handler_threw"
+                                  : Channel extends "settings.saveParseService"
+                                    ?
+                                        | "storage_corrupt"
+                                        | "secret_unavailable"
+                                        | "sender_rejected"
+                                        | "invalid_payload"
+                                        | "handler_threw"
+                                        | "save_failed"
+                                    : Channel extends "shell.reportViewMenu"
+                                      ?
+                                          | "rejected"
+                                          | "sender_rejected"
+                                          | "invalid_payload"
+                                          | "handler_threw"
+                                      : never;
 
 declare global {
   interface Window {
     readonly oi: {
+      readonly diagnostics: {
+        /** idempotent: false */
+        clearDebugLogs(
+          input: Readonly<{}>,
+        ): Promise<
+          Result<
+            Readonly<{ cleared: true }>,
+            | { readonly code: "sender_rejected"; readonly retryable: false }
+            | { readonly code: "invalid_payload"; readonly retryable: false }
+            | { readonly code: "handler_threw"; readonly retryable: true }
+          >
+        >;
+        /** idempotent: false */
+        exportPack(
+          input: Readonly<{}>,
+        ): Promise<
+          Result<
+            Readonly<
+              Readonly<{ cancelled: true }> | Readonly<{ fileName: string }>
+            >,
+            | { readonly code: "sender_rejected"; readonly retryable: false }
+            | { readonly code: "invalid_payload"; readonly retryable: false }
+            | { readonly code: "handler_threw"; readonly retryable: true }
+            | { readonly code: "export_failed"; readonly retryable: false }
+          >
+        >;
+        /** idempotent: true */
+        getState(input: Readonly<{}>): Promise<
+          Result<
+            Readonly<{
+              debugEnabled: boolean;
+              logName: "调试日志";
+              revealLabel:
+                | "在访达中显示"
+                | "在资源管理器中显示"
+                | "在文件管理器中显示";
+            }>,
+            | { readonly code: "sender_rejected"; readonly retryable: false }
+            | { readonly code: "invalid_payload"; readonly retryable: false }
+            | { readonly code: "handler_threw"; readonly retryable: true }
+          >
+        >;
+        /** idempotent: false */
+        revealLogs(
+          input: Readonly<{}>,
+        ): Promise<
+          Result<
+            Readonly<{ revealed: true }>,
+            | { readonly code: "sender_rejected"; readonly retryable: false }
+            | { readonly code: "invalid_payload"; readonly retryable: false }
+            | { readonly code: "handler_threw"; readonly retryable: true }
+            | { readonly code: "not_found"; readonly retryable: false }
+          >
+        >;
+        /** idempotent: false */
+        setDebugMode(
+          input: Readonly<
+            | Readonly<{ enabled: true }>
+            | Readonly<{ deleteFiles: boolean; enabled: false }>
+          >,
+        ): Promise<
+          Result<
+            Readonly<{ debugEnabled: boolean }>,
+            | { readonly code: "sender_rejected"; readonly retryable: false }
+            | { readonly code: "invalid_payload"; readonly retryable: false }
+            | { readonly code: "handler_threw"; readonly retryable: true }
+          >
+        >;
+      };
       readonly ingest: {
         /** idempotent: true */
         openDocument(

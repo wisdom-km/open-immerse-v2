@@ -53,6 +53,9 @@ importers:
 
   apps/desktop:
     dependencies:
+      '@oi/feature-diagnostics':
+        specifier: workspace:*
+        version: link:../../packages/features/diagnostics
       '@oi/feature-ingest':
         specifier: workspace:*
         version: link:../../packages/features/ingest
@@ -95,6 +98,18 @@ importers:
         version: 0.34.52
 
   packages/features/budget: {}
+
+  packages/features/diagnostics:
+    dependencies:
+      '@oi/contracts':
+        specifier: workspace:*
+        version: link:../../contracts
+      '@oi/kernel':
+        specifier: workspace:*
+        version: link:../../kernel
+      '@oi/platform-node':
+        specifier: workspace:*
+        version: link:../../platform-node
 
   packages/features/formula-source: {}
 
