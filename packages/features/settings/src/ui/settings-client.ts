@@ -21,3 +21,27 @@ export type SettingsClient = {
     draft: SettingsDraft,
   ): Promise<SettingsResult<{ readonly state: "configured" }>>;
 };
+
+export type DebugModeChange =
+  | { readonly enabled: true }
+  | { readonly enabled: false; readonly deleteFiles: boolean };
+
+export type DiagnosticsState = {
+  readonly debugEnabled: boolean;
+  readonly logName: "调试日志";
+  readonly revealLabel: string;
+};
+
+export type ExportPackResult =
+  | { readonly cancelled: true }
+  | { readonly fileName: string };
+
+export type DiagnosticsClient = {
+  readState(): Promise<SettingsResult<DiagnosticsState>>;
+  setDebugMode(
+    change: DebugModeChange,
+  ): Promise<SettingsResult<{ readonly debugEnabled: boolean }>>;
+  clearLogs(): Promise<SettingsResult<{ readonly cleared: true }>>;
+  exportPack(): Promise<SettingsResult<ExportPackResult>>;
+  revealLogs(): Promise<SettingsResult<{ readonly revealed: true }>>;
+};

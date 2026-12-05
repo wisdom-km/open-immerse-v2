@@ -21,6 +21,8 @@ export const STORAGE_CORRUPT = "storage_corrupt" as const;
 export const SECRET_UNAVAILABLE = "secret_unavailable" as const;
 /** 写入没有提交。成功体不会因此变成 configured。 */
 export const SAVE_FAILED = "save_failed" as const;
+/** 诊断包没有写完。成功体不带路径。 */
+export const EXPORT_FAILED = "export_failed" as const;
 /**
  * 运行时拒绝。不是 invalid_payload，也不是 not_found。
  * 本常量不查代际，不写库。

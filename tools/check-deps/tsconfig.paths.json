@@ -15,6 +15,12 @@
       ],
       "@oi/feature-reader/ui": ["packages/features/reader/src/ui/index.ts"],
       "@oi/feature-reader": ["packages/features/reader/src/index.ts"],
+      "@oi/feature-diagnostics/main": [
+        "packages/features/diagnostics/src/adapters/diagnostics-handlers.ts"
+      ],
+      "@oi/feature-diagnostics": [
+        "packages/features/diagnostics/src/index.ts"
+      ],
       "@oi/feature-settings/main": [
         "packages/features/settings/src/adapters/settings-main.ts"
       ],
@@ -40,6 +46,8 @@
     "../../packages/features/library/src/ui/library-app.tsx",
     "../../packages/features/reader/src/index.ts",
     "../../packages/features/reader/src/ui/index.ts",
+    "../../packages/features/diagnostics/src/adapters/diagnostics-handlers.ts",
+    "../../packages/features/diagnostics/src/index.ts",
     "../../packages/features/settings/src/adapters/settings-main.ts",
     "../../packages/features/settings/src/ui/index.ts",
     "../../packages/features/settings/src/index.ts",

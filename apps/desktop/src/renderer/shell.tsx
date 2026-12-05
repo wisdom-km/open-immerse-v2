@@ -11,7 +11,10 @@ import {
 import { flushSync } from "react-dom";
 
 import { desktopReaderClient } from "./reader-client.js";
-import { desktopSettingsClient } from "./settings-client.js";
+import {
+  desktopDiagnosticsClient,
+  desktopSettingsClient,
+} from "./settings-client.js";
 import {
   goToPageEvent,
   historyBackEvent,
@@ -47,6 +50,7 @@ export function Shell(): ReactElement {
   const [openId, setOpenId] = useState<string | undefined>(undefined);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsClient] = useState(() => desktopSettingsClient());
+  const [diagnosticsClient] = useState(() => desktopDiagnosticsClient());
   const [reportView] = useState(() =>
     createReaderViewReporter(readViewMenuShell),
   );
@@ -131,6 +135,7 @@ export function Shell(): ReactElement {
       {settingsOpen ? (
         <SettingsScreen
           client={settingsClient}
+          diagnostics={diagnosticsClient}
           onClose={() => {
             setSettingsOpen(false);
           }}

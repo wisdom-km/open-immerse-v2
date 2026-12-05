@@ -52,6 +52,9 @@ vi.mock("electron", () => ({
     getPath() {
       return boot.userData;
     },
+    getVersion() {
+      return "0.0.0";
+    },
     on(event: string, listener: () => void) {
       if (event === "will-quit") boot.quits.push(listener);
     },
@@ -72,6 +75,9 @@ vi.mock("electron", () => ({
     handle() {},
   },
   dialog: {},
+  shell: {
+    showItemInFolder() {},
+  },
   BrowserWindow: class {
     webContents = {
       id: 7,

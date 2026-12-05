@@ -152,6 +152,18 @@ export {
   settingsParseIpc,
 } from "./ipc/settings-parse.js";
 export type {
+  DiagnosticsChannel,
+  DiagnosticsCommands,
+} from "./ipc/diagnostics.js";
+export {
+  clearDiagnosticLogs,
+  diagnosticsIpc,
+  exportDiagnosticPack,
+  getDiagnosticState,
+  revealDiagnosticLogs,
+  setDiagnosticDebugMode,
+} from "./ipc/diagnostics.js";
+export type {
   ParsingCapabilityChannel,
   ParsingCapabilityCommands,
 } from "./ipc/parsing.js";

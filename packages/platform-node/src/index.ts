@@ -1,4 +1,5 @@
 export { createFileLogger } from "./logging/file-logger.js";
+export { REDACTED, guardDiagRecord } from "./logging/value-guard.js";
 export type { FileLoggerOptions } from "./logging/file-logger.js";
 export {
   readWorkerStderrLine,

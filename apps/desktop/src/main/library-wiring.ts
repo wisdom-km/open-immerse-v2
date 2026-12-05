@@ -15,6 +15,10 @@ import { readSliceMigrations } from "@oi/platform-node";
 
 import type { IpcCommandHandler } from "./ipc/ipc-router.js";
 import { settingsCommandHandlers } from "./settings-wiring.js";
+import {
+  attachDiagnosticCommands,
+  type DiagnosticHost,
+} from "./diagnostic-commands.js";
 import { createReadingAssetPath } from "./reading-asset-path.js";
 import {
   handleReadingAssetProtocol,
@@ -48,6 +52,7 @@ export function startLibrary(
   dataRoot: string,
   register?: ReadingAssetRegistrar,
   epoch?: ViewMenuEpoch,
+  diagnostics?: DiagnosticHost,
 ): ReadonlyMap<string, IpcCommandHandler> {
   const main = openWiredLibrary(dataRoot);
   handleReadingAssetProtocol(
@@ -59,7 +64,7 @@ export function startLibrary(
   });
   const installed = installApplicationMenu(epoch);
   void installed.ready.catch(() => undefined);
-  const commands = wiredLibraryCommands(main);
+  const commands = wiredLibraryCommands(main, diagnostics);
   if (epoch === undefined) return commands;
   return withViewMenu(commands, epoch, installed.gate);
 }
@@ -85,8 +90,13 @@ export function openWiredLibrary(
 
 export function wiredLibraryCommands(
   main: LibraryMain,
+  diagnostics?: DiagnosticHost,
 ): ReadonlyMap<string, IpcCommandHandler> {
-  return withParseCapabilities(withOpenDocument(commandMap(main), main), main);
+  return attachDiagnosticCommands(
+    withParseCapabilities(withOpenDocument(commandMap(main), main), main),
+    main.storage,
+    diagnostics,
+  );
 }
 
 function withParseCapabilities(

@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import type {
+  DiagnosticsClient,
   SettingsClient,
   SettingsDraft,
 } from "../../src/ui/settings-client.js";
@@ -15,12 +16,19 @@ afterEach(() => {
   cleanup();
 });
 
-it("shows only AI 服务 and a single save button", async () => {
-  render(<SettingsScreen client={client()} onClose={() => undefined} />);
+it("shows AI 服务 and 关于, with a single save button", async () => {
+  render(
+    <SettingsScreen
+      client={client()}
+      diagnostics={idleDiagnostics()}
+      onClose={() => undefined}
+    />,
+  );
   expect(await screen.findByText("未设置")).toBeTruthy();
   const nav = screen.getByRole("navigation", { name: "设置" });
-  expect(nav.querySelectorAll("button").length).toBe(1);
-  expect(nav.textContent).toBe("AI 服务");
+  expect(nav.querySelectorAll("button").length).toBe(2);
+  expect(nav.textContent).toBe("AI 服务关于");
+  expect(screen.queryByRole("button", { name: "通用" })).toBeNull();
   expect(screen.getByRole("button", { name: "保存" })).toBeTruthy();
   expect(document.querySelectorAll(".oi-settings-save").length).toBe(1);
   expect(document.querySelectorAll(".oi-settings-row").length).toBe(6);
@@ -38,7 +46,11 @@ it("clears only the key and shows 已设置 after a save", async () => {
     });
   });
   render(
-    <SettingsScreen client={client({ save })} onClose={() => undefined} />,
+    <SettingsScreen
+      client={client({ save })}
+      diagnostics={idleDiagnostics()}
+      onClose={() => undefined}
+    />,
   );
   await screen.findByText("未设置");
   fill();
@@ -61,7 +73,11 @@ it("keeps the key in the field and out of the error when save fails", async () =
     }),
   );
   render(
-    <SettingsScreen client={client({ save })} onClose={() => undefined} />,
+    <SettingsScreen
+      client={client({ save })}
+      diagnostics={idleDiagnostics()}
+      onClose={() => undefined}
+    />,
   );
   await screen.findByText("未设置");
   fill();
@@ -76,7 +92,11 @@ it("keeps the key in the field and out of the error when save fails", async () =
 it("does not send a blank key", async () => {
   const save = vi.fn();
   render(
-    <SettingsScreen client={client({ save })} onClose={() => undefined} />,
+    <SettingsScreen
+      client={client({ save })}
+      diagnostics={idleDiagnostics()}
+      onClose={() => undefined}
+    />,
   );
   await screen.findByText("未设置");
   fireEvent.click(screen.getByRole("button", { name: "保存" }));
@@ -89,7 +109,13 @@ it("does not send a blank key", async () => {
 
 it("returns from the button and from Escape", async () => {
   const onClose = vi.fn();
-  render(<SettingsScreen client={client()} onClose={onClose} />);
+  render(
+    <SettingsScreen
+      client={client()}
+      diagnostics={idleDiagnostics()}
+      onClose={onClose}
+    />,
+  );
   await screen.findByText("未设置");
   fireEvent.click(screen.getByRole("button", { name: "返回" }));
   fireEvent.keyDown(window, { key: "Escape" });
@@ -106,6 +132,7 @@ it("shows the storage and key errors inline", async () => {
             error: { code: "storage_corrupt" },
           }),
       })}
+      diagnostics={idleDiagnostics()}
       onClose={() => undefined}
     />,
   );
@@ -122,6 +149,7 @@ it("shows the storage and key errors inline", async () => {
             error: { code: "secret_unavailable" },
           }),
       })}
+      diagnostics={idleDiagnostics()}
       onClose={() => undefined}
     />,
   );
@@ -156,6 +184,25 @@ function secretInput(): HTMLInputElement {
     throw new Error("secret");
   }
   return node;
+}
+
+function idleDiagnostics(): DiagnosticsClient {
+  return {
+    readState: () =>
+      Promise.resolve({
+        ok: true,
+        value: {
+          debugEnabled: false,
+          logName: "调试日志",
+          revealLabel: "在文件管理器中显示",
+        },
+      }),
+    setDebugMode: () =>
+      Promise.resolve({ ok: true, value: { debugEnabled: false } }),
+    clearLogs: () => Promise.resolve({ ok: true, value: { cleared: true } }),
+    exportPack: () => Promise.resolve({ ok: true, value: { cancelled: true } }),
+    revealLogs: () => Promise.resolve({ ok: true, value: { revealed: true } }),
+  };
 }
 
 function client(over: Partial<SettingsClient> = {}): SettingsClient {

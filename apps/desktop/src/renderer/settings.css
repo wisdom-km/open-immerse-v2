@@ -161,6 +161,73 @@ button.oi-settings-save:disabled {
   opacity: 0.45;
 }
 
+button.oi-settings-export,
+button.oi-settings-switch,
+.oi-settings-diagnostics button {
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--oi-line-strong);
+  border-radius: var(--oi-radius-md);
+  background: var(--oi-surface);
+  color: var(--oi-text);
+  font: inherit;
+}
+
+button.oi-settings-export {
+  width: 10em;
+}
+
+button.oi-settings-export:disabled,
+button.oi-settings-switch:disabled,
+.oi-settings-diagnostics button:disabled {
+  opacity: 0.45;
+}
+
+button.oi-settings-danger {
+  color: var(--oi-danger);
+  border-color: var(--oi-danger);
+}
+
+.oi-settings-nav button[aria-current="page"] {
+  font-weight: 600;
+}
+
+.oi-settings-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 35%);
+}
+
+.oi-settings-dialog {
+  box-sizing: border-box;
+  width: min(28em, calc(100% - 32px));
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--oi-line-strong);
+  border-radius: var(--oi-radius-md);
+  background: var(--oi-surface);
+  color: var(--oi-text);
+}
+
+.oi-settings-dialog h2,
+.oi-settings-dialog p {
+  margin: 0 0 12px;
+}
+
+.oi-settings-dialog-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.oi-settings-diagnostics > p[role="status"]:empty {
+  margin: 0;
+}
+
 .oi-settings :focus-visible {
   outline: 2px solid AccentColor;
   outline-offset: 2px;

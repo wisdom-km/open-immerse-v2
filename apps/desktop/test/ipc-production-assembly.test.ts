@@ -19,6 +19,11 @@ it("covers the generated registry with the production command list", () => {
   handlers.set("parsing.getParseCapabilities", unusedHandler);
   handlers.set("settings.getParseServiceStatus", unusedHandler);
   handlers.set("settings.saveParseService", unusedHandler);
+  handlers.set("diagnostics.clearDebugLogs", unusedHandler);
+  handlers.set("diagnostics.exportPack", unusedHandler);
+  handlers.set("diagnostics.getState", unusedHandler);
+  handlers.set("diagnostics.revealLogs", unusedHandler);
+  handlers.set("diagnostics.setDebugMode", unusedHandler);
   handlers.set("shell.reportViewMenu", unusedHandler);
   const count = registerIpcRouter({
     registry: ipcRegistry,
