@@ -16,4 +16,6 @@ Node `/home/ubuntu/.nvm/versions/node/v22.23.4/bin/node`，版本 v22.23.4。pnp
 
 更早一次全量 `pnpm test`（`655a00d`，适配器仍直接 import contracts 和 kernel）退出码 1。arch-graph 报未画出的 ADP → C、ADP → K。同一次还有工具自测超时。`d475eee` 去掉这两处 import 之后，全量里的 arch-graph 通过。
 
-build 之前曾直接跑过一次 `playwright test e2e/isolation.spec.ts`，退出码 1，原因是 `dist/main/index.js` 还不存在。build 之后的那一次是上面的 5 通过。没有跑其余 e2e，没有点开设置 › 关于。
+build 之前曾直接跑过一次 `playwright test e2e/isolation.spec.ts`，退出码 1，原因是 `dist/main/index.js` 还不存在。build 之后的那一次是上面的 5 通过。
+
+Windows CI `desktop-e2e-windows` 在 `c694d99` 失败：`e2e/parse-degrade-hint.spec.ts` 仍要求设置导航只有 1 个按钮。本笔左导航是「AI 服务」和「关于」，断言改为这两个名字，共 2 个。本机在已有 `dist` 上重跑 `e2e/parse-degrade-hint.spec.ts`，2 通过（3.3s）。点了「去设置」，看到「AI 服务」标题和「关于」。没有重跑全量 `pnpm run check`。

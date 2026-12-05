@@ -37,9 +37,10 @@ test("shows the unconfigured sentence only in contrast and translation", async (
   expect(await slotFollowsCopy(page)).toBe(true);
   await page.getByRole("link", { name: "去设置" }).click();
   await expect(page.getByRole("heading", { name: "AI 服务" })).toBeVisible();
-  await expect(
-    page.getByRole("navigation", { name: "设置" }).getByRole("button"),
-  ).toHaveCount(1);
+  const nav = page.getByRole("navigation", { name: "设置" });
+  await expect(nav.getByRole("button", { name: "AI 服务" })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "关于" })).toBeVisible();
+  await expect(nav.getByRole("button")).toHaveCount(2);
   await expect(page.getByRole("button", { name: "保存" })).toBeVisible();
   await expect(page.getByRole("button", { name: "测试连接" })).toHaveCount(0);
   expect(await settingsRows(page)).toEqual({
