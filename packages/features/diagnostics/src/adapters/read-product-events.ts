@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
-import { PRODUCT_LOG_DIRECTORY } from "@oi/kernel";
+import { PRODUCT_LOG_DIRECTORY } from "../domain/log-locations.js";
 import { guardDiagRecord } from "@oi/platform-node";
 
 const maxLines = 10000;

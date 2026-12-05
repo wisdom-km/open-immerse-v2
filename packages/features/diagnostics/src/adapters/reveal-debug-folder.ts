@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 
-import { DEBUG_LOG_DIRECTORY } from "@oi/kernel";
+import { DEBUG_LOG_DIRECTORY } from "../domain/log-locations.js";
 
 export function revealDebugDirectory(
   appDataDirectory: string,

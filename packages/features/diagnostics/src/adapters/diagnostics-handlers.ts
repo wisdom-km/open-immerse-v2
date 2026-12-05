@@ -1,8 +1,5 @@
 import { writeFileSync } from "node:fs";
 
-import type { DiagLogger } from "@oi/contracts";
-import type { Result } from "@oi/kernel";
-
 import { createClearDebugLogs } from "../application/use-cases/clear-debug-logs.js";
 import { createSetDebugMode } from "../application/use-cases/debug-mode.js";
 import { createDiagnosticState } from "../application/use-cases/diagnostic-state.js";
@@ -15,8 +12,17 @@ import { sha256Hex } from "./sha256.js";
 
 export { revealDebugDirectory };
 
+type DiagnosticLogger = {
+  setDebugMode(
+    change:
+      | { readonly enabled: true }
+      | { readonly enabled: false; readonly deleteFiles: boolean },
+  ): void;
+  clearDebugLogs(): void;
+};
+
 export type DiagnosticHandlerDeps = {
-  readonly logger: DiagLogger;
+  readonly logger: DiagnosticLogger;
   readonly appDataDirectory: string;
   readonly version: string;
   readonly platform: string;
@@ -97,11 +103,16 @@ function writePack(filePath: string, json: string): boolean {
   }
 }
 
-function withRetryable<T>(
-  result: Result<T, { readonly code: string }>,
-): DiagnosticHandlerResult {
+function withRetryable(result: {
+  readonly ok: boolean;
+  readonly value?: unknown;
+  readonly error?: { readonly code: string };
+}): DiagnosticHandlerResult {
   if (result.ok) {
-    return result;
+    return { ok: true, value: result.value };
   }
-  return { ok: false, error: { code: result.error.code, retryable: false } };
+  return {
+    ok: false,
+    error: { code: result.error?.code ?? "handler_threw", retryable: false },
+  };
 }
