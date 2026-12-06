@@ -679,6 +679,21 @@
       "source": "PRD.md",
       "old": "生产不读密钥文件，不返回 `configured`。",
       "new": "生产曾经不读密钥文件，当时不返回 `configured`。2026-12-04 起密钥在 main 的 `secrets.bin`，经 `safeStorage` 保存。没有记录仍是 `unconfigured`；记录有效且密钥可用才是 `configured`。这不把 AC-11 整项标成验收通过。"
+    },
+    {
+      "source": "ARCHITECTURE.md",
+      "old": "│  ├─ architecture-redesign.md\n│  ├─ ci-and-environment.md\n",
+      "new": "│  ├─ architecture-redesign.md\n│  ├─ reader-chrome-clarification.md  # 阅读屏干净顶栏澄清（#243）；不改 DESIGN 正文\n│  ├─ ci-and-environment.md\n"
+    },
+    {
+      "source": "ARCHITECTURE.md",
+      "old": "│     ├─ src/renderer/                # 当前有 index.html、oi-api.d.ts、main.tsx、slots.ts、library.css、reader-client.ts、reader.css、shell-events.ts、shell.tsx；路由、全局 Provider 为计划中。slots.ts 现为文献库贡献数组（非正式布局系统）\n",
+      "new": "│     ├─ src/renderer/                # 当前有 index.html、oi-api.d.ts、main.tsx、slots.ts、library.css、reader-client.ts、reader.css、shell-events.ts、shell.tsx、settings-client.ts、settings.css；路由、全局 Provider 为计划中。slots.ts 现为文献库贡献数组（非正式布局系统）\n"
+    },
+    {
+      "source": "ARCHITECTURE.md",
+      "old": "│     ├─ settings/                    # 已建（部分：仅解析服务状态，#205、#208）\n│     └─ diagnostics/                 # 计划中。writing/ 为预留位，v2 不建目录（§4.4）\n",
+      "new": "│     ├─ settings/                    # 已建（部分：解析服务状态，#205、#208；密钥经 file-secret-store 写入 main 的 secrets.bin，#250；设置界面有 settings-screen、settings-dialog、ai-service-form、about-diagnostics-form 等，#250、#252。完整服务商配置、外发同意与完整设置面尚未建）\n│     └─ diagnostics/                 # 已建。@oi/feature-diagnostics：设置 › 关于 › 问题诊断导出脱敏包（#252）。writing/ 为预留位，v2 不建目录（§4.4）\n"
     }
   ]
 }
