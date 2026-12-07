@@ -6,7 +6,7 @@
 
 本文件是 `feature/m2-255-md-view-uikit` 的计划。基线是 official main `052e44244db1f746e5360973ad69db06ed7c497e`（#254 已 squash 合入；唯一父提交 `ed6760ceceb64f74a4d805dde65a3262d6dedebb`，tree `8c59eeba2d353db5c93981acf58114ddacfada19`）。不要回写该冻结 tip，不要 rebase 到别的历史上的 main。
 
-Wisdom 2026-12-07 02:18 批准本任务第一笔同时交本计划和批准台账（见 [docs/approvals.md](../approvals.md) 该日 02:18 行）。这覆盖 RULES §2「第一笔提交只有这份计划」的一般写法：同一笔还可以有台账五行和一行规格变更记录。该批准不是实现授权。Forge 审查本计划通过之前，不创建 `packages/ui-kit`，不改 workspace、tsconfig、依赖或产品代码。
+Wisdom 2026-12-07 02:18 批准本任务第一笔同时交本计划和批准台账（见 [docs/approvals.md](../approvals.md) 该日 02:18 行）。这覆盖 RULES §2「第一笔提交只有这份计划」的一般写法：同一笔还可以有台账五行和一行规格变更记录。该批准不是实现授权。Forge 审查本计划通过之前，不创建 `packages/ui-kit`，不改 workspace、tsconfig、依赖或产品代码。2026-12-07 23:01 的批准是在 Forge 审查通过之后，授权按本计划实现。下面的「实际」列记的是这一轮。
 
 跟踪 [Issue #255](https://github.com/wisdom-km/open-immerse-v2/issues/255)。本计划只覆盖任务 1（共享 `MarkdownView`）。任务 2（打开单个 `.md` 的 core / seam）和任务 3（S-C 壳）不在本分支开工。
 
@@ -37,20 +37,20 @@ Wisdom 2026-12-07 02:18 批准本任务第一笔同时交本计划和批准台�
 | 步骤 | 计划 | 实际 | 证据 |
 | --- | --- | --- | --- |
 | 1 | 本文件、`docs/approvals.md` 五行（20:19、21:25、23:38、00:53、02:18）和一行 `docs/spec-changelog.md`。批准计数加 `+1+1+1+1+1`。合入同步计数不动。不改已有行。不改 PRD、ARCHITECTURE、DESIGN、md-reader | 本提交 | 本分支文档提交 |
-| 2 | 停。等 Forge 审查本计划。通过之前没有实现提交 |  |  |
-| 3 | 新建 `packages/ui-kit`，包名 `@oi/ui-kit`，`type: module`，license `Apache-2.0`。依赖只有 `@oi/contracts`（workspace）、`react`、`react-dom`（与现有 UI 同为 19.3.1）和 `katex`（MIT，已在许可证白名单）。公开入口 `src/index.ts` 只再导出下面的组件。`pnpm-workspace.yaml` 加上 `packages/ui-kit`。不把包接进 `apps/desktop` 的依赖或 build 脚本 |  |  |
-| 4 | 类型检查：根 `tsconfig.json` 排除 `packages/ui-kit/**`。`tsconfig.ui.json` 收录其 `src` 与 `test`。`eslint.config.js` 的 `allowDefaultProject` 加上这些路径。若因此超过现有上限 80，只把上限调到新文件数所需要的数，并在 PR 写明。不改编译选项，不放宽规则，不改 `.github/workflows` |  |  |
-| 5 | Vitest `include` 加上 `packages/ui-kit/test/**/*.ts` 与 `*.tsx`。组件测试文件首行 `@vitest-environment happy-dom`，沿用 `@testing-library/react`。默认环境仍是 node。core 测试不 import `@oi/ui-kit` |  |  |
-| 6 | `packages/ui-kit/src/markdown/markdown-view.tsx`：`MarkdownView` 遍历 `MdDocument.blocks` 并分派。不解析字符串。输入是可结构化克隆的文档或块 |  |  |
-| 7 | `math.tsx`：`MathInline` 与 `MathBlock`。只有这个文件 import `katex`。选项对象就是 `KATEX_SAFE_OPTIONS`，不另写一份。`blocked` 已设置时不调用 KaTeX，显示 `tex` 和错误标记。调用抛错，或结果里出现 KaTeX 错误色，同样显示原文和错误标记，不留空白公式。挂载用 `katex.render` 写入 ref 指向的 DOM。源码里不出现 `dangerouslySetInnerHTML` |  |  |
-| 8 | 一个组件一个文件：`code-block.tsx`（`CodeBlock`）、`md-image.tsx`（`MdImage`）、`md-link.tsx`（`MdLink`）、`blocked-html.tsx`（`BlockedHtml`）、`md-table.tsx`（表格）。[docs/arch/04-01.md](../arch/04-01.md) §4.1 点了这五个文件名。块级或行内遍历若会让 `markdown-view.tsx` 超过建议 250 行，把行内遍历拆到 `inline.tsx`，仍然一种职责一个文件 |  |  |
-| 9 | `MdImage`：只有非空 `assetId` 才把图片地址设为 `oi-asset://asset/<assetId>`（[docs/arch/09.md](../arch/09.md) 的 URL 形状）。`assetId` 为 `null` 时只显示 alt，不设 `src`。不读 `destination` 来拼 `file://`、`http` 或相对路径。裁图节点上已有的 `assetId` 走同一拼法。不 import reader。组件源码和测试 DOM 里 `file://` 为 0 |  |  |
-| 10 | `MdLink` 不导航，不调用 `window.open`，不解析协议。当前契约没有 `ResolvedLink`，本任务不加这个类型。链接文字照节点里的子节点画。可选的 `onLink` 只把节点上已有的 `destination` 交给宿主；缺省不调用。S-E 确认框是任务 3 |  |  |
-| 11 | `BlockedHtml` 把 `raw` 当文字显示，并标「已屏蔽 HTML」（[docs/arch/04-05.md](../arch/04-05.md) §4.5.5）。不解析 HTML。把 renderer 上已有的 `dangerouslySetInnerHTML` 语法禁令扩到 `packages/ui-kit/**`，不关规则 |  |  |
-| 12 | 其余节点按契约字段显示：标题、段落、列表、引用、分隔线、脚注、行内代码和强调。wikilink 只显示 `alias` 或 `target`，不查文件。`formula_crop` 的 `page_link` 显示节点上已有的页码，点击跳页留给宿主。流式未闭合公式（AC-47）不在本任务切分 |  |  |
-| 13 | 测试只构造契约里的节点，不 import `features/markdown/src/domain/parse`，不 import micromark / mdast / markdown-it。覆盖下面「验收」里本任务能证明的句子。视觉待审批的像素、720 宽度、5 MB、300 ms 不写进断言 |  |  |
-| 14 | 不改 `tools/check-deps/build-rules.mjs`。解析库禁令已经由 ESLint 盖住 ui-kit。若审查要求把 `packages/ui-kit` 补进 `markdown-parser-not-in-renderer` 的 from，那是门禁行为变更，停下来另说，不在实现提交里顺手改 |  |  |
-| 15 | 不改 [docs/arch/03.md](../arch/03.md) 的「ui-kit 计划中」。那一行在 compare-spec-bytes 的 manifest 里。目录建好之后的差距写在 PR，不把「计划中」改成已建 |  |  |
+| 2 | 停。等 Forge 审查本计划。通过之前没有实现提交 | Forge 结论 PASS。23:01 才授权实现 | 台账 2026-12-07 23:01 |
+| 3 | 新建 `packages/ui-kit`，包名 `@oi/ui-kit`，`type: module`，license `Apache-2.0`。依赖只有 `@oi/contracts`（workspace）、`react`、`react-dom`（与现有 UI 同为 19.3.1）和 `katex`（MIT，已在许可证白名单）。公开入口 `src/index.ts` 只再导出下面的组件。`pnpm-workspace.yaml` 加上 `packages/ui-kit`。不把包接进 `apps/desktop` 的依赖或 build 脚本 | 已建。`katex` 钉在 0.19.1。未改 `apps/desktop`。层间图补了 `UK --> C`，否则 arch-graph 把这份依赖记成未画边。manifest 做了唯一替换。`docs/arch/03.md` 的「计划中」未改 | `docs/evidence/256/commands.md` |
+| 4 | 类型检查：根 `tsconfig.json` 排除 `packages/ui-kit/**`。`tsconfig.ui.json` 收录其 `src` 与 `test`。`eslint.config.js` 的 `allowDefaultProject` 加上这些路径。若因此超过现有上限 80，只把上限调到新文件数所需要的数，并在 PR 写明。不改编译选项，不放宽规则，不改 `.github/workflows` | 已按此接入。原上限 80 被新文件顶过，调到 92（80 加本包 12 个 ts/tsx）。另收录 `test-setup`，给 KaTeX 的标准模式准备 | `docs/evidence/256/commands.md` |
+| 5 | Vitest `include` 加上 `packages/ui-kit/test/**/*.ts` 与 `*.tsx`。组件测试文件首行 `@vitest-environment happy-dom`，沿用 `@testing-library/react`。默认环境仍是 node。core 测试不 import `@oi/ui-kit` | 已加上。源码扫描用例留在 node。组件用例用 happy-dom | `docs/evidence/256/commands.md` |
+| 6 | `packages/ui-kit/src/markdown/markdown-view.tsx`：`MarkdownView` 遍历 `MdDocument.blocks` 并分派。不解析字符串。输入是可结构化克隆的文档或块 | 已实现。也接受块数组 | `docs/evidence/256/commands.md` |
+| 7 | `math.tsx`：`MathInline` 与 `MathBlock`。只有这个文件 import `katex`。选项对象就是 `KATEX_SAFE_OPTIONS`，不另写一份。`blocked` 已设置时不调用 KaTeX，显示 `tex` 和错误标记。调用抛错，或结果里出现 KaTeX 错误色，同样显示原文和错误标记，不留空白公式。挂载用 `katex.render` 写入 ref 指向的 DOM。源码里不出现 `dangerouslySetInnerHTML` | 已实现。行内传入同一对象。块级只多 `displayMode: true`，安全字段不另写 | `docs/evidence/256/commands.md` |
+| 8 | 一个组件一个文件：`code-block.tsx`（`CodeBlock`）、`md-image.tsx`（`MdImage`）、`md-link.tsx`（`MdLink`）、`blocked-html.tsx`（`BlockedHtml`）、`md-table.tsx`（表格）。[docs/arch/04-01.md](../arch/04-01.md) §4.1 点了这五个文件名。块级或行内遍历若会让 `markdown-view.tsx` 超过建议 250 行，把行内遍历拆到 `inline.tsx`，仍然一种职责一个文件 | 五个文件已建。`markdown-view.tsx` 216 行，未再拆 `inline.tsx` | `docs/evidence/256/commands.md` |
+| 9 | `MdImage`：只有非空 `assetId` 才把图片地址设为 `oi-asset://asset/<assetId>`（[docs/arch/09.md](../arch/09.md) 的 URL 形状）。`assetId` 为 `null` 时只显示 alt，不设 `src`。不读 `destination` 来拼 `file://`、`http` 或相对路径。裁图节点上已有的 `assetId` 走同一拼法。不 import reader。组件源码和测试 DOM 里 `file://` 为 0 | 已实现。`MdImageRef.assetId` 仍是字面量 `null`，所以普通图片不设 `src`。裁图的非空 `assetId` 走 `oi-asset://` | `docs/evidence/256/commands.md` |
+| 10 | `MdLink` 不导航，不调用 `window.open`，不解析协议。当前契约没有 `ResolvedLink`，本任务不加这个类型。链接文字照节点里的子节点画。可选的 `onLink` 只把节点上已有的 `destination` 交给宿主；缺省不调用。S-E 确认框是任务 3 | 已实现。没有 `<a>`，没有 `ResolvedLink` | `docs/evidence/256/commands.md` |
+| 11 | `BlockedHtml` 把 `raw` 当文字显示，并标「已屏蔽 HTML」（[docs/arch/04-05.md](../arch/04-05.md) §4.5.5）。不解析 HTML。把 renderer 上已有的 `dangerouslySetInnerHTML` 语法禁令扩到 `packages/ui-kit/**`，不关规则 | 已实现。禁令扩到 `packages/ui-kit/**`，规则未关 | `docs/evidence/256/commands.md` |
+| 12 | 其余节点按契约字段显示：标题、段落、列表、引用、分隔线、脚注、行内代码和强调。wikilink 只显示 `alias` 或 `target`，不查文件。`formula_crop` 的 `page_link` 显示节点上已有的页码，点击跳页留给宿主。流式未闭合公式（AC-47）不在本任务切分 | 已实现。页码只显示，不跳页 | `docs/evidence/256/commands.md` |
+| 13 | 测试只构造契约里的节点，不 import `features/markdown/src/domain/parse`，不 import micromark / mdast / markdown-it。覆盖下面「验收」里本任务能证明的句子。视觉待审批的像素、720 宽度、5 MB、300 ms 不写进断言 | 用例在 `packages/ui-kit/test/`。待定标数字没有写进断言 | `docs/evidence/256/commands.md` |
+| 14 | 不改 `tools/check-deps/build-rules.mjs`。解析库禁令已经由 ESLint 盖住 ui-kit。若审查要求把 `packages/ui-kit` 补进 `markdown-parser-not-in-renderer` 的 from，那是门禁行为变更，停下来另说，不在实现提交里顺手改 | 未改该文件。缺口写在 PR | `docs/evidence/256/commands.md` |
+| 15 | 不改 [docs/arch/03.md](../arch/03.md) 的「ui-kit 计划中」。那一行在 compare-spec-bytes 的 manifest 里。目录建好之后的差距写在 PR，不把「计划中」改成已建 | 未改。`docs/arch/03.md` 仍写「计划中」 | `docs/evidence/256/commands.md` |
 
 实现落点（审查通过之后才创建这些路径）：
 
@@ -101,6 +101,7 @@ Wisdom 2026-12-07 02:18 批准本任务第一笔同时交本计划和批准台�
 | 「按推荐：先开 MarkdownView / 打开单个 .md 的跟踪 Issue。先不开工实现，不合入 #238，不发版，不关 #28。20:19 与 21:25 批准行留到后续文档提交再补。」 | 跟踪 Issue #255。见台账 2026-12-06 23:38 | 2026-12-06 23:38 | Wisdom |
 | 「按推荐：批准 #255 开工。先拆实现任务并写出交接指令，确认后再开 Cloud Agent。不合入 #238，不发版，不关 #28。20:19、21:25 与 23:38 批准行写进实现分支的文档提交，不回写当前冻结 main。」 | 当时授权的是拆任务。开 Cloud Agent 另经 02:18 确认。见台账 2026-12-07 00:53 | 2026-12-07 00:53 | Wisdom |
 | 「按推荐：按此三步拆分，先开任务 1 的 Cloud Agent。任务 1 第一笔只提交执行计划和 20:19、21:25、23:38、00:53 批准行，审完计划再写实现。不合入 #238，不发版，不关 #28。不回写当前冻结 main。」 | 本文件所依据的开工范围。第一笔只有计划和批准行。审完再写实现。不是同一轮写完 ui-kit，也不是任务 2 / 任务 3。见台账 2026-12-07 02:18 | 2026-12-07 02:18 | Wisdom |
+| 「按推荐：授权同一 Agent 按已审计划在 #256 上实现 ui-kit。不开任务 2 / 任务 3，不标 Ready，不合入 #256，不合入 #238，不发版，不关 #28。不回写当前冻结 main。」 | 本实现所依据的授权。不开任务 2 / 任务 3，不标 Ready，不合入。见台账 2026-12-07 23:01 | 2026-12-07 23:01 | Wisdom |
 | 放置三项均选 A：阅读用 S-C；最近在文献库分组；单个 `.md` 不进全部论文、本批不点亮笔记库 | 已在台账 2026-12-06 17:11。本任务不实现 S-C 壳，只让以后的 S-C 能复用 `MarkdownView` | 2026-12-06 17:11 | Wisdom |
 | `MdImage` 在 `assetId` 仍是类型 `null` 时不设 `src`；不在本 PR 放宽 `MdImageRef` | 契约先行。放宽 `assetId` 属于另一次 contracts PR。组件不从 `destination` 猜路径。Forge 排序，非业主决定 | 2026-12-07 | Forge 排序，非业主决定 |
 | 不新增 `ResolvedLink`。`MdLink` 不导航 | 该类型还没在现行 `markdown.ts` 导出。导航和 S-E 属于任务 3。Forge 排序，非业主决定 | 2026-12-07 | Forge 排序，非业主决定 |
@@ -109,8 +110,8 @@ Wisdom 2026-12-07 02:18 批准本任务第一笔同时交本计划和批准台�
 
 ## 证据链接
 
-- `docs/evidence/256/commands.md`：计划提交 `139f90c` 上跑过的文档检查。没跑的命令不写成通过。未改日志。
+- `docs/evidence/256/commands.md`：计划提交 `139f90c` 的文档检查，以及实现提交上跑过的测试与门禁。没跑的命令不写成通过。未改日志。
 
 ## 自检
 
-- [x] 影响 arch / prd 吗？本提交不影响。实现阶段也不改 `PRD.md`、`ARCHITECTURE.md`、`docs/arch/**`、`DESIGN.md`、`docs/design/**`。`docs/arch/03.md` 仍写 ui-kit「计划中」，实现 PR 只报告这个差距。
+- [x] 影响 arch / prd 吗？不改 `PRD.md`、`ARCHITECTURE.md` 索引、`DESIGN.md`、`docs/design/**`。`docs/arch/03.md` 仍写 ui-kit「计划中」。实现时只在 `docs/arch/05-01.md` 补了层间图已有依赖 `UK --> C`，并在 compare-spec-bytes manifest 做了唯一替换。不补这一条，arch-graph 测试把 `math.tsx` 对 `@oi/contracts` 的 import 记成未画边。

@@ -97,7 +97,7 @@ it("treats a value import and a domain bypass as not the labeled edge", () => {
   expect(text).toContain("只经 src/pure.ts");
 });
 
-it("matches the five edges present on main@6988420 and plans the other 22", () => {
+it("matches the five edges present on main@6988420 and plans the other 23", () => {
   const drawn = parseMermaid(readFileSync("docs/arch/05-01.md", "utf8"));
   const report = compareGraph(drawn, {
     edges: [
@@ -116,8 +116,9 @@ it("matches the five edges present on main@6988420 and plans the other 22", () =
     unmapped: [],
   });
   expect(report.undocumented).toEqual([]);
-  expect(report.planned).toHaveLength(22);
+  expect(report.planned).toHaveLength(23);
   expect(report.planned).toContainEqual({ from: "UI", to: "UK" });
+  expect(report.planned).toContainEqual({ from: "UK", to: "C" });
   expect(report.planned).toContainEqual({ from: "ADP", to: "WC" });
   expect(report.planned).toContainEqual({ from: "WC", to: "C" });
   expect(report.planned).toContainEqual({ from: "ADP", to: "PY" });

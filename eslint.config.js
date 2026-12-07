@@ -59,8 +59,14 @@ export default tseslint.config(
             "apps/desktop/test/reading-command-surface.test.ts",
             "apps/desktop/test/shell.test.ts",
             "apps/desktop/test/settings-entry.test.tsx",
+            "packages/ui-kit/src/*.ts",
+            "packages/ui-kit/src/markdown/*.ts",
+            "packages/ui-kit/src/markdown/*.tsx",
+            "packages/ui-kit/test/*.ts",
+            "packages/ui-kit/test/*.tsx",
+            "packages/ui-kit/test-setup/*.ts",
           ],
-          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 80,
+          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 92,
         },
         tsconfigRootDir: import.meta.dirname,
       },
@@ -316,7 +322,10 @@ export default tseslint.config(
     },
   },
   {
-    files: ["apps/desktop/src/renderer/**/*.{js,jsx,ts,tsx}"],
+    files: [
+      "apps/desktop/src/renderer/**/*.{js,jsx,ts,tsx}",
+      "packages/ui-kit/**/*.{js,jsx,ts,tsx}",
+    ],
     rules: {
       "no-restricted-syntax": [
         "error",

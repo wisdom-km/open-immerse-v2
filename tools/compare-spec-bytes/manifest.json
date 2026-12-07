@@ -152,6 +152,11 @@
     },
     {
       "source": "ARCHITECTURE.md",
+      "old": "  UI --> UK\n",
+      "new": "  UI --> UK\n  UK --> C\n"
+    },
+    {
+      "source": "ARCHITECTURE.md",
       "old": "│     ├─ ingest/                   # 无界面的流水线编排（§4.2）\n│     ├─ library/  document/  parsing/  jobs/  budget/\n│     ├─ formula/  formula-source/  quality/  repair/  translation/\n│     ├─ markdown/  reader/  notes/  qa/  voice/\n│     └─ settings/  diagnostics/       # writing/ 为预留位，v2 不建目录（§4.4）\n",
       "new": "│     ├─ budget/  formula-source/  ingest/  jobs/  markdown/  # 已建\n│     ├─ library/  document/  parsing/  formula/  translation/  # 计划中\n│     ├─ quality/  repair/            # 计划中。ADR 0003 删的是 repair → quality，不是这两个切片（§4.2）\n│     ├─ reader/  notes/  qa/  voice/ # 计划中\n│     └─ settings/  diagnostics/      # 计划中。writing/ 为预留位，v2 不建目录（§4.4）\n"
     },
