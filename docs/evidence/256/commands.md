@@ -43,3 +43,13 @@ Node 仍是 v22.23.4，PATH 把 `/home/ubuntu/.nvm/versions/node/v22.23.4/bin` �
 `corepack pnpm test`（默认并发）在这台机器上退出码 1。第一次 1063 passed / 5 failed / 3 skipped：arch-graph 两条是当时层间图还没画 `UK --> C` 的真实失败，已用图、manifest 和两条夹具断言修好；另外三条是 5000ms 超时（`check-hotspots` 两条、`check-one-slice` 一条）。修好图之后再跑，212 files 里 3 files 失败，1065 passed / 4 failed / 3 skipped，失败仍是 5000ms 超时：`tools/check-commits/message.test.ts`、`tools/check-hotspots/hotspot.test.ts` 两条、`tools/check-one-slice/slice.test.ts`。再用 `--maxWorkers=8` 跑，Vitest 仍报告 spawn 了 191 个 worker，退出码 1，换成另外两条 5000ms 超时：`tools/check-pr-size/limit.test.ts`、`tools/codegen/drift.test.ts`。这些超时文件单独再跑都是退出码 0（commits / hotspots / one-slice / codegen drift / pr-size）。ui-kit 的 15 条没有出现在任何一次失败名单里。没有改这些测试的超时，也没有改 Vitest 配置去掩盖。CI 是否在官方 runner 上整库通过，以推送后的检查为准。
 
 `pnpm run check` 整链没有在提交前一次跑完。提交 `8f6400a040d5a936bbd529f2c5c26f8f923a7925` 落盘后，`GATE_BASE=origin/main corepack pnpm run check` 退出码 0。G1、G2、typecheck、G14、G4、deps、core-tests、license、G18、commits、G11、G12、codegen 与 `git diff --exit-code` 都过了。G12 打印 1152 条非生成行，former hint 600，不因此失败。理由写在 PR 正文的 `G12:` 行：这一笔是计划里的整个 ui-kit，组件按文件拆开，`markdown-view.tsx` 216 行。G4 仍只提示既有 `apps/desktop/src/main/view-menu-gate.ts` 604 行，本 diff 没有改它。没有申请新的产品 install-or-build。
+
+## 2026-12-08 13:03 批准行
+
+只补台账。父提交仍是 `702695d936f2979d5946a8eb21bb8f9e90bfc88e`。没有改产品代码。未改日志。没有产品构建。
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| `node tools/check-docs/check.mjs` | 0 | findings 0。写入本段之前跑过一次；写入本段后再跑一次，退出码仍是 0 |
+| `node tools/compare-spec-bytes/compare.mjs` | 0 | PRD 197056 bytes、ARCHITECTURE 378608 bytes、RULES 跨度 2795 bytes，对准 `f8d5d01` |
+| `git diff --check` | 0 | 无空白错误 |
