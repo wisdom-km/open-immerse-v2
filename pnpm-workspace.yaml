@@ -4,4 +4,5 @@ packages:
   - packages/platform-node
   - packages/providers
   - packages/features/*
+  - packages/ui-kit
   - apps/desktop

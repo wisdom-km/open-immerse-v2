@@ -19,6 +19,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    setupFiles: ["packages/ui-kit/test-setup/standards-mode.ts"],
     include: [
       "tools/**/*.test.ts",
       "packages/features/*/test/core/**/*.ts",
@@ -29,6 +30,8 @@ export default defineConfig({
       "packages/kernel/**/*.test.ts",
       "packages/platform-node/test/**/*.test.ts",
       "apps/desktop/test/**/*.test.ts",
+      "packages/ui-kit/test/**/*.ts",
+      "packages/ui-kit/test/**/*.tsx",
     ],
     typecheck: {
       enabled: true,

@@ -20,6 +20,7 @@ const labeled = (
 
 const drawn: readonly MermaidEdge[] = [
   solid("UI", "UK"),
+  solid("UK", "C"),
   labeled("UI", "DOM", "solid", "只经 src/pure.ts"),
   solid("UI", "C"),
   solid("PRE", "C"),
@@ -48,12 +49,12 @@ const drawn: readonly MermaidEdge[] = [
   labeled("C", "K", "solid", "仅 type-only"),
 ];
 
-it("reads 23 plain solids, 2 labeled solids, and 2 dashed edges from §5.1", () => {
+it("reads 24 plain solids, 2 labeled solids, and 2 dashed edges from §5.1", () => {
   const graph = parseMermaid(readFileSync("docs/arch/05-01.md", "utf8"));
   expect(graph.edges).toEqual(drawn);
   expect(
     graph.edges.filter((edge) => edge.kind === "solid" && edge.label === null),
-  ).toHaveLength(23);
+  ).toHaveLength(24);
   expect(
     graph.edges.filter((edge) => edge.kind === "solid" && edge.label !== null),
   ).toHaveLength(2);
