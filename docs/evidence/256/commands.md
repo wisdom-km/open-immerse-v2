@@ -53,3 +53,13 @@ Node 仍是 v22.23.4，PATH 把 `/home/ubuntu/.nvm/versions/node/v22.23.4/bin` �
 | `node tools/check-docs/check.mjs` | 0 | findings 0。写入本段之前跑过一次；写入本段后再跑一次，退出码仍是 0 |
 | `node tools/compare-spec-bytes/compare.mjs` | 0 | PRD 197056 bytes、ARCHITECTURE 378608 bytes、RULES 跨度 2795 bytes，对准 `f8d5d01` |
 | `git diff --check` | 0 | 无空白错误 |
+
+## 2026-12-08 21:16 批准行
+
+只补台账。父提交是 `1e5a1249a574a5c3964e512d47ea6ac85057055a`，tree `99b5ab8a0ca2d42571d11652cdd61bb340b1d1c7`。审查对象仍是这一对 SHA。没有改产品代码。未改日志。没有产品构建。
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| `node tools/check-docs/check.mjs` | 0 | findings 0。写入本段之前跑过一次；写入本段后再跑一次，退出码仍是 0 |
+| `node tools/compare-spec-bytes/compare.mjs` | 0 | PRD 197056 bytes、ARCHITECTURE 378608 bytes、RULES 跨度 2795 bytes，对准 `f8d5d01` |
+| `git diff --check` | 0 | 无空白错误 |
