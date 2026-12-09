@@ -713,7 +713,7 @@
     {
       "source": "PRD.md",
       "old": "再变一次 |\n\n## 9. 决策记录（Wisdom 2026-10-30 已全部决定）\n",
-      "new": "再变一次 |\n\n#### M2 单文件的任务拆分\n\nIssue #255 把 M2「打开单个 `.md`」拆成三步。任务 1（共享 `MarkdownView`）已合入 main `e4c75cae7f1b53b9d72cc944a47c50b7cd59f1d5`（PR #256）。任务 2 是 core / seam 与宿主按扩展名分流：读盘、监视重载、相对路径图片与 `![[img]]` 登记为 `assetId`、错态码、`md_recent` 的数据、main 里的打开分流。可观察行为链到 AC-34、AC-35、AC-36，以及 AC-45、AC-46 里对应的 core 测试。AC-42 的外链确认框是任务 3。任务 3 还有 S-C 壳、「最近」分组的界面、错态与重载提示的呈现、DropZone 文案。M3 的文件夹与文件树、M4 / M5 的接入、重做解析，都不在任务 2。放置仍是 2026-12-06 17:11 的三项 A。Wisdom 2026-12-09 03:02 批准按此定稿规格，不开实现。截断阈值、文件事件去抖、外部修改到界面更新的时延（QM-15）与内容最大宽仍待定标或待审批，不在这里写成已定数字。执行计划见 [docs/exec-plans/feature-m2-255-md-open-core-plan.md](../exec-plans/feature-m2-255-md-open-core-plan.md)。架构落点见 [ARCHITECTURE §4.5.9](../../ARCHITECTURE.md#459-m2-单文件打开)。\n\n## 9. 决策记录（Wisdom 2026-10-30 已全部决定）\n"
+      "new": "再变一次 |\n\n#### M2 单文件的任务拆分\n\nIssue #255 把 M2「打开单个 `.md`」拆成三步。任务 1（共享 `MarkdownView`）已合入 main `e4c75cae7f1b53b9d72cc944a47c50b7cd59f1d5`（PR #256）。任务 2 是 core / seam 与宿主按扩展名分流：读盘、监视重载、相对路径图片与 `![[img]]` 登记为 `assetId`、错态码、`md_recent` 的数据、main 里的打开分流。可观察行为链到 AC-34、AC-35、AC-36，以及 AC-45、AC-46 里对应的 core 测试。AC-42 的外链确认框是任务 3。任务 3 还有 S-C 壳、「最近」分组的界面、错态与重载提示的呈现、DropZone 文案。M3 的文件夹与文件树、M4 / M5 的接入、重做解析，都不在任务 2。放置仍是 2026-12-06 17:11 的三项 A。Wisdom 2026-12-09 03:02 批准按此定稿规格，不开实现。截断阈值、文件事件去抖、外部修改到界面更新的时延（QM-15）与内容最大宽仍待定标或待审批，不在这里写成已定数字。执行计划见 [docs/exec-plans/feature-m2-255-md-open-core-plan.md](../exec-plans/feature-m2-255-md-open-core-plan.md)。架构落点见 [ARCHITECTURE §4.5.9](../arch/04-05.md#459-m2-单文件打开)。\n\n## 9. 决策记录（Wisdom 2026-10-30 已全部决定）\n"
     }
   ]
 }
