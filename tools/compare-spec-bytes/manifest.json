@@ -148,7 +148,7 @@
     {
       "source": "ARCHITECTURE.md",
       "old": "│  ├─ ui-kit/                         # 设计令牌与基础组件（按 Loom 的 DESIGN.md 实现）；markdown/ 为共享 MarkdownView（§4.5.4）\n",
-      "new": "│  ├─ ui-kit/                         # 计划中。设计令牌与基础组件（按 Loom 的 DESIGN.md 实现）；markdown/ 为共享 MarkdownView（§4.5.4）\n"
+      "new": "│  ├─ ui-kit/                         # 已建。设计令牌与基础组件（按 Loom 的 DESIGN.md 实现）；markdown/ 为共享 MarkdownView（§4.5.4）\n"
     },
     {
       "source": "ARCHITECTURE.md",
