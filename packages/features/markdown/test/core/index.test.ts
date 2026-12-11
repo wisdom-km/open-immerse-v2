@@ -6,11 +6,18 @@ import * as view from "../../src/pure.js";
 it("exports the source-span seam and not the parser", () => {
   expect(Object.keys(seam).sort()).toEqual([
     "calloutType",
+    "createClose",
+    "createGetCapabilities",
+    "createListRecent",
+    "createOpenFile",
+    "createOpenSessions",
+    "createReadFile",
     "extractMath",
     "formulaBlocked",
     "headingSlug",
     "listOwned",
     "mathCuts",
+    "mdFileFailure",
     "overFormulaBudget",
     "renderMarkdown",
     "serialize",
