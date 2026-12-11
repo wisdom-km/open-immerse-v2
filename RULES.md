@@ -200,6 +200,7 @@ Wisdom 2026-11-22 15:01、15:02、15:03。原话在批准台账。15:04 批准�
 | N-22 | 把 G1–G18 全部脚本落地当作新建 `packages/features/**` 业务切片的前提。业务切片的 M1 门禁前提只看已经在 CI 运行的 G6（import-linter）、pyright 与 gitleaks；这三项已满足（2026-11-02）。G1、G3、G5 仍是 M1 交付（Issue #34），缺它们不禁止业务切片。CI 全绿仍不等于 §13 的 G1–G18 全部已有 | review |
 | N-23 | 把不同功能堆进同一个文件；用压缩格式、删测试或没有语义的拆分去迎合行数；为每个小函数机械建文件；拆开文件后仍共享一大块可变状态并称为解耦；把 600 当作本项目的机械设计约束，或把用户举过的几千行、一万行当成额度。行数脚本仍运行并打印，不因数字退出 1，也不整段删掉。PLR0915 不因此关闭（§1.6，ARCHITECTURE §6，Wisdom 2026-11-22 14:22） | review |
 | N-24 | 把取消 600 硬阻断写成 Google 或所有大公司的统一惯例；把公开指南里的行数例子写成新的硬上限；把 15:04 的文档合入批准当成未审实现代码的合入许可（§1.7，Wisdom 2026-11-22 15:03、15:04） | review |
+| N-25 | 做「打开单个 `.md`」的 core / seam（Issue #255 任务 2，ARCHITECTURE §4.5.9）时顺手实现 S-C 壳或任务 3 的呈现（顶栏、大纲、文献库「最近」分组、错态文案、重载提示、S-E 外链确认框、DropZone / 空态文案）；在 renderer 使用 `file://`，或从图片 `destination` 拼路径；把单个 `.md` 写入 `lib_` 或「全部论文」；在规格文档 PR 里改 `packages/contracts`（放宽 `MdImageRef.assetId`、新增 `MdFileEvent` 与 `contracts/src/ipc/markdown.ts` 须另开 contracts PR，先合入再实现）；把截断阈值、文件事件去抖、外部修改到界面更新的时延，或内容最大宽，写成已定验收数字（仍待定标 / 待审批，N-14） | review |
 
 门禁失败时，在工具原有输出后面追加改正说明：编号、问题、改法、规格位置。全文表在 [docs/gate-remediation.md](./docs/gate-remediation.md)，数据只在 `tools/gate-remediation/catalog.json`。不要在各个脚本里再写一份（Wisdom 2026-10-31 14:27）。
 

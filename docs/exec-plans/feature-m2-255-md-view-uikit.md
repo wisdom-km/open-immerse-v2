@@ -10,6 +10,8 @@ Wisdom 2026-12-07 02:18 批准本任务第一笔同时交本计划和批准台�
 
 跟踪 [Issue #255](https://github.com/wisdom-km/open-immerse-v2/issues/255)。本计划只覆盖任务 1（共享 `MarkdownView`）。任务 2（打开单个 `.md` 的 core / seam）和任务 3（S-C 壳）不在本分支开工。
 
+状态（2026-12-09）：任务 1 已合入 official main `e4c75cae7f1b53b9d72cc944a47c50b7cd59f1d5`（PR #256）。本文件保留任务 1 的记录。任务 2 的规格与执行计划见 [feature-m2-255-md-open-core-plan.md](feature-m2-255-md-open-core-plan.md)。任务 3 仍不开工。下面「现状理解」里「仓库没有 `packages/ui-kit`」是写计划时的状态；该包已随 #256 合入。属于任务 2 / 任务 3 的未做项仍然有效。
+
 ## 现状理解
 
 实现的 agent 写。Forge 改正这一节。写仓库里已有的行为、相关的节、还没做的部分。
