@@ -8,7 +8,7 @@ import { launchDepcruise } from "./launch-depcruise.mjs";
 
 interface SpawnOptions {
   readonly encoding: "utf8";
-  readonly maxBuffer: number;
+  readonly maxBuffer?: number;
   readonly shell?: boolean;
 }
 
