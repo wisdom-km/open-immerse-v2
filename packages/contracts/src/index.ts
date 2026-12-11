@@ -46,6 +46,8 @@ export type {
   MdDocument,
   MdDocumentWindow,
   MdEdit,
+  MdFileEvent,
+  MdFileEventChange,
   MdFileId,
   MdFileWriter,
   MdFormulaCrop,
@@ -113,6 +115,16 @@ export {
   listLibrary,
   relocateLibrary,
 } from "./ipc/library.js";
+export type { MarkdownChannel, MarkdownCommands } from "./ipc/markdown.js";
+export {
+  closeMarkdown,
+  getMarkdownCapabilities,
+  listMarkdownRecent,
+  markdownIpc,
+  onMarkdownFileEvent,
+  openMarkdownDropped,
+  openMarkdownFile,
+} from "./ipc/markdown.js";
 export type {
   ReadingAssetChannel,
   ReadingAssetCommands,

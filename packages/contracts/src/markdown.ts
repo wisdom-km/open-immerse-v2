@@ -37,7 +37,7 @@ export type MdHeading = Readonly<{
 export type MdImageRef = Readonly<{
   alt: string;
   destination: string;
-  assetId: null;
+  assetId: AssetId | null;
 }>;
 
 export type MdInline =
@@ -154,6 +154,15 @@ export type MdDocumentWindow = Readonly<{
 
 export type MdFileId = string;
 export type MdVaultId = string;
+
+export type MdFileEventChange = "modified" | "deleted" | "renamed";
+
+/** 监视推送。只有 fileId、变更种类和可选 revision，没有路径。 */
+export type MdFileEvent = Readonly<{
+  fileId: MdFileId;
+  change: MdFileEventChange;
+  revision?: string;
+}>;
 
 export type MdSource =
   | Readonly<{ kind: "file"; fileId: MdFileId }>
