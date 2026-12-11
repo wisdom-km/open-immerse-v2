@@ -53,3 +53,18 @@ argv：`corepack pnpm test`
 重跑 argv：`corepack pnpm exec vitest run tools/codegen/drift.test.ts tools/check-hotspots/hotspot.test.ts tools/check-one-slice/slice.test.ts`
 
 退出码 0。Test Files 3 passed，Tests 6 passed。
+
+## CI node 失败后的修复
+
+GitHub Actions `node`（run 48847213006）在 `e667d25` 上失败。`node tools/check-arch-graph/check.mjs` 打印 `dependency-cruiser JSON could not be parsed`，退出码 1。同一条也让 `tools/check-arch-graph/check.test.ts` 的仓库图用例失败。原因是 `spawnSync` 默认只收 1 MiB，JSON 图约 1.06 MiB，子进程被 `ENOBUFS` 杀掉。
+
+修复在 `tools/check-deps/launch-depcruise.mjs`：`maxBuffer` 改为 32 MiB。
+
+argv：`node tools/check-arch-graph/check.mjs`  
+退出码 0。undocumented 0，planned 12，unmapped 0，index 0。
+
+argv：`node tools/check-arch-graph/check.mjs --strict`  
+退出码 0。计数相同。
+
+argv：`corepack pnpm exec vitest run tools/check-arch-graph/check.test.ts tools/check-deps/launch-depcruise.test.ts`  
+退出码 0。2 个文件，9 个测试通过。

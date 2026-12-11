@@ -8,6 +8,7 @@ import { launchDepcruise } from "./launch-depcruise.mjs";
 
 interface SpawnOptions {
   readonly encoding: "utf8";
+  readonly maxBuffer: number;
   readonly shell?: boolean;
 }
 
@@ -66,7 +67,7 @@ it("passes process.execPath and the dependency-cruiser JS entry to spawn when cr
     {
       command: process.execPath,
       args: [entry, "--output-type", "err"],
-      options: { encoding: "utf8" },
+      options: { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 },
     },
   ]);
   expect(path.isAbsolute(entry)).toBe(true);
