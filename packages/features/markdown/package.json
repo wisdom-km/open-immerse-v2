@@ -5,6 +5,7 @@
   "type": "module",
   "dependencies": {
     "@oi/contracts": "workspace:*",
+    "@oi/kernel": "workspace:*",
     "mdast-util-from-markdown": "2.1.0",
     "mdast-util-gfm-autolink-literal": "2.0.1",
     "mdast-util-gfm-footnote": "2.1.0",
