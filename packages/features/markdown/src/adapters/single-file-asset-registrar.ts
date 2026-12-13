@@ -1,8 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { realpath } from "node:fs/promises";
 
-import type { Result } from "@oi/kernel";
-
 import {
   mdFileFailure,
   type MdFileFailure,
@@ -28,11 +26,15 @@ export function createSingleFileAssetRegistrar(): AssetRegistrar & {
   };
 }
 
+type Outcome<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly error: MdFileFailure };
+
 async function register(
   byPath: Map<string, string>,
   input: AssetRegisterInput,
   signal: MdReadSignal,
-): Promise<Result<{ readonly assetId: string }, MdFileFailure>> {
+): ReturnType<AssetRegistrar["register"]> {
   if (isAborted(signal)) {
     return { ok: false, error: mdFileFailure("cancelled") };
   }
@@ -51,7 +53,7 @@ async function register(
 
 async function resolveInside(
   input: AssetRegisterInput,
-): Promise<Result<string, MdFileFailure>> {
+): Promise<Outcome<string>> {
   try {
     const root = await realpath(input.root);
     const realPath = await realpath(input.realPath);

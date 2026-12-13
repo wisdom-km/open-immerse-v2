@@ -1,12 +1,8 @@
 import { randomBytes } from "node:crypto";
 
 import type { AppStorage } from "@oi/platform-node";
-import type { Result } from "@oi/kernel";
 
-import {
-  mdFileFailure,
-  type MdFileFailure,
-} from "../domain/md-file-failure.js";
+import { mdFileFailure } from "../domain/md-file-failure.js";
 import type {
   RecentItem,
   RecentRemember,
@@ -60,7 +56,7 @@ function remember(
   storage: AppStorage,
   order: { next: number },
   input: RecentRemember,
-): Result<{ readonly recentId: string }, MdFileFailure> {
+): ReturnType<RecentStore["remember"]> {
   try {
     const recentId = storage.transaction(() =>
       writeRecent(storage, order, input),
@@ -102,7 +98,7 @@ function writeRecent(
 function resolve(
   storage: AppStorage,
   recentId: string,
-): Result<string, MdFileFailure> {
+): ReturnType<RecentStore["resolve"]> {
   try {
     const row = storage.query(FIND_ID_SQL, [recentId]);
     const stored = text(row?.path);

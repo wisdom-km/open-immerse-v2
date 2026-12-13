@@ -1,19 +1,13 @@
 import { open, realpath, stat, type FileHandle } from "node:fs/promises";
 import path from "node:path";
 
-import type { Result } from "@oi/kernel";
-
 import {
   mdFileFailure,
   type MdFileFailure,
 } from "../domain/md-file-failure.js";
 import { sealFileId } from "../domain/md-file-kind.js";
 import { classifySingleFileImage } from "../domain/single-file-root-policy.js";
-import type {
-  MdFileReader,
-  MdFileSnapshot,
-  MdImageLocation,
-} from "../application/ports/md-file-reader.js";
+import type { MdFileReader } from "../application/ports/md-file-reader.js";
 import type { MdReadSignal } from "../application/ports/md-read-signal.js";
 
 export type NodeMdFileReaderOptions = {
@@ -34,11 +28,15 @@ export function createNodeMdFileReader(
   };
 }
 
+type Outcome<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly error: MdFileFailure };
+
 async function readText(
   maxBytes: number,
   filePath: string,
   signal: MdReadSignal,
-): Promise<Result<MdFileSnapshot, MdFileFailure>> {
+): ReturnType<MdFileReader["readText"]> {
   if (isAborted(signal)) {
     return cancelled();
   }
@@ -76,7 +74,7 @@ async function resolveImage(
   root: string,
   relativePath: string,
   signal: MdReadSignal,
-): Promise<Result<MdImageLocation, MdFileFailure>> {
+): ReturnType<MdFileReader["resolveImage"]> {
   if (isAborted(signal)) {
     return cancelled();
   }
@@ -104,9 +102,7 @@ async function resolveImage(
   return { ok: true, value: { realPath } };
 }
 
-async function fileSize(
-  filePath: string,
-): Promise<Result<number, MdFileFailure>> {
+async function fileSize(filePath: string): Promise<Outcome<number>> {
   try {
     const info = await stat(filePath);
     if (!info.isFile()) {
@@ -208,7 +204,7 @@ function isFailure(value: Uint8Array | MdFileFailure): value is MdFileFailure {
   return !(value instanceof Uint8Array);
 }
 
-function cancelled(): Result<never, MdFileFailure> {
+function cancelled(): Outcome<never> {
   return { ok: false, error: mdFileFailure("cancelled") };
 }
 
