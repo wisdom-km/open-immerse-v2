@@ -157,6 +157,9 @@ importers:
       '@oi/kernel':
         specifier: workspace:*
         version: link:../../kernel
+      '@oi/platform-node':
+        specifier: workspace:*
+        version: link:../../platform-node
       mdast-util-from-markdown:
         specifier: 2.1.0
         version: 2.1.0

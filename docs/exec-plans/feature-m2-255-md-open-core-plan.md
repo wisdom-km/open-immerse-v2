@@ -60,7 +60,7 @@ Loom 2026-12-09 按「数据 vs 呈现」划分。03:02 批准了该结论。
 | 3 | 契约 PR（契约先行，另一次 PR，先合入）：放宽 `MdImageRef.assetId` 为 `AssetId \| null`；新增 `MdFileEvent`；新增 `packages/contracts/src/ipc/markdown.ts`（通道、schema、错误码）。形状见下文。不新增 `ResolvedLink`。合入前不写 markdown 用例与宿主分流 | 未做。未授权 | — |
 | 4 | `markdown` 切片 domain：单文件根目录策略、扩展名判定、大小与截断、去抖。阈值保持可配置，断言不锁死待定标数字。不改 `domain/parse/` | 未做。未授权 | — |
 | 5 | application：`open-file` / `read-file` / `list-recent` / `close` / `get-capabilities` 与端口。`getCapabilities` 恒 `{ canWrite: false }`。`path-picker` 由 desktop main 注入 | 未做。未授权 | — |
-| 6 | adapters：读文件、监视、`md_recent`、根目录内图片登记。adapters 无 `fs` 写入类导入。不注入 `MdFileWriter` | 未做。未授权 | — |
+| 6 | adapters：读文件、监视、`md_recent`、根目录内图片登记。adapters 无 `fs` 写入类导入。不注入 `MdFileWriter` | 已实现。监视用 Node `fs.watch`（D-07）。宿主装配仍是步骤 7，未做 | `docs/evidence/262/commands.md` |
 | 7 | 宿主分流：新建 `apps/desktop/src/main/open-target-router.ts` 与 `markdown-wiring.ts`（建议名，见 Decision Log）。菜单 / Mod+O、主按钮、拖入、最近走这一处。`.md` 不写 `lib_`。不把分流堆进 `library-wiring.ts` 或 `shell.tsx` | 未做。未授权 | — |
 | 8 | `oi-asset://` 的 Markdown 图片类型分支。D-08 未决之前不先改 `reading-asset-protocol.ts` | 未做。未授权 | — |
 | 9 | `packages/features/markdown/test/core/` 覆盖 AC-34 / AC-35 / AC-36 的 core 部分、错态、越界读取次数 0、`lib_` 记录数不变、seam 不返回绝对路径。AC-42 的确认框不在这批宣称通过 | 未做。未授权 | — |
@@ -177,6 +177,7 @@ apps/desktop/src/main/markdown-wiring.ts      # 建议。装配，保持短
 | 放宽 `MdImageRef.assetId`、新增 `MdFileEvent` 与 `packages/contracts/src/ipc/markdown.ts` 另开 contracts PR，先合入再实现。任务 2 不新增 `ResolvedLink` | RULES §2 契约先行。任务 1 计划已把放宽 `assetId` 与不新增 `ResolvedLink` 标成 Forge 排序。导航和 S-E 属任务 3 | 2026-12-09 | Forge 排序，非业主决定 |
 | 任务 2 / 任务 3 按数据 vs 呈现分界，分界表见上文 | Loom 2026-12-09 的非阻断澄清。03:02 批准了该原则检查 | 2026-12-09 | Loom 结论，经 03:02 批准 |
 | 宿主分流建议新建 `apps/desktop/src/main/open-target-router.ts`，markdown 装配建议新建 `markdown-wiring.ts` | `library-wiring.ts` 在基线 tip 上 502 行，超过建议 400。这是架构建议，不是已创建的文件，也不是业主点名的路径 | 2026-12-09 | Forge 排序，非业主决定 |
+| 「D-07 用 Node 的 fs.watch」 | 监视只用 Node `fs.watch`，不引入 chokidar。见 [评论 7675429650](https://github.com/wisdom-km/open-immerse-v2/issues/255#issuecomment-7675429650) | 2026-12-13 23:54 | Wisdom |
 
 ### 未决（不要写成已定）
 
@@ -185,21 +186,20 @@ apps/desktop/src/main/markdown-wiring.ts      # 建议。装配，保持短
 | D-02 | `![[img]]` 如何变成图片 | 未选定。A. core 后处理把指向图片的 embed wikilink 转成带 `assetId` 的 `image` 节点，解析器不动。B. 改已合入的 ui-kit，让 embed 走图片渲染。C. 任务 2 只登记、不显示。B 会动任务 1。在选定之前，不能把 AC-35 的 `![[img]]` 半句标成通过 |
 | D-05 | `MdImageRef.reason` 是否进契约 | 方案 §3.3 有这组原因。现行契约没有。随契约 PR 定，不在本文件定 |
 | D-06 | 扩展名是否含 `.markdown` | AC-34 写非 `.md` 返回 `not_markdown`。未决前只认 `.md` |
-| D-07 | 监视用 `fs.watch` 还是 chokidar | §4.5.2 写「M2 选型」。原子替换式保存的事件合并随选型，不在这里定库 |
 | D-08 | `oi-asset://` 的图片分支放在现有 `reading-asset-protocol.ts` 还是新文件 | 现处理器只服务文献库 PDF 副本。类型规则已在 §9，文件落点未决。未决前不改该处理器 |
 
 ## 未核实
 
 1. Electron 45.2.1 上 `webUtils.getPathForFile` 的运行时可用性。preload 已调用，本计划没有跑。
 2. `oi-asset://` 对 Markdown 图片的类型放行与内容嗅探：代码里没有这条分支。没有发协议请求。
-3. D-02、D-05、D-06、D-07、D-08 未决。
+3. D-02、D-05、D-06、D-08 未决。D-07 已由 Wisdom 定为 Node `fs.watch`。
 4. 02:52 原话核对到了 Issue #255 评论 7527584533 的正文，没有对照聊天卡片。Loom 把它标为 Forge 转述。03:02 核对到了评论 7527871439 的正文；评论写明上引是 VALUE，卡片短标签不是原话。本计划没有 widget 编号，不编造。
-5. `packages/features/markdown/README.md` 过时。本 PR 不改。
+5. `packages/features/markdown/README.md` 在 adapters 这一步改为写明已有 adapters，仍不从 `index.ts` 导出。
 6. 菜单标签「打开…」与文献库主按钮「打开文件…」的措辞差。只记录。
 
 ## 证据链接
 
-- `docs/evidence/<PR号>/`：开 PR 后若补了文档检查日志，写在该目录。没有就在 PR 描述写「无」。
+- `docs/evidence/262/commands.md`：T2-2 适配器这一步的命令和退出码。
 
 ## 自检
 
