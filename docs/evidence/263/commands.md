@@ -58,6 +58,8 @@ argv：`GATE_BASE=origin/main corepack pnpm run check`
 
 `codegen`：1 generators。随后 `git diff --exit-code` 随 `check` 退出码 0。
 
+同一条 argv 在证据提交 `1052ff0f7c0499ea803c9a1ca98c8a4631041455` 上再跑一次。退出码 0。`check-pr-size` 变为 215 non-generated lines，因为算进了本证据文件。其余计数与上面相同：617 个源文件，`check-deps` 仍是 526 modules、1641 dependencies，1 个 feature slice。这次再跑发生在该提交已经生成之后，本段是其后补上的说明。
+
 ## check-docs
 
 argv：`node tools/check-docs/check.mjs`
