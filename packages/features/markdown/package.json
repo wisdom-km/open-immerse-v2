@@ -3,6 +3,18 @@
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.js",
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./main": {
+      "types": "./src/adapters/markdown-main.js",
+      "development": "./src/adapters/markdown-main.ts",
+      "default": "./dist/adapters/markdown-main.js"
+    }
+  },
   "dependencies": {
     "@oi/contracts": "workspace:*",
     "@oi/kernel": "workspace:*",
