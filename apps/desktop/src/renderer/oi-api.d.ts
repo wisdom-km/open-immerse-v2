@@ -53,6 +53,7 @@ export type OiError<Channel extends string> =
                         | "handler_threw"
                     : Channel extends "library.importDropped"
                       ?
+                          | "cancelled"
                           | "not_pdf"
                           | "hash_mismatch"
                           | "sender_rejected"
@@ -270,6 +271,7 @@ declare global {
                 title: string;
               }>;
             }>,
+            | { readonly code: "cancelled"; readonly retryable: false }
             | { readonly code: "not_pdf"; readonly retryable: false }
             | { readonly code: "hash_mismatch"; readonly retryable: false }
             | { readonly code: "sender_rejected"; readonly retryable: false }

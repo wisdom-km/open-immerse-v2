@@ -47,6 +47,7 @@ const errorsByChannel = {
     "handler_threw",
   ],
   "library.importDropped": [
+    "cancelled",
     "not_pdf",
     "hash_mismatch",
     "sender_rejected",
@@ -182,6 +183,20 @@ it("pins transport, idempotent, and snake_case errors", () => {
     "invalid_payload",
     "handler_threw",
   ]);
+});
+
+it("declares cancelled on library.importDropped with the same shape as library.import", () => {
+  const dropped = importDroppedLibrary.errors.find(
+    (error) => error.code === "cancelled",
+  );
+  const imported = importLibrary.errors.find(
+    (error) => error.code === "cancelled",
+  );
+  expect(dropped).toEqual({ code: "cancelled", retryable: false });
+  expect(dropped).toEqual(imported);
+  expect(listLibrary.errors.map((error) => error.code)).not.toContain(
+    "cancelled",
+  );
 });
 
 it("keeps path names out of response schemas", () => {

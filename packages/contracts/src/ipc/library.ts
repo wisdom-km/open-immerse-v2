@@ -69,13 +69,15 @@ export const importLibrary = {
 /**
  * 拖入。transport 为 dropped-file：路径只在 preload 里取，不进 request / response。
  * 请求体为空，避免 schema 出现路径字段。
+ * cancelled 与 library.import 是同一个对象，retryable 为 false。
+ * 本通道没有对话框。这个码表示这次不向界面报告文献库导入结果。
  */
 export const importDroppedLibrary = {
   channel: "library.importDropped" as const,
   kind: "command" as const,
   request: emptyRequest,
   response: importResponse,
-  errors: [notPdf, hashMismatch, ...ipcTransportErrors] as const,
+  errors: [cancelled, notPdf, hashMismatch, ...ipcTransportErrors] as const,
   idempotent: false as const,
   expose: true as const,
   transport: "dropped-file" as const,
