@@ -4,15 +4,13 @@ import { fileURLToPath } from "node:url";
 import { readSliceMigrations } from "@oi/platform-node";
 import { expect, it } from "vitest";
 
-import {
-  createNodeFileWatcher,
-  createNodeMdFileReader,
-  createSingleFileAssetRegistrar,
-  createSqliteMdRecentStore,
-  markdownMigrationsDirectory,
-  type FilePathLookup,
-  type NodeMdFileReaderOptions,
-} from "../../src/adapters/markdown-main.js";
+import * as main from "../../src/adapters/markdown-main.js";
+import * as sessions from "../../src/application/open-sessions.js";
+import * as closeFile from "../../src/application/use-cases/close.js";
+import * as capabilities from "../../src/application/use-cases/get-capabilities.js";
+import * as recent from "../../src/application/use-cases/list-recent.js";
+import * as openFile from "../../src/application/use-cases/open-file.js";
+import * as readFile from "../../src/application/use-cases/read-file.js";
 import * as seam from "../../src/index.js";
 
 const SEAM_EXPORT = {
@@ -27,23 +25,98 @@ const MAIN_EXPORT = {
   default: "./dist/adapters/markdown-main.js",
 };
 
+const MAIN_VALUES = [
+  "createClose",
+  "createGetCapabilities",
+  "createListRecent",
+  "createNodeFileWatcher",
+  "createNodeMdFileReader",
+  "createOpenFile",
+  "createOpenSessions",
+  "createReadFile",
+  "createSingleFileAssetRegistrar",
+  "createSqliteMdRecentStore",
+  "markdownMigrationsDirectory",
+] as const;
+
+type MainValue = (typeof MAIN_VALUES)[number];
+
+type MainTypeName =
+  | "AssetRegistrar"
+  | "CloseFile"
+  | "CloseFileInput"
+  | "Delay"
+  | "FilePathLookup"
+  | "FileWatcher"
+  | "GetCapabilities"
+  | "ListRecent"
+  | "LoadedMarkdown"
+  | "MdFileReader"
+  | "MdFileSnapshot"
+  | "MdReadSignal"
+  | "NodeMdFileReaderOptions"
+  | "OpenFile"
+  | "OpenFileDeps"
+  | "OpenFileInput"
+  | "OpenedMarkdownFile"
+  | "OpenSessions"
+  | "PathPick"
+  | "PathPicker"
+  | "ReadFile"
+  | "ReadFileDeps"
+  | "ReadFileInput"
+  | "RecentItem"
+  | "RecentStore";
+
+type MainSurface = MainValue | MainTypeName;
+
+type MainModule = typeof import("../../src/adapters/markdown-main.js");
+
+type Equal<Left, Right> = [Left] extends [Right]
+  ? [Right] extends [Left]
+    ? true
+    : false
+  : false;
+
 it("exports the four adapter factories when the public entry is loaded", () => {
-  const options: NodeMdFileReaderOptions = { maxBytes: 1 };
-  const lookup: FilePathLookup = () => undefined;
-  expect(typeof createNodeMdFileReader(options).readText).toBe("function");
-  expect(typeof createNodeFileWatcher(lookup).watch).toBe("function");
-  expect(typeof createSqliteMdRecentStore).toBe("function");
-  expect(typeof createSingleFileAssetRegistrar().register).toBe("function");
+  const options: main.NodeMdFileReaderOptions = { maxBytes: 1 };
+  const lookup: main.FilePathLookup = () => undefined;
+  expect(typeof main.createNodeMdFileReader(options).readText).toBe("function");
+  expect(typeof main.createNodeFileWatcher(lookup).watch).toBe("function");
+  expect(typeof main.createSqliteMdRecentStore).toBe("function");
+  expect(typeof main.createSingleFileAssetRegistrar().register).toBe(
+    "function",
+  );
+});
+
+it("exports the six use-case factories when the main entry is loaded", () => {
+  expect(Object.keys(main).sort()).toEqual([...MAIN_VALUES]);
+  expect(main.createOpenFile).toBe(openFile.createOpenFile);
+  expect(main.createReadFile).toBe(readFile.createReadFile);
+  expect(main.createListRecent).toBe(recent.createListRecent);
+  expect(main.createClose).toBe(closeFile.createClose);
+  expect(main.createGetCapabilities).toBe(capabilities.createGetCapabilities);
+  expect(main.createOpenSessions).toBe(sessions.createOpenSessions);
+  expect(main.createGetCapabilities()()).toEqual({
+    ok: true,
+    value: { canWrite: false },
+  });
+});
+
+it("names only application and adapter exports when the main entry type is read", () => {
+  const same: Equal<keyof MainModule, MainSurface> = true;
+  expect(same).toBe(true);
 });
 
 it("publishes ./main when the package export map is read", () => {
   const manifest = readManifest();
+  expect(exportKeys(manifest)).toEqual([".", "./main"]);
   expect(exportEntry(manifest, ".")).toEqual(SEAM_EXPORT);
   expect(exportEntry(manifest, "./main")).toEqual(MAIN_EXPORT);
 });
 
 it("points the migration directory at migrations when the slice is read", () => {
-  const directory = markdownMigrationsDirectory();
+  const directory = main.markdownMigrationsDirectory();
   const loaded = readSliceMigrations("markdown", directory);
   expect(fileURLToPath(new URL("../../migrations", import.meta.url))).toBe(
     directory,
@@ -64,6 +137,13 @@ it("omits adapter factories when the seam index is imported", () => {
   expect("createSingleFileAssetRegistrar" in seam).toBe(false);
   expect("markdownMigrationsDirectory" in seam).toBe(false);
 });
+
+function exportKeys(manifest: unknown): string[] | null {
+  if (!isRecord(manifest) || !isRecord(manifest.exports)) {
+    return null;
+  }
+  return Object.keys(manifest.exports).sort();
+}
 
 function readManifest(): unknown {
   return JSON.parse(
