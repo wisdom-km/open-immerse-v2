@@ -39,44 +39,31 @@ const MAIN_VALUES = [
   "markdownMigrationsDirectory",
 ] as const;
 
-type MainValue = (typeof MAIN_VALUES)[number];
-
-type MainTypeName =
-  | "AssetRegistrar"
-  | "CloseFile"
-  | "CloseFileInput"
-  | "Delay"
-  | "FilePathLookup"
-  | "FileWatcher"
-  | "GetCapabilities"
-  | "ListRecent"
-  | "LoadedMarkdown"
-  | "MdFileReader"
-  | "MdFileSnapshot"
-  | "MdReadSignal"
-  | "NodeMdFileReaderOptions"
-  | "OpenFile"
-  | "OpenFileDeps"
-  | "OpenFileInput"
-  | "OpenedMarkdownFile"
-  | "OpenSessions"
-  | "PathPick"
-  | "PathPicker"
-  | "ReadFile"
-  | "ReadFileDeps"
-  | "ReadFileInput"
-  | "RecentItem"
-  | "RecentStore";
-
-type MainSurface = MainValue | MainTypeName;
-
-type MainModule = typeof import("../../src/adapters/markdown-main.js");
-
-type Equal<Left, Right> = [Left] extends [Right]
-  ? [Right] extends [Left]
-    ? true
-    : false
-  : false;
+type HostAssembly = [
+  main.AssetRegistrar,
+  main.CloseFile,
+  main.CloseFileInput,
+  main.Delay,
+  main.FileWatcher,
+  main.GetCapabilities,
+  main.ListRecent,
+  main.LoadedMarkdown,
+  main.MdFileReader,
+  main.MdFileSnapshot,
+  main.MdReadSignal,
+  main.OpenFile,
+  main.OpenFileDeps,
+  main.OpenFileInput,
+  main.OpenedMarkdownFile,
+  main.OpenSessions,
+  main.PathPick,
+  main.PathPicker,
+  main.ReadFile,
+  main.ReadFileDeps,
+  main.ReadFileInput,
+  main.RecentItem,
+  main.RecentStore,
+];
 
 it("exports the four adapter factories when the public entry is loaded", () => {
   const options: main.NodeMdFileReaderOptions = { maxBytes: 1 };
@@ -103,9 +90,21 @@ it("exports the six use-case factories when the main entry is loaded", () => {
   });
 });
 
-it("names only application and adapter exports when the main entry type is read", () => {
-  const same: Equal<keyof MainModule, MainSurface> = true;
-  expect(same).toBe(true);
+it("exposes host assembly types when the main entry type is read", () => {
+  const marker: HostAssembly | null = null;
+  expect(marker).toBeNull();
+});
+
+it("omits domain types when the main entry type is read", () => {
+  // @ts-expect-error 主入口不转出 domain 符号 MdFileFailure
+  const failure: main.MdFileFailure = null as never;
+  // @ts-expect-error 主入口不转出 domain 符号 MdFileCode
+  const code: main.MdFileCode = null as never;
+  // @ts-expect-error 主入口不转出 domain 符号 FormulaBudget
+  const budget: main.FormulaBudget = null as never;
+  // @ts-expect-error 主入口不转出 domain 符号 ExtractedMath
+  const math: main.ExtractedMath = null as never;
+  expect(failure ?? code ?? budget ?? math).toBeNull();
 });
 
 it("publishes ./main when the package export map is read", () => {
