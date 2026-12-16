@@ -97,3 +97,7 @@ argv：`GATE_BASE=origin/main corepack pnpm run check`
 `check-pr-size`：149 non-generated lines（"G12"）。脚本只打印。
 
 `codegen`：1 generators。随后 `git diff --exit-code` 随 `check` 退出码 0。
+
+## 证据提交上的再跑
+
+同一条 `GATE_BASE=origin/main corepack pnpm run check`，以及 `node tools/check-docs/check.mjs`，跑在证据提交 `628904650405b811c09f23a1ef2bbdafe3f39e75`。`check` 退出码 0。`check-docs` 退出码 0，`findings: 0`。`check-pr-size` 变为 248 non-generated lines，因为算进了本文件。其余与上一节相同：617 个源文件，`check-deps` 仍是 526 modules、1666 dependencies，1 个 feature slice。本段是该次跑完之后补上的。补上本段的提交没有再跑 `check`。
