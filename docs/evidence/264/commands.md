@@ -77,3 +77,13 @@ argv：`GATE_BASE=origin/main corepack pnpm run check`
 - `codegen`：1 generators。随后 `git diff --exit-code` 随整条命令退出码 0
 
 没有跑全仓 `corepack pnpm test`。没有跑 `workers/parser` 的 pytest。这两项不写成通过。
+
+## 证据提交上的 check 与 check-docs
+
+同一条 check argv 在证据提交 `a67d1b12ed9ae018d108f4743bad4f47776c3fda` 上再跑一次。该 tip 第一次。退出码 0。计数与上面相同，除了 `check-pr-size` 变为 101 non-generated lines，因为算进了本证据文件。617 个源文件，`check-deps` 仍是 526 modules、1641 dependencies，0 个 feature slice。
+
+argv：`node tools/check-docs/check.mjs`
+
+同一提交上，check 之后。退出码 0。`findings: 0`。
+
+这次再跑发生在 `a67d1b1` 已经生成之后。本段是其后补上的说明。补上本段的提交不再把 check 退出码回写进本文件。
