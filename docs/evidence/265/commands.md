@@ -100,4 +100,6 @@ argv：`GATE_BASE=origin/main corepack pnpm run check`
 
 ## 证据提交上的再跑
 
-同一条 `GATE_BASE=origin/main corepack pnpm run check`，以及 `node tools/check-docs/check.mjs`，跑在证据提交 `628904650405b811c09f23a1ef2bbdafe3f39e75`。`check` 退出码 0。`check-docs` 退出码 0，`findings: 0`。`check-pr-size` 变为 248 non-generated lines，因为算进了本文件。其余与上一节相同：617 个源文件，`check-deps` 仍是 526 modules、1666 dependencies，1 个 feature slice。本段是该次跑完之后补上的。补上本段的提交没有再跑 `check`。
+同一条 `GATE_BASE=origin/main corepack pnpm run check`，以及 `node tools/check-docs/check.mjs`，跑在证据提交 `628904650405b811c09f23a1ef2bbdafe3f39e75`。`check` 退出码 0。`check-docs` 退出码 0，`findings: 0`。`check-pr-size` 变为 248 non-generated lines，因为算进了本文件。其余与上一节相同：617 个源文件，`check-deps` 仍是 526 modules、1666 dependencies，1 个 feature slice。
+
+补上上一段的提交 `01f9ffdcb58e9ca63ca07707c5867c57aa34717f` 上又跑了这两条。`check` 退出码 0，`check-pr-size` 为 252 non-generated lines。`check-docs` 退出码 0，`findings: 0`。记录这两句的提交没有再跑 `check`。
