@@ -203,6 +203,7 @@ export function createOi(bridge: IpcBridge) {
               title: string;
             }>;
           }>,
+          | { readonly code: "cancelled"; readonly retryable: false }
           | { readonly code: "not_pdf"; readonly retryable: false }
           | { readonly code: "hash_mismatch"; readonly retryable: false }
           | { readonly code: "sender_rejected"; readonly retryable: false }
