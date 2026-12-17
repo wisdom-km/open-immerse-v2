@@ -11,7 +11,14 @@ import { platform } from "node:process";
 
 import { createLibraryMain, type LibraryMain } from "@oi/feature-library/main";
 import { settingsMigrationsDirectory } from "@oi/feature-settings/main";
-import { readSliceMigrations } from "@oi/platform-node";
+import { readSliceMigrations, type MigrationSource } from "@oi/platform-node";
+
+import {
+  createMarkdownHost,
+  markdownMigrationSources,
+  schemeMarkdownLimits,
+} from "./markdown-wiring.js";
+import { installRoutedLibraryOpens } from "./open-target-router.js";
 
 import type { IpcCommandHandler } from "./ipc/ipc-router.js";
 import { settingsCommandHandlers } from "./settings-wiring.js";
@@ -54,17 +61,23 @@ export function startLibrary(
   epoch?: ViewMenuEpoch,
   diagnostics?: DiagnosticHost,
 ): ReadonlyMap<string, IpcCommandHandler> {
-  const main = openWiredLibrary(dataRoot);
+  const main = openWiredLibrary(
+    dataRoot,
+    settingsMigrationsDirectory(),
+    markdownMigrationSources(),
+  );
+  const markdown = createMarkdownHost(main.storage, schemeMarkdownLimits());
   handleReadingAssetProtocol(
     createReadingAssetPath(main, dataRoot),
     register ?? registerReadingAsset,
   );
   app.on("will-quit", () => {
+    markdown.closeHost();
     main.close();
   });
   const installed = installApplicationMenu(epoch);
   void installed.ready.catch(() => undefined);
-  const commands = wiredLibraryCommands(main, diagnostics);
+  const commands = hostCommands(main, markdown, diagnostics);
   if (epoch === undefined) return commands;
   return withViewMenu(commands, epoch, installed.gate);
 }
@@ -74,6 +87,7 @@ const startupViewMark = "unbound";
 export function openWiredLibrary(
   dataRoot: string,
   settingsDirectory = settingsMigrationsDirectory(),
+  extraMigrations: readonly MigrationSource[] = [],
 ): LibraryMain {
   const settings = readSliceMigrations("settings", settingsDirectory);
   return createLibraryMain({
@@ -84,8 +98,24 @@ export function openWiredLibrary(
         return pickPdf();
       },
     },
-    migrations: settings.ok ? settings.value : null,
+    migrations: settings.ok ? [...settings.value, ...extraMigrations] : null,
   });
+}
+
+function hostCommands(
+  main: LibraryMain,
+  markdown: ReturnType<typeof createMarkdownHost>,
+  diagnostics?: DiagnosticHost,
+): ReadonlyMap<string, IpcCommandHandler> {
+  const commands = wiredLibraryCommands(main, diagnostics);
+  if (main.storage === null) {
+    return commands;
+  }
+  return installRoutedLibraryOpens(
+    commands,
+    (filePath) => main.handlers.importDropped(filePath),
+    markdown,
+  ).commands;
 }
 
 export function wiredLibraryCommands(
