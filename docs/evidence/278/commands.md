@@ -68,6 +68,20 @@ argv：`corepack pnpm exec vitest run packages/features/markdown/test/ui`
 
 提交前该命令曾失败 1 条：测试把定稿句「无法按 UTF-8 读取这个文件」中的数字判为违规。已改为允许 `UTF-8` 中的编码数字。失败发生在实现提交之前。提交后的这次运行通过。
 
+## CI node 失败与失败项重跑
+
+GitHub Actions `CI / node` 在 `9e2228b8b905cfe65a1ec67e99c4ba74ac72c846` 上失败。全仓 vitest：Test Files 2 failed | 247 passed（249）。Tests 2 failed | 1242 passed（1244）。
+
+失败 1：`packages/features/markdown/test/adapters/markdown-main.test.ts` 的 `publishes ./main when the package export map is read`。断言仍锁 `[ ".", "./main" ]`，本 PR 按交接给 `package.json` 增加了 `./ui`。
+
+失败 2：`tools/check-arch-graph/check.test.ts` 的 `exits 0 against the repository graph and prints the four counts`。断言仍锁 `planned 12`。markdown UI 引用 `@oi/contracts` 后，`UI→C` 不再是 planned，计数变为 11。`node tools/check-arch-graph/check.mjs --strict` 本身退出码仍是 0。
+
+按 RULES §4 只重跑失败项。修正后：
+
+argv：`corepack pnpm exec vitest run packages/features/markdown/test/adapters/markdown-main.test.ts tools/check-arch-graph/check.test.ts`
+
+退出码 0。Test Files 2 passed（2）。Tests 15 passed（15）。
+
 ## 相对 main 的路径与行数
 
 argv：`git diff --name-only origin/main...HEAD`
