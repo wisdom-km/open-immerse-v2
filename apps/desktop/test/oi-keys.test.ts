@@ -33,6 +33,7 @@ it("lists the exposed library commands", () => {
     "markdown.readFile",
     "markdown.removeRecent",
     "markdown.revealInFolder",
+    "markdown.revealRecentInFolder",
     "parsing.getParseCapabilities",
     "settings.getParseServiceStatus",
     "settings.saveParseService",

@@ -7347,6 +7347,29 @@ export const ipcRegistry: readonly IpcRegistryEntry[] = [
   },
   {
     kind: "command",
+    channel: "markdown.revealRecentInFolder",
+    idempotent: false,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        recentId: {
+          minLength: 1,
+          pattern: "^[^/\\\\]+$",
+          type: "string",
+        },
+      },
+      required: ["recentId"],
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {},
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
     channel: "parsing.getParseCapabilities",
     idempotent: true,
     transport: "invoke",
