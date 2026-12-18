@@ -68,4 +68,19 @@ argv：`node tools/check-docs/check.mjs --strict`
 
 argv：`corepack pnpm exec prettier --check docs/exec-plans/feature-m2-255-md-reader-ui-plan.md docs/evidence/269/commands.md`
 
-退出码 0。打印 `All matched files use Prettier code style!`。
+退出码 0。打印 `All matched files use Prettier code style!`。补上这一节之后又跑了一次同一条 prettier，退出码仍是 0。
+
+## 含证据文件的 diff
+
+提交 `53c2e0ed87d5d915acd810cc79c4af9212ae695b` 上再跑。
+
+argv：`git diff --name-only origin/main...HEAD`
+
+退出码 0。打印：
+
+```
+docs/evidence/269/commands.md
+docs/exec-plans/feature-m2-255-md-reader-ui-plan.md
+```
+
+没有其他文件。这一节是在该命令之后补上的，所以它不在 `53c2e0e` 里。
