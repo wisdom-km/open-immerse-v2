@@ -14,6 +14,7 @@ import { parseLibraryEntryId, type LibraryEntryId } from "@oi/feature-library";
 import { createLibraryMain, type LibraryMain } from "@oi/feature-library/main";
 import { expect, it, vi } from "vitest";
 
+import type { MarkdownAssetRecord } from "../src/main/markdown-asset-protocol.js";
 import { startLibrary } from "../src/main/library-wiring.js";
 import { createReadingAssetPath } from "../src/main/reading-asset-path.js";
 import {
@@ -270,6 +271,66 @@ it("returns 404 when the entry directory symlink points outside", async () => {
   }
 });
 
+it("keeps serving the source pdf when a markdown port is also attached", async () => {
+  await withPaper(async (paper) => {
+    const port = createReadingAssetPath(paper.main, paper.dataRoot);
+    const response = respondToReadingAsset(
+      assetUrl(paper.assetId),
+      "GET",
+      port,
+      () => {
+        throw new Error("markdown");
+      },
+    );
+    await expectPdf(response, mustPath(port(paper.assetId)), [paper.root]);
+  });
+});
+
+it("returns 404 for a non-pdf on the pdf port without asking markdown", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "oitest-asset-png-"));
+  const imageRoot = mkdtempSync(path.join(tmpdir(), "oitest-asset-md-"));
+  const filePath = path.join(root, "entry", "source.pdf");
+  const imagePath = path.join(imageRoot, "fig.png");
+  try {
+    mkdirSync(path.dirname(filePath), { recursive: true });
+    writeFileSync(filePath, pngBytes());
+    writeFileSync(imagePath, pngBytes());
+    const response = respondToReadingAsset(
+      "oi-asset://asset/1",
+      "GET",
+      () => filePath,
+      () => {
+        throw new Error("markdown");
+      },
+    );
+    await expectEmpty(response, 404, [root, imageRoot]);
+    expect(response.headers.get("content-type")).not.toBe("image/png");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(imageRoot, { recursive: true, force: true });
+  }
+});
+
+it("serves a markdown image only when the pdf port misses", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "oitest-asset-mdimg-"));
+  const filePath = path.join(root, "fig.png");
+  try {
+    writeFileSync(filePath, pngBytes());
+    const record: MarkdownAssetRecord = { root, filePath };
+    const response = respondToReadingAsset(
+      "oi-asset://asset/img",
+      "GET",
+      () => undefined,
+      (assetId) => (assetId === "img" ? record : undefined),
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("image/png");
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(pngBytes());
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 it("returns 404 when the file is not a pdf", async () => {
   const root = mkdtempSync(path.join(tmpdir(), "oitest-asset-"));
   const filePath = path.join(root, "ab".repeat(32), "source.pdf");
@@ -359,6 +420,12 @@ function mustPath(filePath: string | undefined): string {
 
 function pdfBytes(): Uint8Array {
   return new TextEncoder().encode("%PDF-1.4\n% paper\n");
+}
+
+function pngBytes(): Uint8Array {
+  return Uint8Array.from([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00,
+  ]);
 }
 
 async function withPaper(run: (paper: Paper) => Promise<void>): Promise<void> {
