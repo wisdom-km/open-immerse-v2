@@ -48,3 +48,5 @@
 | `node tools/check-docs/check.mjs --strict` | 0 | findings 0 |
 
 证据提交 `5ba876335956df397abb5c9585c15d46eb996626` 上再跑同一组命令：`compare-spec-bytes` 退出码 0（PRD.md 200510 bytes、ARCHITECTURE.md 385156 bytes、RULES.md 跨度 2795 bytes）；`check-docs` 与 `--strict` 退出码 0、findings 0；`GATE_BASE=origin/main corepack pnpm run check` 退出码 0；`check-pr-size: 84 non-generated lines ("G12")`。`git diff --stat origin/main` 只出现允许清单内的 7 个文件。`docs/approvals.md` 的删除行只有计数行。
+
+提交 `908b477bd9d467b5162ce4e3010edb75da848e1b` 上再跑：`git rev-parse origin/main` 仍是 `13bfc269e506c363573b14c3dd170d6c435d4ace`；`compare-spec-bytes` 退出码 0（PRD.md 200510 bytes、ARCHITECTURE.md 385156 bytes、RULES.md 跨度 2795 bytes，68 条路径前缀）；`check-docs --strict` 退出码 0、findings 0；`GATE_BASE=origin/main corepack pnpm run check` 退出码 0；`check-pr-size: 86 non-generated lines ("G12")`。`git diff --stat origin/main` 仍只出现允许清单内的 7 个文件，85 insertions(+), 1 deletion(-)。`docs/approvals.md` 的删除行只有计数行。
