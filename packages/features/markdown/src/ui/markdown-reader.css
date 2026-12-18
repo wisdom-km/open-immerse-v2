@@ -1,0 +1,144 @@
+.oi-md-reader {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  color: var(--oi-reader-ink, CanvasText);
+  background: var(--oi-reader-surface, Canvas);
+  font-family: var(--oi-font-ui, sans-serif);
+}
+
+.oi-md-reader-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--oi-space-2, 0.5rem);
+  min-height: 2.5rem;
+  padding: 0 var(--oi-space-3, 0.75rem);
+}
+
+.oi-md-reader-name {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.oi-md-reader-readonly {
+  color: var(--oi-reader-muted, GrayText);
+}
+
+.oi-md-reader-overflow {
+  margin-left: auto;
+}
+
+.oi-md-reader-stage {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.oi-md-reader-article {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.oi-md-reader-main {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  min-width: 0;
+  overflow: auto;
+  padding: 0 24px;
+}
+
+.oi-md-reader-column {
+  box-sizing: border-box;
+  width: var(--oi-reader-measure, 38em);
+  max-width: 100%;
+  padding-top: 1.5rem;
+}
+
+.oi-md-reader-outline {
+  flex: 0 0 auto;
+  overflow: auto;
+  padding: var(--oi-space-3, 0.75rem);
+}
+
+.oi-md-reader-outline ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.oi-md-reader-truncated,
+.oi-md-reader-reloaded,
+.oi-md-reader-missing,
+.oi-md-reader-empty,
+.oi-md-reader-error {
+  margin: 0;
+  padding: var(--oi-space-3, 0.75rem) 24px;
+}
+
+.oi-md-reader-skeleton {
+  flex: 1;
+  padding: 24px;
+}
+
+.oi-md-reader-skeleton-line {
+  height: 1rem;
+  margin-bottom: 0.75rem;
+  background: var(--oi-reader-line, ButtonFace);
+}
+
+.oi-md-reader-dialog {
+  max-width: 30rem;
+  padding: var(--oi-space-4, 1rem);
+  border: 0;
+  background: var(--oi-surface-raised, Canvas);
+  color: inherit;
+}
+
+.oi-md-reader-dialog-url {
+  margin: 0 0 var(--oi-space-4, 1rem);
+  overflow-wrap: anywhere;
+}
+
+.oi-md-reader-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--oi-space-2, 0.5rem);
+}
+
+.oi-md-reader button[data-md-link] {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--oi-reader-link, LinkText);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.oi-md-reader [data-md-image-placeholder] {
+  display: inline-block;
+  padding: 0.125rem 0.375rem;
+  border: 1px dashed var(--oi-reader-line, GrayText);
+  color: var(--oi-reader-muted, GrayText);
+  font-size: 0.875em;
+}
+
+.oi-md-reader [data-md-image-placeholder]:empty::before {
+  content: "图片无法显示";
+}
+
+.oi-md-reader button:focus-visible,
+.oi-md-reader summary:focus-visible,
+.oi-md-reader-dialog button:focus-visible {
+  outline: var(--oi-focus-width, 2px) solid var(--oi-reader-focus, CanvasText);
+  outline-offset: var(--oi-focus-offset, 2px);
+}
