@@ -77,6 +77,21 @@ export default tseslint.config(
     },
   },
   {
+    // markdown UI 走 projectService 默认项目时，推断 Program 偶发不含 markdown-copy.ts。
+    // tsconfig.ui.json 已收录这些文件，改用 parserOptions.project，不再占用默认项目名额。
+    files: [
+      "packages/features/markdown/src/ui/*.{ts,tsx}",
+      "packages/features/markdown/test/ui/*.{ts,tsx}",
+    ],
+    languageOptions: {
+      parserOptions: {
+        projectService: false,
+        project: "./tsconfig.ui.json",
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
+  {
     files: ["tools/**/*.mjs"],
     languageOptions: {
       globals: {
