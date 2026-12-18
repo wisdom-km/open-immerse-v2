@@ -11,6 +11,7 @@ import { afterEach, expect, it } from "vitest";
 
 import { LibraryApp } from "../../src/ui/library-app.js";
 import { OPEN_FILE_EVENT } from "../../src/ui/open-file-event.js";
+import type { MarkdownRecentItem } from "../../src/ui/screen-model.js";
 
 afterEach(() => {
   cleanup();
@@ -108,7 +109,7 @@ it("shows the empty recent library when the first list is empty", async () => {
     list: () => okList([]),
   });
   render(<LibraryApp />);
-  await screen.findByText("把论文 PDF 拖到这里");
+  await screen.findByText("把 PDF 或 .md 拖到这里");
   expect(listCalls(calls)[0]).toEqual({ view: "recent" });
   const nav = screen.getByRole("navigation", { name: "文献库" });
   expect(
@@ -121,7 +122,7 @@ it("shows the empty recent library when the first list is empty", async () => {
   expect(screen.queryByRole("checkbox")).toBeNull();
   expect(screen.queryByText("⋯")).toBeNull();
   expect(document.body.textContent).not.toMatch(
-    /Markdown|术语|设置|\.md|markdown|originalPath/i,
+    /术语|设置|originalPath|Markdown 笔记库|打开所在文件夹为笔记库/i,
   );
   fireEvent.click(screen.getByRole("link", { name: "全部论文" }));
   await waitFor(() => {
@@ -142,7 +143,7 @@ it("shows three placeholders when the first list is still running", async () => 
   expect(document.querySelectorAll(".skeleton")).toHaveLength(3);
   expect(document.querySelector("[aria-busy='true']")).not.toBeNull();
   release({ ok: true, value: [] });
-  await screen.findByText("把论文 PDF 拖到这里");
+  await screen.findByText("把 PDF 或 .md 拖到这里");
   expect(document.querySelector("[aria-busy='true']")).toBeNull();
 });
 
@@ -153,7 +154,7 @@ it("selects the existing row when import reports a duplicate", async () => {
     import: () => okImport(true),
   });
   render(<LibraryApp />);
-  await screen.findByText("把论文 PDF 拖到这里");
+  await screen.findByText("把 PDF 或 .md 拖到这里");
   fireEvent.click(screen.getByRole("button", { name: "打开文件…" }));
   await screen.findByText("已在文献库中");
   expect(
@@ -174,7 +175,7 @@ it("reports the new paper when import succeeds", async () => {
     import: () => okImport(false),
   });
   render(<LibraryApp />);
-  await screen.findByText("把论文 PDF 拖到这里");
+  await screen.findByText("把 PDF 或 .md 拖到这里");
   window.dispatchEvent(new Event(OPEN_FILE_EVENT));
   await screen.findByText("已加入文献库");
   expect(calls.some((call) => call.channel === "library.import")).toBe(true);
@@ -189,13 +190,12 @@ it("shows only pdf when a dropped file is not a pdf", async () => {
     importDropped: () => fail("not_pdf"),
   });
   render(<LibraryApp />);
-  await screen.findByText("把论文 PDF 拖到这里");
+  await screen.findByText("把 PDF 或 .md 拖到这里");
   const file = new File(["hello"], "notes.md", { type: "text/markdown" });
   const transfer = new DataTransfer();
   transfer.items.add(file);
   fireEvent.drop(window, { dataTransfer: transfer });
-  await screen.findByText("只支持 PDF");
-  expect(document.body.textContent).not.toMatch(/\.md|markdown/i);
+  await screen.findByText("只支持 PDF 和 .md");
 });
 
 it("reports a checksum failure when the file does not match", async () => {
@@ -204,7 +204,7 @@ it("reports a checksum failure when the file does not match", async () => {
     import: () => fail("hash_mismatch"),
   });
   render(<LibraryApp />);
-  await screen.findByText("把论文 PDF 拖到这里");
+  await screen.findByText("把 PDF 或 .md 拖到这里");
   fireEvent.click(screen.getByRole("button", { name: "打开文件…" }));
   await screen.findByText("这份文件没有通过校验");
 });
@@ -215,7 +215,7 @@ it("clears the status when import is cancelled", async () => {
     import: () => fail("cancelled"),
   });
   render(<LibraryApp />);
-  await screen.findByText("把论文 PDF 拖到这里");
+  await screen.findByText("把 PDF 或 .md 拖到这里");
   fireEvent.click(screen.getByRole("button", { name: "打开文件…" }));
   await waitFor(() => {
     expect(calls.some((call) => call.channel === "library.import")).toBe(true);
@@ -372,7 +372,7 @@ it("keeps the nav working when list fails", async () => {
   });
   render(<LibraryApp />);
   await screen.findByText("操作没有完成");
-  expect(screen.queryByText("把论文 PDF 拖到这里")).toBeNull();
+  expect(screen.queryByText("把 PDF 或 .md 拖到这里")).toBeNull();
   fireEvent.click(
     within(screen.getByRole("navigation")).getByRole("button", {
       name: "全部论文",
@@ -381,4 +381,257 @@ it("keeps the nav working when list fails", async () => {
   await waitFor(() => {
     expect(listCalls(calls).at(-1)).toEqual({ view: "all" });
   });
+});
+
+const notes: MarkdownRecentItem = {
+  recentId: "recent-notes",
+  fileName: "notes.md",
+  folderName: "drafts",
+  missing: false,
+};
+
+const missingNotes: MarkdownRecentItem = {
+  recentId: "recent-missing",
+  fileName: "gone.md",
+  folderName: "drafts",
+  missing: true,
+};
+
+function assertNoFileUrl(): void {
+  expect(document.body.innerHTML).not.toContain("file://");
+  expect(document.body.textContent).not.toMatch(
+    /\/tmp\/|\/Users\/|[A-Za-z]:\\/,
+  );
+}
+
+it("shows both recent group titles when markdown items are passed", async () => {
+  install({ list: () => okList([paper]) });
+  render(<LibraryApp markdownRecent={[notes]} />);
+  expect(await screen.findByRole("heading", { name: "最近 PDF" })).toBeTruthy();
+  expect(
+    screen.getByRole("heading", { name: "最近本地 Markdown" }),
+  ).toBeTruthy();
+  expect(screen.getByRole("columnheader", { name: "标题" })).toBeTruthy();
+  expect(screen.getByRole("columnheader", { name: "状态" })).toBeTruthy();
+  expect(screen.getByRole("columnheader", { name: "打开时间" })).toBeTruthy();
+  expect(screen.getByRole("columnheader", { name: "加入时间" })).toBeTruthy();
+  expect(screen.getByText("notes.md")).toBeTruthy();
+  expect(screen.queryByText("drafts")).toBeNull();
+  expect(screen.queryByText("打开所在文件夹为笔记库")).toBeNull();
+  const nav = screen.getByRole("navigation", { name: "文献库" });
+  expect(
+    within(nav)
+      .getAllByRole("button")
+      .map((button) => button.textContent),
+  ).toEqual(["最近", "全部论文"]);
+  assertNoFileUrl();
+});
+
+it("opens a markdown row with recentId and keeps default callbacks quiet", async () => {
+  const opened: string[] = [];
+  install({ list: () => okList([]) });
+  const view = render(
+    <LibraryApp
+      markdownRecent={[notes]}
+      onOpenMarkdown={(recentId) => {
+        opened.push(recentId);
+      }}
+    />,
+  );
+  fireEvent.click(await screen.findByText("notes.md"));
+  expect(opened).toEqual(["recent-notes"]);
+  view.unmount();
+  render(<LibraryApp markdownRecent={[notes]} />);
+  fireEvent.click(await screen.findByText("notes.md"));
+  fireEvent.click(screen.getByRole("button", { name: "更多操作" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "打开" }));
+  fireEvent.click(screen.getByRole("button", { name: "更多操作" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "从列表移除" }));
+  fireEvent.click(screen.getByRole("button", { name: "更多操作" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "在文件管理器中显示" }));
+  expect(screen.getByText("notes.md")).toBeTruthy();
+  assertNoFileUrl();
+});
+
+it("shows three markdown menu items and calls removeRecent", async () => {
+  const removed: string[] = [];
+  const revealed: string[] = [];
+  install({ list: () => okList([]) });
+  render(
+    <LibraryApp
+      markdownRecent={[notes]}
+      onRemoveMarkdownRecent={(recentId) => {
+        removed.push(recentId);
+      }}
+      onRevealMarkdownRecent={(recentId) => {
+        revealed.push(recentId);
+      }}
+    />,
+  );
+  await screen.findByText("notes.md");
+  fireEvent.click(screen.getByRole("button", { name: "更多操作" }));
+  const menu = screen.getByRole("menu");
+  expect(
+    within(menu)
+      .getAllByRole("menuitem")
+      .map((item) => item.textContent),
+  ).toEqual(["打开", "从列表移除", "在文件管理器中显示"]);
+  expect(screen.queryByText("删除文献")).toBeNull();
+  fireEvent.click(screen.getByRole("menuitem", { name: "从列表移除" }));
+  expect(removed).toEqual(["recent-notes"]);
+  fireEvent.click(screen.getByRole("button", { name: "更多操作" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "在文件管理器中显示" }));
+  expect(revealed).toEqual(["recent-notes"]);
+});
+
+it("closes the markdown menu on Escape and restores focus", async () => {
+  install({ list: () => okList([]) });
+  render(<LibraryApp markdownRecent={[notes]} />);
+  await screen.findByText("notes.md");
+  const more = screen.getByRole("button", { name: "更多操作" });
+  fireEvent.click(more);
+  const openItem = screen.getByRole("menuitem", { name: "打开" });
+  await waitFor(() => {
+    expect(document.activeElement).toBe(openItem);
+  });
+  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+  expect(screen.queryByRole("menu")).toBeNull();
+  expect(document.activeElement).toBe(more);
+});
+
+it("does not open markdown when Enter is pressed on more or menu items", async () => {
+  const opened: string[] = [];
+  install({ list: () => okList([]) });
+  render(
+    <LibraryApp
+      markdownRecent={[notes]}
+      onOpenMarkdown={(recentId) => {
+        opened.push(recentId);
+      }}
+    />,
+  );
+  await screen.findByText("notes.md");
+  const more = screen.getByRole("button", { name: "更多操作" });
+  fireEvent.keyDown(more, { key: "Enter" });
+  expect(opened).toEqual([]);
+  fireEvent.click(more);
+  fireEvent.keyDown(screen.getByRole("menuitem", { name: "从列表移除" }), {
+    key: "Enter",
+  });
+  fireEvent.keyDown(
+    screen.getByRole("menuitem", { name: "在文件管理器中显示" }),
+    { key: "Enter" },
+  );
+  expect(opened).toEqual([]);
+});
+
+it("shows missing markdown files as 找不到文件 and keeps remove", async () => {
+  const removed: string[] = [];
+  install({ list: () => okList([]) });
+  render(
+    <LibraryApp
+      markdownRecent={[missingNotes]}
+      onRemoveMarkdownRecent={(recentId) => {
+        removed.push(recentId);
+      }}
+    />,
+  );
+  expect(await screen.findByText("gone.md")).toBeTruthy();
+  expect(screen.getByText("找不到文件")).toBeTruthy();
+  expect(
+    screen.getByText("gone.md").closest("li")?.getAttribute("data-missing"),
+  ).toBe("");
+  expect(document.querySelector("dialog")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "更多操作" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "从列表移除" }));
+  expect(removed).toEqual(["recent-missing"]);
+  assertNoFileUrl();
+});
+
+it("does not throw when import returns a markdown success body", async () => {
+  install({
+    list: () => okList([]),
+    import: () =>
+      Promise.resolve({ ok: true as const, value: { kind: "markdown" } }),
+    importDropped: () =>
+      Promise.resolve({ ok: true as const, value: { kind: "markdown" } }),
+  });
+  render(<LibraryApp />);
+  await screen.findByText("把 PDF 或 .md 拖到这里");
+  fireEvent.click(screen.getByRole("button", { name: "打开文件…" }));
+  await waitFor(() => {
+    expect(screen.getByRole("status").textContent).toBe("");
+  });
+  expect(screen.queryByText("已加入文献库")).toBeNull();
+  expect(screen.queryByText("已在文献库中")).toBeNull();
+  const file = new File(["hello"], "notes.md", { type: "text/markdown" });
+  const transfer = new DataTransfer();
+  transfer.items.add(file);
+  fireEvent.drop(window, { dataTransfer: transfer });
+  await waitFor(() => {
+    expect(screen.queryByText("已加入文献库")).toBeNull();
+  });
+  expect(screen.queryByText("已在文献库中")).toBeNull();
+  assertNoFileUrl();
+});
+
+it("shows not_markdown as 只支持 PDF 和 .md", async () => {
+  install({
+    list: () => okList([]),
+    importDropped: () => fail("not_markdown"),
+  });
+  render(<LibraryApp />);
+  await screen.findByText("把 PDF 或 .md 拖到这里");
+  const file = new File(["hello"], "notes.txt", { type: "text/plain" });
+  const transfer = new DataTransfer();
+  transfer.items.add(file);
+  fireEvent.drop(window, { dataTransfer: transfer });
+  await screen.findByText("只支持 PDF 和 .md");
+});
+
+it("keeps unfinished copy for the four markdown failure codes", async () => {
+  for (const code of [
+    "not_found",
+    "permission_denied",
+    "decode_failed",
+    "too_large",
+  ]) {
+    cleanup();
+    install({
+      list: () => okList([]),
+      import: () => fail(code),
+    });
+    render(<LibraryApp />);
+    await screen.findByText("把 PDF 或 .md 拖到这里");
+    fireEvent.click(screen.getByRole("button", { name: "打开文件…" }));
+    await screen.findByText("操作没有完成");
+  }
+});
+
+it("shows drop overlay copy 松开即可打开", async () => {
+  install({ list: () => okList([]) });
+  render(<LibraryApp />);
+  await screen.findByText("把 PDF 或 .md 拖到这里");
+  fireEvent.dragEnter(window);
+  expect(screen.getByText("松开即可打开")).toBeTruthy();
+});
+
+it("hides markdown groups on the all papers view", async () => {
+  install({
+    list: (payload) =>
+      viewOf(payload) === "all" ? okList([paper]) : okList([]),
+  });
+  render(<LibraryApp markdownRecent={[notes]} />);
+  await screen.findByText("notes.md");
+  fireEvent.click(
+    within(screen.getByRole("navigation")).getByRole("button", {
+      name: "全部论文",
+    }),
+  );
+  await screen.findByRole("row", { name: /Paper/ });
+  expect(screen.queryByRole("heading", { name: "最近 PDF" })).toBeNull();
+  expect(
+    screen.queryByRole("heading", { name: "最近本地 Markdown" }),
+  ).toBeNull();
+  expect(screen.queryByText("notes.md")).toBeNull();
 });
