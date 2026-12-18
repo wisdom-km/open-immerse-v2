@@ -114,6 +114,31 @@ GitHub Actions `CI / node` 在 `ce49b7bb2be0c1b9da097d70f1f5d21075c0c1d5` 上失
 | `corepack pnpm exec vitest run packages/features/markdown/test/ui packages/features/markdown/test/adapters/markdown-main.test.ts tools/check-arch-graph/check.test.ts` | 0 | Test Files 5 passed（5）。Tests 28 passed（28） |
 | `node tools/check-arch-graph/check.mjs --strict` | 0 | planned 11 |
 
+## G2 解析错误复查（ce49b7b / run 50360903470）
+
+CI 日志里 `parserOptions.project` 后面没有列出任何 TSConfig。这与 typescript-eslint 8.72.1 在启用 `projectService` 时的报错路径一致：`parseSettings.projects` 为空，默认项目 Program 里找不到该文件时，仍走 `createProjectProgramError`，文案却写成 `parserOptions.project`。
+
+本地核对：
+
+- 根 `tsconfig.json` 排除 `packages/features/**/src/ui/**`。`tsc -p tsconfig.ui.json --listFilesOnly` 含 `markdown-copy.ts`。
+- `eslint.config.js` 仍把 `packages/features/markdown/src/ui/*.ts` 列在 `allowDefaultProject`，`defaultProject` 仍是 `tsconfig.ui.json`。未改 `tsconfig.ui.json`、`tsconfig.json`。
+- 对 `markdown-copy.ts` 打开 project service 时 `configFileName` 为 `undefined`，随后找到默认项目 Program。全仓 lint 时 `configFileName: undefined` 的文件数是 108，等于当前上限 108。
+- 失败提交 `ce49b7b` 与 CI 当时检出的 merge 提交 `fff6cb8` 树相同。把工作区切到 `ce49b7b` 后 `eslint . --max-warnings 0` 退出码 0，再切回本分支。
+- `origin/main` 仍是 `8b3c412cf570da8517c86ffcb9a320d0fd515cc9`，已在 merge 提交 `0313130` 中，本轮不再 merge。
+- 当前 HEAD `6a557c4` 的 GitHub `CI / node`（run `50363931125`）里 `Check` 已通过，其中 `eslint . --max-warnings 0` 之后进入 `typecheck`。
+
+这次没有改 ESLint / TSConfig。本地未能复现 `ce49b7b` 的 Parsing error。
+
+验证发生在 `6a557c4` 工作区，随后才写本段。
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| `git rev-parse origin/main` | 0 | `8b3c412cf570da8517c86ffcb9a320d0fd515cc9` |
+| 在 `ce49b7b` 上 `corepack pnpm exec eslint . --max-warnings 0` | 0 | 无 Parsing error |
+| `corepack pnpm run lint` | 0 | G2 |
+| `corepack pnpm run typecheck` | 0 | 含 `tsconfig.json`、`tsconfig.ui.json`、preload |
+| `GATE_BASE=origin/main corepack pnpm run check` | 0 | 含 G2；G4 打印 `view-menu-gate.ts` 604 行提示，不因此失败 |
+
 ## 相对 main 的路径与行数
 
 argv：`git diff --name-only origin/main...HEAD`
