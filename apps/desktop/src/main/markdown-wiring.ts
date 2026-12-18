@@ -12,6 +12,7 @@ import {
   createSingleFileAssetRegistrar,
   createSqliteMdRecentStore,
   markdownMigrationsDirectory,
+  type AssetRegistrar,
   type CloseFile,
   type GetCapabilities,
   type ListRecent,
@@ -27,6 +28,11 @@ import {
   type AppStorage,
   type MigrationSource,
 } from "@oi/platform-node";
+
+import type {
+  MarkdownAssetPort,
+  MarkdownAssetRecord,
+} from "./markdown-asset-protocol.js";
 
 export type MarkdownHostLimits = {
   readonly maxBytes: number;
@@ -57,6 +63,7 @@ export type MarkdownHost = {
   readonly close: CloseFile;
   readonly getCapabilities: GetCapabilities;
   readonly lastOpened: () => OpenedMarkdownFile | null;
+  readonly lookupAsset: MarkdownAssetPort;
   readonly closeHost: () => void;
 };
 
@@ -80,7 +87,11 @@ function liveHost(
   const opened: { current: OpenedMarkdownFile | null } = { current: null };
   const sessions = trackingSessions(createOpenSessions(), known, paths);
   const reader = rememberingReader(createNodeMdFileReader(limits), paths);
-  const assets = createSingleFileAssetRegistrar();
+  const records = new Map<string, MarkdownAssetRecord>();
+  const assets = rememberingRegistrar(
+    createSingleFileAssetRegistrar(),
+    records,
+  );
   const recent = createSqliteMdRecentStore(storage);
   const signal = { aborted: false };
   const openFile = createOpenFile({
@@ -121,7 +132,11 @@ function liveHost(
     lastOpened() {
       return opened.current;
     },
+    lookupAsset(assetId) {
+      return records.get(assetId);
+    },
     closeHost() {
+      records.clear();
       releaseKnown(sessions, known);
     },
   };
@@ -149,6 +164,25 @@ function slotPicker(held: { path: string | null }): PathPicker {
         return Promise.resolve({ kind: "cancelled" });
       }
       return Promise.resolve({ kind: "chosen", filePath });
+    },
+  };
+}
+
+function rememberingRegistrar(
+  registrar: AssetRegistrar,
+  records: Map<string, MarkdownAssetRecord>,
+): AssetRegistrar {
+  return {
+    register(input, signal) {
+      return registrar.register(input, signal).then((result) => {
+        if (result.ok) {
+          records.set(result.value.assetId, {
+            root: input.root,
+            filePath: input.realPath,
+          });
+        }
+        return result;
+      });
     },
   };
 }
@@ -241,6 +275,9 @@ function unavailableHost(): MarkdownHost {
     getCapabilities: createGetCapabilities(),
     lastOpened() {
       return null;
+    },
+    lookupAsset() {
+      return undefined;
     },
     closeHost() {
       return undefined;

@@ -70,6 +70,7 @@ export function startLibrary(
   handleReadingAssetProtocol(
     createReadingAssetPath(main, dataRoot),
     register ?? registerReadingAsset,
+    markdown.lookupAsset,
   );
   app.on("will-quit", () => {
     markdown.closeHost();
