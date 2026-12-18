@@ -41,4 +41,15 @@ gitleaks 8.30.1，装法与 CI 相同：`gitleaks_8.30.1_linux_x64.tar.gz`，sha
 | `git diff origin/main -- RULES.md` | 0 | 只有第 121 行「§4 第 3 条」改为「§4.1 第 3 条」 |
 | `git grep -n '待 Wisdom 确认' -- docs/prd/08.md docs/prd/03-05.md` | 1 | 无命中。§8.2 与 `docs/prd/03-05.md` 第 26 行不再含本单三项待确认 |
 
+写入本文件并把 changelog 改成 PR #281 之后，在证据提交 `30679170ecff5529b4ed12cd05970a099543e5e2` 上再跑：
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| `node tools/compare-spec-bytes/compare.mjs` | 0 | PRD.md 200724 bytes、ARCHITECTURE.md 385156 bytes、RULES.md 跨度 2795 bytes，均 match。68 条路径前缀 |
+| `node tools/check-docs/check.mjs` | 0 | findings 0 |
+| `node tools/check-docs/check.mjs --strict` | 0 | findings 0 |
+| `GATE_BASE=origin/main corepack pnpm run check` | 0 | `check-pr-size: 78 non-generated lines ("G12")` |
+| `node tools/gate-remediation/run.mjs --id G9 -- /tmp/gitleaks detect --source . --config .gitleaks.toml --redact --no-banner` | 0 | `1257 commits scanned`。`no leaks found` |
+| `git diff --stat origin/main` | 0 | 允许清单内 7 个文件，72 insertions(+), 6 deletions(-) |
+
 未跑全库 `pnpm test`。本单无代码改动。
