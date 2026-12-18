@@ -21,15 +21,29 @@ export type ListInput = {
   readonly sort?: ColumnSort;
 };
 
-export type ImportResult =
+export type MarkdownRecentItem = {
+  readonly recentId: string;
+  readonly fileName: string;
+  readonly folderName: string;
+  readonly missing: boolean;
+};
+
+export type ImportSuccess =
   | {
-      readonly ok: true;
-      readonly value: {
-        readonly duplicate: boolean;
-        readonly entry: { readonly id: string };
-      };
+      readonly duplicate: boolean;
+      readonly entry: { readonly id: string };
     }
+  | { readonly kind: "markdown" };
+
+export type ImportResult =
+  | { readonly ok: true; readonly value: ImportSuccess }
   | { readonly ok: false; readonly error: { readonly code: string } };
+
+export function markdownImport(
+  value: ImportSuccess,
+): value is { readonly kind: "markdown" } {
+  return "kind" in value;
+}
 
 export function listInput(
   view: LibraryViewName,

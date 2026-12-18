@@ -4,6 +4,8 @@ export function importMessage(code: string): string {
       return "";
     case "not_pdf":
       return "只支持 PDF";
+    case "not_markdown":
+      return "只支持 PDF 和 .md";
     case "hash_mismatch":
       return "这份文件没有通过校验";
     default:

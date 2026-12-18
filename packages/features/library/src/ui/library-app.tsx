@@ -3,14 +3,20 @@ import type { ReactElement } from "react";
 import { DropOverlay } from "./drop-overlay.js";
 import { LibraryEmpty } from "./library-empty.js";
 import { LibraryNav } from "./library-nav.js";
+import { LibraryRecent } from "./library-recent.js";
 import { LibrarySkeleton } from "./library-skeleton.js";
 import { LibraryStatus } from "./library-status.js";
 import { LibraryTable } from "./library-table.js";
+import type { MarkdownRecentItem } from "./screen-model.js";
 import { useFileDrop } from "./use-drop.js";
 import { useLibraryScreen, type LibraryScreen } from "./use-library-screen.js";
 
 export function LibraryApp(props: {
   readonly onOpen?: ((id: string) => void) | undefined;
+  readonly markdownRecent?: readonly MarkdownRecentItem[] | undefined;
+  readonly onOpenMarkdown?: ((recentId: string) => void) | undefined;
+  readonly onRemoveMarkdownRecent?: ((recentId: string) => void) | undefined;
+  readonly onRevealMarkdownRecent?: ((recentId: string) => void) | undefined;
 }): ReactElement {
   const screen = useLibraryScreen();
   const dragging = useFileDrop(screen.dropFile);
@@ -25,7 +31,14 @@ export function LibraryApp(props: {
           </button>
         </header>
         <LibraryStatus text={screen.status} />
-        <LibraryBody screen={screen} onOpen={props.onOpen} />
+        <LibraryBody
+          screen={screen}
+          onOpen={props.onOpen}
+          markdownRecent={props.markdownRecent ?? []}
+          onOpenMarkdown={props.onOpenMarkdown}
+          onRemoveMarkdownRecent={props.onRemoveMarkdownRecent}
+          onRevealMarkdownRecent={props.onRevealMarkdownRecent}
+        />
         {dragging ? <DropOverlay /> : null}
       </main>
     </div>
@@ -35,11 +48,15 @@ export function LibraryApp(props: {
 function LibraryBody(props: {
   readonly screen: LibraryScreen;
   readonly onOpen?: ((id: string) => void) | undefined;
+  readonly markdownRecent: readonly MarkdownRecentItem[];
+  readonly onOpenMarkdown?: ((recentId: string) => void) | undefined;
+  readonly onRemoveMarkdownRecent?: ((recentId: string) => void) | undefined;
+  readonly onRevealMarkdownRecent?: ((recentId: string) => void) | undefined;
 }): ReactElement | null {
   if (props.screen.busy) {
     return <LibrarySkeleton />;
   }
-  if (props.screen.rows.length === 0) {
+  if (recentEmpty(props)) {
     if (props.screen.failed) {
       return null;
     }
@@ -49,6 +66,22 @@ function LibraryBody(props: {
         onAll={() => {
           props.screen.chooseView("all");
         }}
+      />
+    );
+  }
+  if (props.screen.view === "recent") {
+    return (
+      <LibraryRecent
+        rows={props.screen.rows}
+        sort={props.screen.sort}
+        selectedId={props.screen.selectedId}
+        markdownRecent={props.markdownRecent}
+        onSort={props.screen.chooseSort}
+        onSelect={props.screen.selectRow}
+        onOpen={props.onOpen}
+        onOpenMarkdown={props.onOpenMarkdown}
+        onRemoveMarkdownRecent={props.onRemoveMarkdownRecent}
+        onRevealMarkdownRecent={props.onRevealMarkdownRecent}
       />
     );
   }
@@ -62,4 +95,17 @@ function LibraryBody(props: {
       onOpen={props.onOpen}
     />
   );
+}
+
+function recentEmpty(props: {
+  readonly screen: LibraryScreen;
+  readonly markdownRecent: readonly MarkdownRecentItem[];
+}): boolean {
+  if (props.screen.rows.length > 0) {
+    return false;
+  }
+  if (props.screen.view !== "recent") {
+    return true;
+  }
+  return props.markdownRecent.length === 0;
 }

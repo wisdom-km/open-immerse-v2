@@ -2,6 +2,7 @@ import { OPEN_FILE_EVENT } from "./open-file-event.js";
 import { addedMessage, importMessage } from "./messages.js";
 import {
   listInput,
+  markdownImport,
   type ColumnSort,
   type ImportResult,
   type LibraryRow,
@@ -76,6 +77,9 @@ export async function settleImport(
 ): Promise<void> {
   if (!result.ok) {
     ctx.setStatus(importMessage(result.error.code));
+    return;
+  }
+  if (markdownImport(result.value)) {
     return;
   }
   const loaded = await showImported(result.value.entry.id, ctx);
