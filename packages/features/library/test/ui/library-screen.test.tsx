@@ -616,6 +616,54 @@ it("shows drop overlay copy 松开即可打开", async () => {
   expect(screen.getByText("松开即可打开")).toBeTruthy();
 });
 
+it("notifies the optional import callback after markdown success and failure", async () => {
+  const seen: unknown[] = [];
+  install({
+    list: () => okList([]),
+    import: () =>
+      Promise.resolve({ ok: true as const, value: { kind: "markdown" } }),
+    importDropped: () => fail("not_found"),
+  });
+  render(
+    <LibraryApp
+      onMarkdownImportResult={(result) => {
+        seen.push(result);
+      }}
+    />,
+  );
+  await screen.findByText("把 PDF 或 .md 拖到这里");
+  fireEvent.click(screen.getByRole("button", { name: "打开文件…" }));
+  await waitFor(() => {
+    expect(seen).toEqual([{ ok: true, value: { kind: "markdown" } }]);
+  });
+  const file = new File(["hello"], "notes.md", { type: "text/markdown" });
+  const transfer = new DataTransfer();
+  transfer.items.add(file);
+  fireEvent.drop(window, { dataTransfer: transfer });
+  await waitFor(() => {
+    expect(seen).toEqual([
+      { ok: true, value: { kind: "markdown" } },
+      { ok: false, error: { code: "not_found", retryable: false } },
+    ]);
+  });
+  expect(screen.getByRole("status").textContent).toBe("操作没有完成");
+});
+
+it("keeps import behavior unchanged when the callback is omitted", async () => {
+  install({
+    list: () => okList([]),
+    import: () =>
+      Promise.resolve({ ok: true as const, value: { kind: "markdown" } }),
+  });
+  render(<LibraryApp />);
+  await screen.findByText("把 PDF 或 .md 拖到这里");
+  fireEvent.click(screen.getByRole("button", { name: "打开文件…" }));
+  await waitFor(() => {
+    expect(screen.getByRole("status").textContent).toBe("");
+  });
+  expect(screen.queryByText("已加入文献库")).toBeNull();
+});
+
 it("hides markdown groups on the all papers view", async () => {
   install({
     list: (payload) =>

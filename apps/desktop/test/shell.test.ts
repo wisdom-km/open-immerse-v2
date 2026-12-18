@@ -156,6 +156,19 @@ beforeAll(async () => {
         importDropped: () =>
           Promise.resolve({ ok: false, error: { code: "rejected" } }),
       },
+      markdown: {
+        listRecent: () => Promise.resolve({ ok: true, value: [] }),
+        openFile: () =>
+          Promise.resolve({ ok: false, error: { code: "cancelled" } }),
+        close: () => Promise.resolve({ ok: true, value: {} }),
+        readFile: () =>
+          Promise.resolve({ ok: false, error: { code: "not_found" } }),
+        removeRecent: () => Promise.resolve({ ok: true, value: {} }),
+        revealInFolder: () => Promise.resolve({ ok: true, value: {} }),
+        revealRecentInFolder: () => Promise.resolve({ ok: true, value: {} }),
+        openExternal: () => Promise.resolve({ ok: true, value: {} }),
+        onFileEvent: () => () => undefined,
+      },
     },
   });
   fixtureBits("installed");

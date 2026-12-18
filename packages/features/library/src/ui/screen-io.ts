@@ -69,9 +69,20 @@ export type SettleContext = {
   readonly setView: (view: LibraryViewName) => void;
   readonly setSelectedId: (id: string) => void;
   readonly setStatus: (status: string) => void;
+  readonly onMarkdownImportResult?:
+    | ((result: ImportResult) => void)
+    | undefined;
 };
 
 export async function settleImport(
+  result: ImportResult,
+  ctx: SettleContext,
+): Promise<void> {
+  await applyImport(result, ctx);
+  ctx.onMarkdownImportResult?.(result);
+}
+
+async function applyImport(
   result: ImportResult,
   ctx: SettleContext,
 ): Promise<void> {

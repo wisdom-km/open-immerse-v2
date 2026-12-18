@@ -62,6 +62,8 @@ export default tseslint.config(
             "apps/desktop/test/parse-capability-surface.test.ts",
             "apps/desktop/test/reading-command-surface.test.ts",
             "apps/desktop/test/shell.test.ts",
+            "apps/desktop/test/markdown-shell.test.ts",
+            "apps/desktop/test/markdown-reader-flow.test.ts",
             "apps/desktop/test/settings-entry.test.tsx",
             "packages/ui-kit/src/*.ts",
             "packages/ui-kit/src/markdown/*.ts",
