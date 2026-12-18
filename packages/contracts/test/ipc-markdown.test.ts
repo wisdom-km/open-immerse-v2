@@ -19,6 +19,7 @@ import {
   readMarkdownFile,
   removeMarkdownRecent,
   revealMarkdownInFolder,
+  revealRecentMarkdownInFolder,
   type MarkdownChannel,
   type MarkdownCommands,
   type MarkdownOpenFileResult,
@@ -39,6 +40,7 @@ const idempotentByChannel = {
   "markdown.readFile": true,
   "markdown.removeRecent": false,
   "markdown.revealInFolder": false,
+  "markdown.revealRecentInFolder": false,
   "markdown.openExternal": false,
 } as const;
 
@@ -52,6 +54,7 @@ const transportByChannel = {
   "markdown.readFile": "invoke",
   "markdown.removeRecent": "invoke",
   "markdown.revealInFolder": "invoke",
+  "markdown.revealRecentInFolder": "invoke",
   "markdown.openExternal": "invoke",
 } as const;
 
@@ -110,6 +113,12 @@ const errorsByChannel = {
     "handler_threw",
   ],
   "markdown.revealInFolder": [
+    "not_found",
+    "sender_rejected",
+    "invalid_payload",
+    "handler_threw",
+  ],
+  "markdown.revealRecentInFolder": [
     "not_found",
     "sender_rejected",
     "invalid_payload",
@@ -215,7 +224,7 @@ function opened(blocks: readonly unknown[] = []) {
   };
 }
 
-it("exports ten exposed markdown channels and no writeFile", () => {
+it("exports eleven exposed markdown channels and no writeFile", () => {
   expect(markdownIpc.map((descriptor) => descriptor.channel)).toEqual([
     "markdown.openFile",
     "markdown.openFileDropped",
@@ -226,6 +235,7 @@ it("exports ten exposed markdown channels and no writeFile", () => {
     "markdown.readFile",
     "markdown.removeRecent",
     "markdown.revealInFolder",
+    "markdown.revealRecentInFolder",
     "markdown.openExternal",
   ]);
   expect(
@@ -290,6 +300,8 @@ it("AC-34 keeps path names out of open, recent, and file-event schemas", () => {
     removeMarkdownRecent.response,
     revealMarkdownInFolder.request,
     revealMarkdownInFolder.response,
+    revealRecentMarkdownInFolder.request,
+    revealRecentMarkdownInFolder.response,
     openMarkdownExternal.request,
     openMarkdownExternal.response,
   ];
@@ -555,6 +567,36 @@ it("AC-54 accepts canWrite false and rejects true or an extra field", () => {
   ).toBe(false);
 });
 
+it("accepts a recent id on revealRecentInFolder and rejects a file id or a path", () => {
+  expect(
+    Value.Check(revealRecentMarkdownInFolder.request, { recentId: "recent-1" }),
+  ).toBe(true);
+  expect(Value.Check(revealRecentMarkdownInFolder.request, {})).toBe(false);
+  expect(
+    Value.Check(revealRecentMarkdownInFolder.request, { fileId: "file-1" }),
+  ).toBe(false);
+  expect(
+    Value.Check(revealRecentMarkdownInFolder.request, {
+      recentId: "recent-1",
+      path: "/tmp/note.md",
+    }),
+  ).toBe(false);
+  expect(
+    Value.Check(revealRecentMarkdownInFolder.request, {
+      recentId: "/tmp/note.md",
+    }),
+  ).toBe(false);
+  expect(
+    Value.Check(revealRecentMarkdownInFolder.request, { recentId: "a/b" }),
+  ).toBe(false);
+  expect(Value.Check(revealRecentMarkdownInFolder.response, {})).toBe(true);
+  expect(
+    Value.Check(revealRecentMarkdownInFolder.response, {
+      path: "/tmp/note.md",
+    }),
+  ).toBe(false);
+});
+
 it("accepts a file id on close and an empty success body", () => {
   expect(Value.Check(closeMarkdown.request, { fileId: "file-1" })).toBe(true);
   expect(Value.Check(closeMarkdown.request, {})).toBe(false);
@@ -683,6 +725,7 @@ it("derives command types from the descriptors", () => {
     | "markdown.readFile"
     | "markdown.removeRecent"
     | "markdown.revealInFolder"
+    | "markdown.revealRecentInFolder"
     | "markdown.openExternal"
   >();
   expectTypeOf<Parameters<MarkdownCommands["openFile"]>>().toEqualTypeOf<
@@ -710,6 +753,9 @@ it("derives command types from the descriptors", () => {
   expectTypeOf<Parameters<MarkdownCommands["revealInFolder"]>>().toEqualTypeOf<
     [input: { fileId: string }]
   >();
+  expectTypeOf<
+    Parameters<MarkdownCommands["revealRecentInFolder"]>
+  >().toEqualTypeOf<[input: { recentId: string }]>();
   expectTypeOf<Parameters<MarkdownCommands["openExternal"]>>().toEqualTypeOf<
     [input: { url: string }]
   >();
@@ -725,6 +771,9 @@ it("derives command types from the descriptors", () => {
   type PackageReveal =
     typeof import("@oi/contracts").revealMarkdownInFolder.channel;
   expectTypeOf<PackageReveal>().toEqualTypeOf<"markdown.revealInFolder">();
+  type PackageRevealRecent =
+    typeof import("@oi/contracts").revealRecentMarkdownInFolder.channel;
+  expectTypeOf<PackageRevealRecent>().toEqualTypeOf<"markdown.revealRecentInFolder">();
   type PackageExternal =
     typeof import("@oi/contracts").openMarkdownExternal.channel;
   expectTypeOf<PackageExternal>().toEqualTypeOf<"markdown.openExternal">();
