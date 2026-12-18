@@ -67,6 +67,7 @@ export type MarkdownHost = {
   readonly getCapabilities: GetCapabilities;
   readonly removeRecent: RemoveRecent;
   readonly pathFor: (fileId: string) => string | undefined;
+  readonly pathForRecent: (recentId: string) => string | undefined;
   readonly lastOpened: () => OpenedMarkdownFile | null;
   readonly lookupAsset: MarkdownAssetPort;
   readonly closeHost: () => void;
@@ -141,6 +142,13 @@ function liveHost(
     removeRecent: createRemoveRecent(recent),
     pathFor(fileId) {
       return sessions.lookup(fileId)?.path;
+    },
+    pathForRecent(recentId) {
+      const resolved = recent.resolve(recentId);
+      if (!resolved.ok) {
+        return undefined;
+      }
+      return resolved.value;
     },
     lastOpened() {
       return opened.current;
@@ -288,6 +296,9 @@ function unavailableHost(): MarkdownHost {
     getCapabilities: createGetCapabilities(),
     removeRecent: () => denied,
     pathFor() {
+      return undefined;
+    },
+    pathForRecent() {
       return undefined;
     },
     lastOpened() {

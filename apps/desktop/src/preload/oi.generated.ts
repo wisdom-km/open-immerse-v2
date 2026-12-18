@@ -723,6 +723,20 @@ export function createOi(bridge: IpcBridge) {
       > {
         return call(bridge, "markdown.revealInFolder", input);
       },
+      /** idempotent: false */
+      revealRecentInFolder(
+        input: Readonly<{ recentId: string }>,
+      ): Promise<
+        Result<
+          Readonly<{}>,
+          | { readonly code: "not_found"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "markdown.revealRecentInFolder", input);
+      },
     },
     parsing: {
       /** idempotent: true */
