@@ -13,6 +13,8 @@ export type { MdReadSignal } from "../application/ports/md-read-signal.js";
 export type { PathPick, PathPicker } from "../application/ports/path-picker.js";
 export type {
   RecentItem,
+  RecentPresence,
+  RecentRecord,
   RecentStore,
 } from "../application/ports/recent-store.js";
 export { createClose } from "../application/use-cases/close.js";
@@ -24,6 +26,8 @@ export { createGetCapabilities } from "../application/use-cases/get-capabilities
 export type { GetCapabilities } from "../application/use-cases/get-capabilities.js";
 export { createListRecent } from "../application/use-cases/list-recent.js";
 export type { ListRecent } from "../application/use-cases/list-recent.js";
+export { createRemoveRecent } from "../application/use-cases/remove-recent.js";
+export type { RemoveRecent } from "../application/use-cases/remove-recent.js";
 export { createOpenFile } from "../application/use-cases/open-file.js";
 export type {
   OpenFile,

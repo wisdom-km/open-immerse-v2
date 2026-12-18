@@ -1,5 +1,5 @@
 /**
- * D-06 未决。未决前只认字面 `.md`，`.markdown` 与 `.MD` 都不是。
+ * D-06 已定：本批只认 `.md`。
  */
 export function markdownKind(fileName: string): "md" | "not_markdown" {
   if (fileName.endsWith(".md")) {

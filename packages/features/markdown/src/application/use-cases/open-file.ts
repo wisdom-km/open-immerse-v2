@@ -39,7 +39,10 @@ export type OpenFileInput =
 export type OpenedMarkdownFile = {
   readonly source: MdSource;
   readonly doc: LoadedMarkdown["doc"];
+  readonly fileName: string;
+  readonly title: string;
   readonly truncated: boolean;
+  readonly links: LoadedMarkdown["links"];
   readonly images: LoadedMarkdown["images"];
 };
 
@@ -80,7 +83,10 @@ async function openFile(
     value: {
       source: { kind: "file", fileId: loaded.value.fileId },
       doc: loaded.value.doc,
+      fileName: loaded.value.fileName,
+      title: loaded.value.title,
       truncated: loaded.value.truncated,
+      links: loaded.value.links,
       images: loaded.value.images,
     },
   };

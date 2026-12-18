@@ -39,6 +39,7 @@ it("opens a markdown file, lists it without an absolute path, and stays read-onl
           recentId: listed.ok ? listed.value[0]?.recentId : "",
           fileName: "paper.md",
           folderName: "notes",
+          missing: false,
         },
       ],
     });

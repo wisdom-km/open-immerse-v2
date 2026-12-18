@@ -1,4 +1,4 @@
-import type { MdDocumentWindow, MdSource } from "@oi/contracts";
+import type { MdDocumentWindow, MdSource, ResolvedLink } from "@oi/contracts";
 import { parseAssetId } from "@oi/contracts";
 import type { Result } from "@oi/kernel";
 
@@ -7,11 +7,12 @@ import {
   imageDestinations,
   type ImageBinding,
 } from "../../domain/image-ref-extract.js";
+import { collectResolvedLinks } from "../../domain/link-scheme.js";
 import {
   mdFileFailure,
   type MdFileFailure,
 } from "../../domain/md-file-failure.js";
-import { sealFileId } from "../../domain/md-file-kind.js";
+import { baseName, sealFileId } from "../../domain/md-file-kind.js";
 import { renderMarkdown } from "../../domain/render-markdown.js";
 import { classifySingleFileImage } from "../../domain/single-file-root-policy.js";
 import { takeWithinBytes } from "../../domain/vault-limits.js";
@@ -35,7 +36,10 @@ export type ReadFileInput = {
 export type LoadedMarkdown = {
   readonly fileId: string;
   readonly doc: MdDocumentWindow;
+  readonly fileName: string;
+  readonly title: string;
   readonly truncated: boolean;
+  readonly links: readonly ResolvedLink[];
   readonly images: readonly ImageBinding[];
 };
 
@@ -83,6 +87,7 @@ export async function readMarkdownPath(
   const rendered = renderMarkdown(limited.text, "note");
   const fileId = sealFileId(snapshot.value.fileId, path);
   const identified = { ...rendered, fileId, truncated };
+  const links = collectResolvedLinks(identified);
   const destinations = imageDestinations(identified);
   const images = await bindDestinations(
     deps,
@@ -98,7 +103,10 @@ export async function readMarkdownPath(
     value: {
       fileId,
       doc: toWindow(bound),
+      fileName: baseName(path),
+      title: bound.title,
       truncated: bound.truncated,
+      links,
       images: images.value,
     },
   };

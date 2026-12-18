@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,6 +10,7 @@ import {
 } from "@oi/platform-node";
 import { expect, it } from "vitest";
 
+import { presenceFromErrno } from "../../src/adapters/recent-file-presence.js";
 import { createSqliteMdRecentStore } from "../../src/adapters/sqlite-md-recent-store.js";
 
 it("applies md_recent and resolves a path that list does not return", () => {
@@ -57,7 +58,9 @@ it("applies md_recent and resolves a path that list does not return", () => {
       "recentId",
       "fileName",
       "folderName",
+      "presence",
     ]);
+    expect(listed.every((item) => item.presence === "absent")).toBe(true);
     expect(JSON.stringify(listed)).not.toContain("/secret");
     const resolved = store.resolve(remembered.value.recentId);
     expect(resolved.ok && resolved.value).toBe(absolute);
@@ -74,7 +77,51 @@ it("applies md_recent and resolves a path that list does not return", () => {
   });
 });
 
-function withStorage(run: (storage: AppStorage) => void): void {
+it("treats only ENOENT as absent", () => {
+  expect(presenceFromErrno("ENOENT")).toBe("absent");
+  expect(presenceFromErrno("EACCES")).toBe("unreadable");
+  expect(presenceFromErrno("EPERM")).toBe("unreadable");
+  expect(presenceFromErrno("ENOTDIR")).toBe("unreadable");
+  expect(presenceFromErrno("")).toBe("unreadable");
+});
+
+it("removes one recent row and leaves the file on disk", () => {
+  withStorage((storage, root) => {
+    const note = path.join(root, "note.md");
+    writeFileSync(note, "# Hi\n");
+    const store = createSqliteMdRecentStore(storage);
+    const remembered = store.remember({
+      path: note,
+      fileName: "note.md",
+      folderName: "root",
+    });
+    expect(remembered.ok).toBe(true);
+    if (!remembered.ok) {
+      return;
+    }
+    expect(store.list()[0]?.presence).toBe("found");
+    expect(JSON.stringify(store.list())).not.toContain(root);
+    rmSync(note);
+    expect(store.list()[0]?.presence).toBe("absent");
+    writeFileSync(note, "# Hi\n");
+    const removed = store.remove(remembered.value.recentId);
+    expect(removed).toEqual({ ok: true, value: undefined });
+    expect(store.list()).toEqual([]);
+    expect(existsSync(note)).toBe(true);
+    const missing = store.resolve(remembered.value.recentId);
+    expect(missing.ok).toBe(false);
+    if (!missing.ok) {
+      expect(missing.error.code).toBe("not_found");
+    }
+    const unknown = store.remove("absent");
+    expect(unknown.ok).toBe(false);
+    if (!unknown.ok) {
+      expect(unknown.error.code).toBe("not_found");
+    }
+  });
+});
+
+function withStorage(run: (storage: AppStorage, root: string) => void): void {
   const root = mkdtempSync(path.join(tmpdir(), "oitest-md-recent-"));
   const migrations = readSliceMigrations(
     "markdown",
@@ -92,7 +139,7 @@ function withStorage(run: (storage: AppStorage) => void): void {
     throw new Error(opened.error.code);
   }
   try {
-    run(opened.value);
+    run(opened.value, root);
   } finally {
     opened.value.close();
     rmSync(root, { recursive: true, force: true });
