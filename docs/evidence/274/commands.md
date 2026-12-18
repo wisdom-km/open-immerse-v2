@@ -139,3 +139,49 @@ argv：`git diff --numstat origin/main...HEAD`
 12	12	packages/contracts/src/ipc/markdown.ts
 2	2	packages/contracts/test/ipc-markdown.test.ts
 ```
+
+## isolation e2e 补 `markdown` key
+
+Wisdom 2026-12-19 00:40 Asia/Shanghai 补充授权，已留档 PR #274。只改 `apps/desktop/e2e/isolation.spec.ts:18`，把 `window.oi` 期望 key 清单按字母序加入 `"markdown"`。不删测试。工作目录是仓库根。PATH 前面是 `/home/ubuntu/.nvm/versions/node/v22.23.4/bin`。交接写 `pnpm typecheck`。实际也跑了 `pnpm typecheck`，退出码 0。`corepack pnpm typecheck` 退出码 0。
+
+argv：`pnpm typecheck`
+
+退出码 0。
+
+argv：`corepack pnpm typecheck`
+
+退出码 0。
+
+argv：`npx eslint apps/desktop/e2e/isolation.spec.ts --max-warnings 0`
+
+退出码 0。
+
+argv：`git diff --name-only`
+
+退出码 0。打印 `apps/desktop/e2e/isolation.spec.ts`。本文件当时尚未写入本段。
+
+argv：`git diff --name-only origin/main...HEAD`
+
+本条在本补丁提交之后执行。退出码 0。清单相对上一节多了 `apps/desktop/e2e/isolation.spec.ts`。
+
+```
+apps/desktop/e2e/isolation.spec.ts
+apps/desktop/src/main/ipc/registry.generated.ts
+apps/desktop/src/main/library-wiring.ts
+apps/desktop/src/main/markdown-events.ts
+apps/desktop/src/main/markdown-ipc.ts
+apps/desktop/src/main/markdown-wiring.ts
+apps/desktop/src/main/open-target-router.ts
+apps/desktop/src/preload/oi.generated.ts
+apps/desktop/src/renderer/oi-api.d.ts
+apps/desktop/test/ipc-production-assembly.test.ts
+apps/desktop/test/ipc-router.test.ts
+apps/desktop/test/markdown-events.test.ts
+apps/desktop/test/markdown-ipc.test.ts
+apps/desktop/test/oi-keys.test.ts
+apps/desktop/test/open-target-router.test.ts
+apps/desktop/test/reading-command-surface.test.ts
+docs/evidence/274/commands.md
+packages/contracts/src/ipc/markdown.ts
+packages/contracts/test/ipc-markdown.test.ts
+```
