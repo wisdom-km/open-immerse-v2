@@ -62,6 +62,9 @@ importers:
       '@oi/feature-library':
         specifier: workspace:*
         version: link:../../packages/features/library
+      '@oi/feature-markdown':
+        specifier: workspace:*
+        version: link:../../packages/features/markdown
       '@oi/feature-reader':
         specifier: workspace:*
         version: link:../../packages/features/reader

@@ -60,8 +60,8 @@ Loom 2026-12-09 按「数据 vs 呈现」划分。03:02 批准了该结论。
 | 3 | 契约 PR（契约先行，另一次 PR，先合入）：放宽 `MdImageRef.assetId` 为 `AssetId \| null`；新增 `MdFileEvent`；新增 `packages/contracts/src/ipc/markdown.ts`（通道、schema、错误码）。形状见下文。不新增 `ResolvedLink`。合入前不写 markdown 用例与宿主分流 | 未做。未授权 | — |
 | 4 | `markdown` 切片 domain：单文件根目录策略、扩展名判定、大小与截断、去抖。阈值保持可配置，断言不锁死待定标数字。不改 `domain/parse/` | 未做。未授权 | — |
 | 5 | application：`open-file` / `read-file` / `list-recent` / `close` / `get-capabilities` 与端口。`getCapabilities` 恒 `{ canWrite: false }`。`path-picker` 由 desktop main 注入 | 未做。未授权 | — |
-| 6 | adapters：读文件、监视、`md_recent`、根目录内图片登记。adapters 无 `fs` 写入类导入。不注入 `MdFileWriter` | 已实现。监视用 Node `fs.watch`（D-07）。宿主装配仍是步骤 7，未做 | `docs/evidence/262/commands.md` |
-| 7 | 宿主分流：新建 `apps/desktop/src/main/open-target-router.ts` 与 `markdown-wiring.ts`（建议名，见 Decision Log）。菜单 / Mod+O、主按钮、拖入、最近走这一处。`.md` 不写 `lib_`。不把分流堆进 `library-wiring.ts` 或 `shell.tsx` | 未做。未授权 | — |
+| 6 | adapters：读文件、监视、`md_recent`、根目录内图片登记。adapters 无 `fs` 写入类导入。不注入 `MdFileWriter` | 已实现。监视用 Node `fs.watch`（D-07）。宿主装配见步骤 7 | `docs/evidence/262/commands.md` |
+| 7 | 宿主分流：新建 `apps/desktop/src/main/open-target-router.ts` 与 `markdown-wiring.ts`（建议名，见 Decision Log）。菜单 / Mod+O、主按钮、拖入、最近走这一处。`.md` 不写 `lib_`。不把分流堆进 `library-wiring.ts` 或 `shell.tsx` | 已实现。Draft PR #266。基线 `1de49e3e0406eb517046295aabbdb6f43903dfe9`。文献库通道对 `.md` 与其它非 PDF 回 `cancelled`；`not_markdown` 留在 main 的分流结果 | `docs/evidence/266/commands.md` |
 | 8 | `oi-asset://` 的 Markdown 图片类型分支。D-08 未决之前不先改 `reading-asset-protocol.ts` | 未做。未授权 | — |
 | 9 | `packages/features/markdown/test/core/` 覆盖 AC-34 / AC-35 / AC-36 的 core 部分、错态、越界读取次数 0、`lib_` 记录数不变、seam 不返回绝对路径。AC-42 的确认框不在这批宣称通过 | 未做。未授权 | — |
 

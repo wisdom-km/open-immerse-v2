@@ -9,6 +9,9 @@
       "@oi/feature-library/main": [
         "packages/features/library/src/adapters/library-main.ts"
       ],
+      "@oi/feature-markdown/main": [
+        "packages/features/markdown/src/adapters/markdown-main.ts"
+      ],
       "@oi/feature-library/ui": ["packages/features/library/src/ui/index.ts"],
       "@oi/feature-library/app": [
         "packages/features/library/src/ui/library-app.tsx"
@@ -42,6 +45,7 @@
     "../../packages/platform-node/src/index.ts",
     "../../packages/providers/src/index.ts",
     "../../packages/features/library/src/adapters/library-main.ts",
+    "../../packages/features/markdown/src/adapters/markdown-main.ts",
     "../../packages/features/library/src/ui/index.ts",
     "../../packages/features/library/src/ui/library-app.tsx",
     "../../packages/features/reader/src/index.ts",
