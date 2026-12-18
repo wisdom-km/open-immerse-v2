@@ -11,6 +11,7 @@ const allowedRulePaths = [
   "packages/features/parsing/",
   "fixtures/parsing-rules/",
   ...workerRules,
+  "workers/parser/tests/parsing_rules/",
 ];
 
 function option(name, fallback) {
