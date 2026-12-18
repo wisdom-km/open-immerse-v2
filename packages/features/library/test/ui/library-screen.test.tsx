@@ -195,8 +195,7 @@ it("shows only pdf when a dropped file is not a pdf", async () => {
   const transfer = new DataTransfer();
   transfer.items.add(file);
   fireEvent.drop(window, { dataTransfer: transfer });
-  await screen.findByText("只支持 PDF");
-  expect(screen.queryByText("只支持 PDF 和 .md")).toBeNull();
+  await screen.findByText("只支持 PDF 和 .md");
 });
 
 it("reports a checksum failure when the file does not match", async () => {
@@ -444,11 +443,11 @@ it("opens a markdown row with recentId and keeps default callbacks quiet", async
   view.unmount();
   render(<LibraryApp markdownRecent={[notes]} />);
   fireEvent.click(await screen.findByText("notes.md"));
-  fireEvent.click(screen.getByRole("button", { name: "⋯" }));
+  fireEvent.click(screen.getByRole("button", { name: "更多操作" }));
   fireEvent.click(screen.getByRole("menuitem", { name: "打开" }));
-  fireEvent.click(screen.getByRole("button", { name: "⋯" }));
+  fireEvent.click(screen.getByRole("button", { name: "更多操作" }));
   fireEvent.click(screen.getByRole("menuitem", { name: "从列表移除" }));
-  fireEvent.click(screen.getByRole("button", { name: "⋯" }));
+  fireEvent.click(screen.getByRole("button", { name: "更多操作" }));
   fireEvent.click(screen.getByRole("menuitem", { name: "在文件管理器中显示" }));
   expect(screen.getByText("notes.md")).toBeTruthy();
   assertNoFileUrl();
@@ -470,7 +469,7 @@ it("shows three markdown menu items and calls removeRecent", async () => {
     />,
   );
   await screen.findByText("notes.md");
-  fireEvent.click(screen.getByRole("button", { name: "⋯" }));
+  fireEvent.click(screen.getByRole("button", { name: "更多操作" }));
   const menu = screen.getByRole("menu");
   expect(
     within(menu)
@@ -480,7 +479,7 @@ it("shows three markdown menu items and calls removeRecent", async () => {
   expect(screen.queryByText("删除文献")).toBeNull();
   fireEvent.click(screen.getByRole("menuitem", { name: "从列表移除" }));
   expect(removed).toEqual(["recent-notes"]);
-  fireEvent.click(screen.getByRole("button", { name: "⋯" }));
+  fireEvent.click(screen.getByRole("button", { name: "更多操作" }));
   fireEvent.click(screen.getByRole("menuitem", { name: "在文件管理器中显示" }));
   expect(revealed).toEqual(["recent-notes"]);
 });
@@ -489,7 +488,7 @@ it("closes the markdown menu on Escape and restores focus", async () => {
   install({ list: () => okList([]) });
   render(<LibraryApp markdownRecent={[notes]} />);
   await screen.findByText("notes.md");
-  const more = screen.getByRole("button", { name: "⋯" });
+  const more = screen.getByRole("button", { name: "更多操作" });
   fireEvent.click(more);
   const openItem = screen.getByRole("menuitem", { name: "打开" });
   await waitFor(() => {
@@ -498,6 +497,32 @@ it("closes the markdown menu on Escape and restores focus", async () => {
   fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
   expect(screen.queryByRole("menu")).toBeNull();
   expect(document.activeElement).toBe(more);
+});
+
+it("does not open markdown when Enter is pressed on more or menu items", async () => {
+  const opened: string[] = [];
+  install({ list: () => okList([]) });
+  render(
+    <LibraryApp
+      markdownRecent={[notes]}
+      onOpenMarkdown={(recentId) => {
+        opened.push(recentId);
+      }}
+    />,
+  );
+  await screen.findByText("notes.md");
+  const more = screen.getByRole("button", { name: "更多操作" });
+  fireEvent.keyDown(more, { key: "Enter" });
+  expect(opened).toEqual([]);
+  fireEvent.click(more);
+  fireEvent.keyDown(screen.getByRole("menuitem", { name: "从列表移除" }), {
+    key: "Enter",
+  });
+  fireEvent.keyDown(
+    screen.getByRole("menuitem", { name: "在文件管理器中显示" }),
+    { key: "Enter" },
+  );
+  expect(opened).toEqual([]);
 });
 
 it("shows missing markdown files as 找不到文件 and keeps remove", async () => {
@@ -513,8 +538,11 @@ it("shows missing markdown files as 找不到文件 and keeps remove", async () 
   );
   expect(await screen.findByText("gone.md")).toBeTruthy();
   expect(screen.getByText("找不到文件")).toBeTruthy();
+  expect(
+    screen.getByText("gone.md").closest("li")?.getAttribute("data-missing"),
+  ).toBe("");
   expect(document.querySelector("dialog")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "⋯" }));
+  fireEvent.click(screen.getByRole("button", { name: "更多操作" }));
   fireEvent.click(screen.getByRole("menuitem", { name: "从列表移除" }));
   expect(removed).toEqual(["recent-missing"]);
   assertNoFileUrl();

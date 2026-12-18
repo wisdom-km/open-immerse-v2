@@ -38,6 +38,7 @@ function MarkdownRecentRow(props: {
   return (
     <li
       tabIndex={0}
+      data-missing={props.item.missing ? "" : undefined}
       onClick={() => {
         props.onOpen?.(props.item.recentId);
       }}
@@ -79,7 +80,8 @@ function MarkdownRecentMenu(props: {
       <button
         type="button"
         ref={buttonRef}
-        aria-label="⋯"
+        aria-label="更多操作"
+        title="更多操作"
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={(event) => {
@@ -168,7 +170,7 @@ function openOnEnter(
   recentId: string,
   onOpen: ((recentId: string) => void) | undefined,
 ): void {
-  if (event.key !== "Enter") {
+  if (event.key !== "Enter" || event.target !== event.currentTarget) {
     return;
   }
   onOpen?.(recentId);
