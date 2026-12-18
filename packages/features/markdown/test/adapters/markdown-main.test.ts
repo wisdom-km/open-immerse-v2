@@ -115,7 +115,7 @@ it("omits domain types when the main entry type is read", () => {
 
 it("publishes ./main when the package export map is read", () => {
   const manifest = readManifest();
-  expect(exportKeys(manifest)).toEqual([".", "./main"]);
+  expect(exportKeys(manifest)).toEqual([".", "./main", "./ui"]);
   expect(exportEntry(manifest, ".")).toEqual(SEAM_EXPORT);
   expect(exportEntry(manifest, "./main")).toEqual(MAIN_EXPORT);
 });

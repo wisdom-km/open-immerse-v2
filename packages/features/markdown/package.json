@@ -13,12 +13,19 @@
       "types": "./src/adapters/markdown-main.js",
       "development": "./src/adapters/markdown-main.ts",
       "default": "./dist/adapters/markdown-main.js"
+    },
+    "./ui": {
+      "types": "./src/ui/index.js",
+      "default": "./src/ui/index.ts"
     }
   },
   "dependencies": {
     "@oi/contracts": "workspace:*",
     "@oi/kernel": "workspace:*",
     "@oi/platform-node": "workspace:*",
+    "@oi/ui-kit": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "mdast-util-from-markdown": "2.1.0",
     "mdast-util-gfm-autolink-literal": "2.0.1",
     "mdast-util-gfm-footnote": "2.1.0",

@@ -169,7 +169,8 @@ it("exits 0 against the repository graph and prints the four counts", () => {
   // settings domain realizes DOM→K.
   // desktop wiring realizes MAIN→ADP and MAIN→APP.
   // reader UI realizes UI→DOM through src/pure.ts.
-  expect(text).toContain("arch-graph: planned 12\n");
+  // markdown UI realizes UI→C through contracts types.
+  expect(text).toContain("arch-graph: planned 11\n");
   expect(text).toContain("arch-graph: unmapped 0\n");
   expect(text).toContain("arch-graph: index 0\n");
 });

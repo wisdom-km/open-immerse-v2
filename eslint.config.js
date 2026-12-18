@@ -44,6 +44,10 @@ export default tseslint.config(
             "packages/features/library/src/ui/*.ts",
             "packages/features/library/src/ui/*.tsx",
             "packages/features/library/test/ui/*.tsx",
+            "packages/features/markdown/src/ui/*.ts",
+            "packages/features/markdown/src/ui/*.tsx",
+            "packages/features/markdown/test/ui/*.ts",
+            "packages/features/markdown/test/ui/*.tsx",
             "packages/features/reader/src/ui/*.ts",
             "packages/features/reader/src/ui/*.tsx",
             "packages/features/reader/test/ui/*.ts",
@@ -68,6 +72,21 @@ export default tseslint.config(
           ],
           maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 108,
         },
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
+  {
+    // markdown UI 走 projectService 默认项目时，推断 Program 偶发不含 markdown-copy.ts。
+    // tsconfig.ui.json 已收录这些文件，改用 parserOptions.project，不再占用默认项目名额。
+    files: [
+      "packages/features/markdown/src/ui/*.{ts,tsx}",
+      "packages/features/markdown/test/ui/*.{ts,tsx}",
+    ],
+    languageOptions: {
+      parserOptions: {
+        projectService: false,
+        project: "./tsconfig.ui.json",
         tsconfigRootDir: import.meta.dirname,
       },
     },
