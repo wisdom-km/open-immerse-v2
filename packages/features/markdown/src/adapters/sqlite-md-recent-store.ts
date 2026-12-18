@@ -4,13 +4,16 @@ import type { AppStorage } from "@oi/platform-node";
 
 import { mdFileFailure } from "../domain/md-file-failure.js";
 import type {
-  RecentItem,
+  RecentRecord,
   RecentRemember,
   RecentStore,
 } from "../application/ports/recent-store.js";
+import { filePresence } from "./recent-file-presence.js";
 
 const LIST_SQL =
-  "SELECT recent_id, file_name, folder_name FROM md_recent ORDER BY remembered_at DESC, recent_id ASC";
+  "SELECT recent_id, file_name, folder_name, path FROM md_recent ORDER BY remembered_at DESC, recent_id ASC";
+
+const DELETE_SQL = "DELETE FROM md_recent WHERE recent_id = ?";
 
 const FIND_PATH_SQL = "SELECT recent_id FROM md_recent WHERE path = ?";
 
@@ -34,12 +37,15 @@ export function createSqliteMdRecentStore(storage: AppStorage): RecentStore {
     resolve(recentId) {
       return resolve(storage, recentId);
     },
+    remove(recentId) {
+      return remove(storage, recentId);
+    },
   };
 }
 
-function listRecent(storage: AppStorage): readonly RecentItem[] {
+function listRecent(storage: AppStorage): readonly RecentRecord[] {
   try {
-    const items: RecentItem[] = [];
+    const items: RecentRecord[] = [];
     for (const row of storage.queryAll(LIST_SQL)) {
       const item = itemFrom(row);
       if (item !== undefined) {
@@ -95,6 +101,22 @@ function writeRecent(
   return recentId;
 }
 
+function remove(
+  storage: AppStorage,
+  recentId: string,
+): ReturnType<RecentStore["remove"]> {
+  try {
+    const row = storage.query(FIND_ID_SQL, [recentId]);
+    if (text(row?.path) === undefined) {
+      return { ok: false, error: mdFileFailure("not_found") };
+    }
+    storage.execute(DELETE_SQL, [recentId]);
+    return { ok: true, value: undefined };
+  } catch {
+    return { ok: false, error: mdFileFailure("permission_denied") };
+  }
+}
+
 function resolve(
   storage: AppStorage,
   recentId: string,
@@ -111,18 +133,25 @@ function resolve(
   }
 }
 
-function itemFrom(row: Record<string, unknown>): RecentItem | undefined {
+function itemFrom(row: Record<string, unknown>): RecentRecord | undefined {
   const recentId = text(row.recent_id);
   const fileName = text(row.file_name);
   const folderName = text(row.folder_name);
+  const storedPath = text(row.path);
   if (
     recentId === undefined ||
     fileName === undefined ||
-    folderName === undefined
+    folderName === undefined ||
+    storedPath === undefined
   ) {
     return undefined;
   }
-  return { recentId, fileName, folderName };
+  return {
+    recentId,
+    fileName,
+    folderName,
+    presence: filePresence(storedPath),
+  };
 }
 
 function nextStamp(order: { next: number }): string {

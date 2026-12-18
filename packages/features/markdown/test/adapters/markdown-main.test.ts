@@ -11,6 +11,7 @@ import * as capabilities from "../../src/application/use-cases/get-capabilities.
 import * as recent from "../../src/application/use-cases/list-recent.js";
 import * as openFile from "../../src/application/use-cases/open-file.js";
 import * as readFile from "../../src/application/use-cases/read-file.js";
+import * as removeRecent from "../../src/application/use-cases/remove-recent.js";
 import * as seam from "../../src/index.js";
 
 const SEAM_EXPORT = {
@@ -34,6 +35,7 @@ const MAIN_VALUES = [
   "createOpenFile",
   "createOpenSessions",
   "createReadFile",
+  "createRemoveRecent",
   "createSingleFileAssetRegistrar",
   "createSqliteMdRecentStore",
   "markdownMigrationsDirectory",
@@ -62,7 +64,10 @@ type HostAssembly = [
   main.ReadFileDeps,
   main.ReadFileInput,
   main.RecentItem,
+  main.RecentPresence,
+  main.RecentRecord,
   main.RecentStore,
+  main.RemoveRecent,
 ];
 
 it("exports the four adapter factories when the public entry is loaded", () => {
@@ -76,10 +81,11 @@ it("exports the four adapter factories when the public entry is loaded", () => {
   );
 });
 
-it("exports the six use-case factories when the main entry is loaded", () => {
+it("exports the seven use-case factories when the main entry is loaded", () => {
   expect(Object.keys(main).sort()).toEqual([...MAIN_VALUES]);
   expect(main.createOpenFile).toBe(openFile.createOpenFile);
   expect(main.createReadFile).toBe(readFile.createReadFile);
+  expect(main.createRemoveRecent).toBe(removeRecent.createRemoveRecent);
   expect(main.createListRecent).toBe(recent.createListRecent);
   expect(main.createClose).toBe(closeFile.createClose);
   expect(main.createGetCapabilities).toBe(capabilities.createGetCapabilities);
