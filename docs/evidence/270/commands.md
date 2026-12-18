@@ -105,3 +105,40 @@ argv：`git diff --numstat origin/main...HEAD`
 argv：`wc -l packages/contracts/src/ipc/markdown.ts`
 
 退出码 0。打印 `264 packages/contracts/src/ipc/markdown.ts`。
+
+## 含证据文件的 diff
+
+提交 `ed30676b79194a9a5fdc5b50938b6b0e2340fcbc` 上再跑。
+
+argv：`git diff --name-only origin/main...HEAD`
+
+退出码 0。打印：
+
+```
+docs/evidence/270/commands.md
+packages/contracts/src/index.ts
+packages/contracts/src/ipc/markdown-document.ts
+packages/contracts/src/ipc/markdown.ts
+packages/contracts/src/markdown.ts
+packages/contracts/test/ipc-markdown-reader.test.ts
+packages/contracts/test/ipc-markdown.test.ts
+packages/contracts/test/markdown-document.test.ts
+```
+
+argv：`git diff --numstat origin/main...HEAD`
+
+退出码 0。`docs/evidence/270/commands.md` 为 `107	0`，其余七个文件与上一节相同。合计在 +920 / −397 之外再加这 107 行。
+
+argv：`wc -l packages/contracts/src/ipc/markdown.ts packages/contracts/src/ipc/markdown-document.ts`
+
+退出码 0。打印 264 与 427。
+
+argv：`node tools/check-docs/check.mjs --strict`
+
+写本文件时、提交 `ed30676` 之前跑过，退出码 0，findings 0。
+
+argv：`corepack pnpm exec prettier --check docs/evidence/270/commands.md`
+
+同一次，退出码 0。
+
+这一节是在 `ed30676` 之后补上的，所以它不在 `ed30676` 里。补上之后、提交之前再跑 `corepack pnpm exec prettier --check docs/evidence/270/commands.md` 与 `node tools/check-docs/check.mjs --strict`，退出码都是 0，findings 0。下一笔只改本文件，`git diff --name-only` 的路径集合不变。
