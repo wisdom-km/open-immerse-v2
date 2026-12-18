@@ -139,6 +139,38 @@ CI 日志里 `parserOptions.project` 后面没有列出任何 TSConfig。这与 
 | `corepack pnpm run typecheck` | 0 | 含 `tsconfig.json`、`tsconfig.ui.json`、preload |
 | `GATE_BASE=origin/main corepack pnpm run check` | 0 | 含 G2；G4 打印 `view-menu-gate.ts` 604 行提示，不因此失败 |
 
+## G2 解析错误修复（6ab3f43 再失败后）
+
+`6ab3f4335b08bff32043a775fc92665e0ddb81fd` 的 GitHub `CI / node`（run `50365142930`）再次在 `markdown-copy.ts` 上报同一条 Parsing error。随后 Wisdom 把 `origin/main` `03669a3` merge 进本分支，提交 `cc7a0b3`。该提交的 `CI / node`（run `50366644528`）`Check` 通过。同一错误在 `ce49b7b` 与 `6ab3f43` 出现，在 `6a557c4` 与 `cc7a0b3` 未出现。
+
+本地后来复现到同一条文案。命令：
+
+```
+corepack pnpm exec eslint --max-warnings 0 \
+  packages/features/markdown/src/ui/external-link-dialog.tsx \
+  packages/features/markdown/src/ui/index.ts \
+  packages/features/markdown/src/ui/markdown-body.tsx \
+  packages/features/markdown/src/ui/markdown-copy.ts
+```
+
+该顺序第一次退出码 1，报 `markdown-copy.ts` 的 Parsing error。同一命令随后多次退出码 0。全仓 `eslint .` 在修复前本地仍多次退出码 0。失败原因是 `projectService` 给 `markdown-copy.ts` 的默认项目 Program 偶发不含该文件；`tsconfig.ui.json` 本身已收录它。未改 `tsconfig.ui.json`、`tsconfig.json`。
+
+普通 merge `origin/main` `1c3bb5f4d0f11d8b5ffdbd828fd6ceceba72fc44`（T3-3），merge 提交 `4ebf08a7858ca0048fae0931240e108d05fb1ebc`。未 rebase，未 force push。merge 后、改 ESLint 前，`eslint . --max-warnings 0` 退出码 1，报默认项目匹配文件超过 108。T3-3 新增了 `library-recent.tsx` 与 `markdown-recent-list.tsx`。
+
+修复提交 `9b410c7`：`eslint.config.js` 对 `packages/features/markdown/src/ui/*.{ts,tsx}` 与 `packages/features/markdown/test/ui/*.{ts,tsx}` 关闭 `projectService`，改用 `parserOptions.project: "./tsconfig.ui.json"`。上限仍是 108。验证发生在 `9b410c7`，随后才写本段。
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| `git fetch origin main` 然后 `git rev-parse origin/main` | 0 | `1c3bb5f4d0f11d8b5ffdbd828fd6ceceba72fc44` |
+| `git merge --no-ff origin/main` | 0 | ort 策略，无冲突 |
+| merge 后、改 ESLint 前 `corepack pnpm exec eslint . --max-warnings 0` | 1 | Too many files (>108) |
+| 修复后上述四文件顺序 `eslint` 连续 10 次 | 0 | 无 Parsing error |
+| `corepack pnpm run lint` | 0 | G2 |
+| `corepack pnpm run typecheck` | 0 | 含 `tsconfig.json`、`tsconfig.ui.json`、preload |
+| `GATE_BASE=origin/main corepack pnpm run check` | 0 | 含 G2；G4 打印 `view-menu-gate.ts` 604 行提示；G12 打印 1264 行，不因此失败 |
+
+工作区未提交时跑过一次 `check`，G7 因 `eslint.config.js` 未提交退出码 1。提交 `9b410c7` 后重跑，退出码 0。
+
 ## 相对 main 的路径与行数
 
 argv：`git diff --name-only origin/main...HEAD`
