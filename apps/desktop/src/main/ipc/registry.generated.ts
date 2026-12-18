@@ -329,51 +329,66 @@ export const ipcRegistry: readonly IpcRegistryEntry[] = [
       type: "object",
     },
     response: {
-      additionalProperties: false,
-      properties: {
-        duplicate: {
-          type: "boolean",
-        },
-        entry: {
+      anyOf: [
+        {
           additionalProperties: false,
           properties: {
-            addedAt: {
-              pattern:
-                "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$",
-              type: "string",
+            duplicate: {
+              type: "boolean",
             },
-            fileName: {
-              minLength: 1,
-              pattern: "^[^/\\\\]+$",
-              type: "string",
-            },
-            id: {
-              pattern: "^[0-9a-f]{64}$",
-              type: "string",
-            },
-            openedAt: {
-              anyOf: [
-                {
+            entry: {
+              additionalProperties: false,
+              properties: {
+                addedAt: {
                   pattern:
                     "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$",
                   type: "string",
                 },
-                {
-                  type: "null",
+                fileName: {
+                  minLength: 1,
+                  pattern: "^[^/\\\\]+$",
+                  type: "string",
                 },
-              ],
+                id: {
+                  pattern: "^[0-9a-f]{64}$",
+                  type: "string",
+                },
+                openedAt: {
+                  anyOf: [
+                    {
+                      pattern:
+                        "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$",
+                      type: "string",
+                    },
+                    {
+                      type: "null",
+                    },
+                  ],
+                },
+                title: {
+                  pattern: "^(?!/)(?!\\\\)(?![A-Za-z]:[\\\\/]).*$",
+                  type: "string",
+                },
+              },
+              required: ["id", "fileName", "title", "addedAt", "openedAt"],
+              type: "object",
             },
-            title: {
-              pattern: "^(?!/)(?!\\\\)(?![A-Za-z]:[\\\\/]).*$",
+          },
+          required: ["entry", "duplicate"],
+          type: "object",
+        },
+        {
+          additionalProperties: false,
+          properties: {
+            kind: {
+              const: "markdown",
               type: "string",
             },
           },
-          required: ["id", "fileName", "title", "addedAt", "openedAt"],
+          required: ["kind"],
           type: "object",
         },
-      },
-      required: ["entry", "duplicate"],
-      type: "object",
+      ],
     },
   },
   {
@@ -387,51 +402,66 @@ export const ipcRegistry: readonly IpcRegistryEntry[] = [
       type: "object",
     },
     response: {
-      additionalProperties: false,
-      properties: {
-        duplicate: {
-          type: "boolean",
-        },
-        entry: {
+      anyOf: [
+        {
           additionalProperties: false,
           properties: {
-            addedAt: {
-              pattern:
-                "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$",
-              type: "string",
+            duplicate: {
+              type: "boolean",
             },
-            fileName: {
-              minLength: 1,
-              pattern: "^[^/\\\\]+$",
-              type: "string",
-            },
-            id: {
-              pattern: "^[0-9a-f]{64}$",
-              type: "string",
-            },
-            openedAt: {
-              anyOf: [
-                {
+            entry: {
+              additionalProperties: false,
+              properties: {
+                addedAt: {
                   pattern:
                     "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$",
                   type: "string",
                 },
-                {
-                  type: "null",
+                fileName: {
+                  minLength: 1,
+                  pattern: "^[^/\\\\]+$",
+                  type: "string",
                 },
-              ],
+                id: {
+                  pattern: "^[0-9a-f]{64}$",
+                  type: "string",
+                },
+                openedAt: {
+                  anyOf: [
+                    {
+                      pattern:
+                        "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$",
+                      type: "string",
+                    },
+                    {
+                      type: "null",
+                    },
+                  ],
+                },
+                title: {
+                  pattern: "^(?!/)(?!\\\\)(?![A-Za-z]:[\\\\/]).*$",
+                  type: "string",
+                },
+              },
+              required: ["id", "fileName", "title", "addedAt", "openedAt"],
+              type: "object",
             },
-            title: {
-              pattern: "^(?!/)(?!\\\\)(?![A-Za-z]:[\\\\/]).*$",
+          },
+          required: ["entry", "duplicate"],
+          type: "object",
+        },
+        {
+          additionalProperties: false,
+          properties: {
+            kind: {
+              const: "markdown",
               type: "string",
             },
           },
-          required: ["id", "fileName", "title", "addedAt", "openedAt"],
+          required: ["kind"],
           type: "object",
         },
-      },
-      required: ["entry", "duplicate"],
-      type: "object",
+      ],
     },
   },
   {

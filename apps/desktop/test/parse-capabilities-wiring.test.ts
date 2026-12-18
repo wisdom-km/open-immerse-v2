@@ -55,6 +55,10 @@ it("keeps library rows and reports unconfigured after the settings migration", a
     if (!imported.ok) {
       return;
     }
+    expect("entry" in imported.value).toBe(true);
+    if (!("entry" in imported.value)) {
+      return;
+    }
     const id = imported.value.entry.id;
     first.close();
     const main = openWiredLibrary(dataRoot);

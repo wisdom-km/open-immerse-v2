@@ -188,6 +188,9 @@ async function importedId(main: LibraryMain): Promise<string> {
   if (!imported.ok) {
     throw new Error("import failed");
   }
+  if (!("entry" in imported.value)) {
+    throw new Error("import failed");
+  }
   return imported.value.entry.id;
 }
 

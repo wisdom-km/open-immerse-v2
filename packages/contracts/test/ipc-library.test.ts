@@ -42,6 +42,11 @@ const errorsByChannel = {
     "cancelled",
     "not_pdf",
     "hash_mismatch",
+    "not_markdown",
+    "not_found",
+    "permission_denied",
+    "decode_failed",
+    "too_large",
     "sender_rejected",
     "invalid_payload",
     "handler_threw",
@@ -50,6 +55,11 @@ const errorsByChannel = {
     "cancelled",
     "not_pdf",
     "hash_mismatch",
+    "not_markdown",
+    "not_found",
+    "permission_denied",
+    "decode_failed",
+    "too_large",
     "sender_rejected",
     "invalid_payload",
     "handler_threw",
@@ -354,6 +364,55 @@ it("accepts relocate {id} only and empty import requests", () => {
       { ...sampleEntry(), filePath: "/tmp/paper.pdf" },
     ]),
   ).toBe(false);
+});
+
+it("accepts markdown kind and the library entry on both import channels", () => {
+  const markdown = { kind: "markdown" };
+  const entryResult = { entry: sampleEntry(), duplicate: false };
+  for (const descriptor of [importLibrary, importDroppedLibrary]) {
+    expect(Value.Check(descriptor.response, markdown)).toBe(true);
+    expect(Value.Check(descriptor.response, entryResult)).toBe(true);
+    expect(
+      Value.Check(descriptor.response, {
+        kind: "markdown",
+        path: "/tmp/paper.md",
+      }),
+    ).toBe(false);
+    expect(
+      Value.Check(descriptor.response, {
+        kind: "markdown",
+        entry: sampleEntry(),
+      }),
+    ).toBe(false);
+    expect(
+      Value.Check(descriptor.response, {
+        entry: sampleEntry(),
+        duplicate: true,
+        kind: "markdown",
+      }),
+    ).toBe(false);
+    expect(JSON.stringify(descriptor.response)).not.toContain("path");
+  }
+});
+
+it("declares the same markdown errors on both import channels", () => {
+  const markdownCodes = [
+    "not_markdown",
+    "not_found",
+    "permission_denied",
+    "decode_failed",
+    "too_large",
+  ] as const;
+  expect(importLibrary.errors).toEqual(importDroppedLibrary.errors);
+  expect(importLibrary.response).toEqual(importDroppedLibrary.response);
+  for (const descriptor of [importLibrary, importDroppedLibrary]) {
+    for (const code of markdownCodes) {
+      expect(descriptor.errors).toContainEqual({
+        code,
+        retryable: false,
+      });
+    }
+  }
 });
 
 it("derives command types from the descriptors", () => {

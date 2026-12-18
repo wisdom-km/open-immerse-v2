@@ -170,19 +170,27 @@ export function createOi(bridge: IpcBridge) {
       /** idempotent: false */
       import(input: Readonly<{}>): Promise<
         Result<
-          Readonly<{
-            duplicate: boolean;
-            entry: Readonly<{
-              addedAt: string;
-              fileName: string;
-              id: string;
-              openedAt: string | null;
-              title: string;
-            }>;
-          }>,
+          Readonly<
+            | Readonly<{
+                duplicate: boolean;
+                entry: Readonly<{
+                  addedAt: string;
+                  fileName: string;
+                  id: string;
+                  openedAt: string | null;
+                  title: string;
+                }>;
+              }>
+            | Readonly<{ kind: "markdown" }>
+          >,
           | { readonly code: "cancelled"; readonly retryable: false }
           | { readonly code: "not_pdf"; readonly retryable: false }
           | { readonly code: "hash_mismatch"; readonly retryable: false }
+          | { readonly code: "not_markdown"; readonly retryable: false }
+          | { readonly code: "not_found"; readonly retryable: false }
+          | { readonly code: "permission_denied"; readonly retryable: false }
+          | { readonly code: "decode_failed"; readonly retryable: false }
+          | { readonly code: "too_large"; readonly retryable: false }
           | { readonly code: "sender_rejected"; readonly retryable: false }
           | { readonly code: "invalid_payload"; readonly retryable: false }
           | { readonly code: "handler_threw"; readonly retryable: true }
@@ -193,19 +201,27 @@ export function createOi(bridge: IpcBridge) {
       /** idempotent: false */
       importDropped(file: File): Promise<
         Result<
-          Readonly<{
-            duplicate: boolean;
-            entry: Readonly<{
-              addedAt: string;
-              fileName: string;
-              id: string;
-              openedAt: string | null;
-              title: string;
-            }>;
-          }>,
+          Readonly<
+            | Readonly<{
+                duplicate: boolean;
+                entry: Readonly<{
+                  addedAt: string;
+                  fileName: string;
+                  id: string;
+                  openedAt: string | null;
+                  title: string;
+                }>;
+              }>
+            | Readonly<{ kind: "markdown" }>
+          >,
           | { readonly code: "cancelled"; readonly retryable: false }
           | { readonly code: "not_pdf"; readonly retryable: false }
           | { readonly code: "hash_mismatch"; readonly retryable: false }
+          | { readonly code: "not_markdown"; readonly retryable: false }
+          | { readonly code: "not_found"; readonly retryable: false }
+          | { readonly code: "permission_denied"; readonly retryable: false }
+          | { readonly code: "decode_failed"; readonly retryable: false }
+          | { readonly code: "too_large"; readonly retryable: false }
           | { readonly code: "sender_rejected"; readonly retryable: false }
           | { readonly code: "invalid_payload"; readonly retryable: false }
           | { readonly code: "handler_threw"; readonly retryable: true }
