@@ -13,21 +13,57 @@ const closed = { additionalProperties: false } as const;
 
 const NOT_PDF = "not_pdf" as const;
 const HASH_MISMATCH = "hash_mismatch" as const;
+const NOT_MARKDOWN = "not_markdown" as const;
+const PERMISSION_DENIED = "permission_denied" as const;
+const DECODE_FAILED = "decode_failed" as const;
+const TOO_LARGE = "too_large" as const;
 
 const notPdf = { code: NOT_PDF, retryable: false as const };
 const hashMismatch = { code: HASH_MISMATCH, retryable: false as const };
 const cancelled = { code: CANCELLED, retryable: false as const };
 const notFound = { code: NOT_FOUND, retryable: false as const };
+const notMarkdown = { code: NOT_MARKDOWN, retryable: false as const };
+const permissionDenied = {
+  code: PERMISSION_DENIED,
+  retryable: false as const,
+};
+const decodeFailed = { code: DECODE_FAILED, retryable: false as const };
+const tooLarge = { code: TOO_LARGE, retryable: false as const };
 
 const emptyRequest = Type.Object({}, closed);
 
-const importResponse = Type.Object(
+const importEntryResponse = Type.Object(
   {
     entry: libraryEntrySchema,
     duplicate: Type.Boolean(),
   },
   closed,
 );
+
+/** 只表示这次不是 PDF 导入。不含路径，不含文档。 */
+const importMarkdownResponse = Type.Object(
+  {
+    kind: Type.Literal("markdown"),
+  },
+  closed,
+);
+
+const importResponse = Type.Union([
+  importEntryResponse,
+  importMarkdownResponse,
+]);
+
+const importErrors = [
+  cancelled,
+  notPdf,
+  hashMismatch,
+  notMarkdown,
+  notFound,
+  permissionDenied,
+  decodeFailed,
+  tooLarge,
+  ...ipcTransportErrors,
+] as const;
 
 const listRequest = Type.Object(
   {
@@ -60,7 +96,7 @@ export const importLibrary = {
   kind: "command" as const,
   request: emptyRequest,
   response: importResponse,
-  errors: [cancelled, notPdf, hashMismatch, ...ipcTransportErrors] as const,
+  errors: importErrors,
   idempotent: false as const,
   expose: true as const,
   transport: "invoke" as const,
@@ -77,7 +113,7 @@ export const importDroppedLibrary = {
   kind: "command" as const,
   request: emptyRequest,
   response: importResponse,
-  errors: [cancelled, notPdf, hashMismatch, ...ipcTransportErrors] as const,
+  errors: importErrors,
   idempotent: false as const,
   expose: true as const,
   transport: "dropped-file" as const,

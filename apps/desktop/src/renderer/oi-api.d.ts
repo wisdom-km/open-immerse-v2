@@ -48,6 +48,11 @@ export type OiError<Channel extends string> =
                         | "cancelled"
                         | "not_pdf"
                         | "hash_mismatch"
+                        | "not_markdown"
+                        | "not_found"
+                        | "permission_denied"
+                        | "decode_failed"
+                        | "too_large"
                         | "sender_rejected"
                         | "invalid_payload"
                         | "handler_threw"
@@ -56,6 +61,11 @@ export type OiError<Channel extends string> =
                           | "cancelled"
                           | "not_pdf"
                           | "hash_mismatch"
+                          | "not_markdown"
+                          | "not_found"
+                          | "permission_denied"
+                          | "decode_failed"
+                          | "too_large"
                           | "sender_rejected"
                           | "invalid_payload"
                           | "handler_threw"
@@ -240,19 +250,27 @@ declare global {
         /** idempotent: false */
         import(input: Readonly<{}>): Promise<
           Result<
-            Readonly<{
-              duplicate: boolean;
-              entry: Readonly<{
-                addedAt: string;
-                fileName: string;
-                id: string;
-                openedAt: string | null;
-                title: string;
-              }>;
-            }>,
+            Readonly<
+              | Readonly<{
+                  duplicate: boolean;
+                  entry: Readonly<{
+                    addedAt: string;
+                    fileName: string;
+                    id: string;
+                    openedAt: string | null;
+                    title: string;
+                  }>;
+                }>
+              | Readonly<{ kind: "markdown" }>
+            >,
             | { readonly code: "cancelled"; readonly retryable: false }
             | { readonly code: "not_pdf"; readonly retryable: false }
             | { readonly code: "hash_mismatch"; readonly retryable: false }
+            | { readonly code: "not_markdown"; readonly retryable: false }
+            | { readonly code: "not_found"; readonly retryable: false }
+            | { readonly code: "permission_denied"; readonly retryable: false }
+            | { readonly code: "decode_failed"; readonly retryable: false }
+            | { readonly code: "too_large"; readonly retryable: false }
             | { readonly code: "sender_rejected"; readonly retryable: false }
             | { readonly code: "invalid_payload"; readonly retryable: false }
             | { readonly code: "handler_threw"; readonly retryable: true }
@@ -261,19 +279,27 @@ declare global {
         /** idempotent: false */
         importDropped(file: File): Promise<
           Result<
-            Readonly<{
-              duplicate: boolean;
-              entry: Readonly<{
-                addedAt: string;
-                fileName: string;
-                id: string;
-                openedAt: string | null;
-                title: string;
-              }>;
-            }>,
+            Readonly<
+              | Readonly<{
+                  duplicate: boolean;
+                  entry: Readonly<{
+                    addedAt: string;
+                    fileName: string;
+                    id: string;
+                    openedAt: string | null;
+                    title: string;
+                  }>;
+                }>
+              | Readonly<{ kind: "markdown" }>
+            >,
             | { readonly code: "cancelled"; readonly retryable: false }
             | { readonly code: "not_pdf"; readonly retryable: false }
             | { readonly code: "hash_mismatch"; readonly retryable: false }
+            | { readonly code: "not_markdown"; readonly retryable: false }
+            | { readonly code: "not_found"; readonly retryable: false }
+            | { readonly code: "permission_denied"; readonly retryable: false }
+            | { readonly code: "decode_failed"; readonly retryable: false }
+            | { readonly code: "too_large"; readonly retryable: false }
             | { readonly code: "sender_rejected"; readonly retryable: false }
             | { readonly code: "invalid_payload"; readonly retryable: false }
             | { readonly code: "handler_threw"; readonly retryable: true }

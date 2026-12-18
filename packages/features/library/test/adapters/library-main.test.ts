@@ -27,9 +27,15 @@ it("lists the imported paper when the picker returns a file", async () => {
     const again = await main.handlers.import({});
     const listed = await main.handlers.list({ view: "all" });
     const recent = await main.handlers.list({ view: "recent" });
-    expect(imported.ok && imported.value.duplicate).toBe(false);
-    expect(imported.ok && imported.value.entry.title).toBe("Paper");
-    expect(again.ok && again.value.duplicate).toBe(true);
+    expect(
+      imported.ok && "entry" in imported.value && imported.value.duplicate,
+    ).toBe(false);
+    expect(
+      imported.ok && "entry" in imported.value && imported.value.entry.title,
+    ).toBe("Paper");
+    expect(again.ok && "entry" in again.value && again.value.duplicate).toBe(
+      true,
+    );
     expect(listed.ok && listed.value).toHaveLength(1);
     expect(recent.ok && recent.value).toEqual([]);
     expect(pathLeaks(imported, [root])).toEqual([]);

@@ -455,6 +455,9 @@ async function boundPaper(
   if (!imported.ok) {
     throw new Error("import");
   }
+  if (!("entry" in imported.value)) {
+    throw new Error("import");
+  }
   const id = asEntryId(imported.value.entry.id);
   const bound = await main.reading.bindReadingAsset({ id });
   if (!bound.ok) {
