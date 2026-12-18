@@ -86,3 +86,11 @@ docs/exec-plans/feature-m2-255-md-reader-ui-plan.md
 没有其他文件。这一节是在该命令之后补上的，所以它不在 `53c2e0e` 里。
 
 提交 `c91bb0c6add588df0ac2da298e582c14a9d62f06` 上再跑同一条。退出码 0。打印的仍是上面两行，没有其他文件。
+
+## 尖端上的 pnpm check
+
+提交 `55d30a52e652761ebd3117549995fe23db5a40aa` 上再跑。
+
+argv：`GATE_BASE=origin/main pnpm check`
+
+退出码 0。`check-pr-size` 打印 `442 non-generated lines`。`check-one-slice` 仍是 0 个 feature 切片。`check-commits` 通过。`check-file-size` 仍只打印既有的 `view-menu-gate.ts` 604 行。codegen 打印 `codegen: 1 generators`。这一节在该命令之后补上，所以不在 `55d30a5` 里。
