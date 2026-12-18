@@ -1,0 +1,11 @@
+export const BACK_LABEL = "返回文献库";
+export const READONLY_MARK = "只读";
+export const OUTLINE_LABEL = "大纲";
+export const OVERFLOW_LABEL = "⋯";
+export const REVEAL_IN_FOLDER_LABEL = "在文件管理器中显示";
+export const EMPTY_FILE = "此文件没有内容";
+export const TRUNCATED_HINT = "未显示全部";
+export const RELOADED_HINT = "已重新载入";
+export const FILE_MISSING_BANNER = "文件已被移动或删除";
+export const OPEN_IN_BROWSER_LABEL = "在浏览器中打开";
+export const CANCEL_LABEL = "取消";
