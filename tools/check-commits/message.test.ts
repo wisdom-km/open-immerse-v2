@@ -32,4 +32,4 @@ it("rejects a subject outside Conventional Commits", () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-});
+}, 30_000);

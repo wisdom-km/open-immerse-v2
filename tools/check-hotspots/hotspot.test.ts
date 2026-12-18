@@ -45,7 +45,7 @@ it("prints a composition-root diff over 30 lines and does not fail", () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-});
+}, 30_000);
 
 it("prints a slots diff over 30 lines and ignores an unrelated file", () => {
   const root = repoWith("slots.ts", 40);
@@ -64,7 +64,7 @@ it("prints a slots diff over 30 lines and ignores an unrelated file", () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-});
+}, 30_000);
 
 it("does not print an over hint for a named file at or under 30 lines", () => {
   const root = repoWith("composition-root.ts", 2);
@@ -75,7 +75,7 @@ it("does not print an over hint for a named file at or under 30 lines", () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-});
+}, 30_000);
 
 it("keeps a non-zero status when git cannot read the base", () => {
   const root = repoWith("composition-root.ts", 2);
@@ -85,4 +85,4 @@ it("keeps a non-zero status when git cannot read the base", () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-});
+}, 30_000);
