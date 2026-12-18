@@ -23,8 +23,7 @@ export type ImageBinding = {
 
 /**
  * 只收集 MdDocument 里的 image 节点。
- * D-02 方案 A 已定：符合条件的 embed wikilink 应在调用本函数之前转成 image。
- * 现有分类只判断路径位置与远程，不判断图片类型。扩展名分界未拍板，因此还没有转换。
+ * D-02 方案 A：符合条件的 embed wikilink 先由 domain/embed-image.ts 转成 image，再进入这里。
  */
 export function imageDestinations(doc: MdDocument): readonly string[] {
   const found: string[] = [];

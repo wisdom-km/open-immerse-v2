@@ -2,6 +2,7 @@ import type { MdDocumentWindow, MdSource, ResolvedLink } from "@oi/contracts";
 import { parseAssetId } from "@oi/contracts";
 import type { Result } from "@oi/kernel";
 
+import { rewriteEmbedImages } from "../../domain/embed-image.js";
 import {
   applyImageBindings,
   imageDestinations,
@@ -86,7 +87,7 @@ export async function readMarkdownPath(
     limited.truncated || snapshot.value.byteLength > deps.maxBytes;
   const rendered = renderMarkdown(limited.text, "note");
   const fileId = sealFileId(snapshot.value.fileId, path);
-  const identified = { ...rendered, fileId, truncated };
+  const identified = rewriteEmbedImages({ ...rendered, fileId, truncated });
   const links = collectResolvedLinks(identified);
   const destinations = imageDestinations(identified);
   const images = await bindDestinations(
