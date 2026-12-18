@@ -3,7 +3,7 @@ import { expect, test } from "./fixtures/electron-app.js";
 test("mounts the library when the renderer script loads", async ({
   desktop,
 }) => {
-  await expect(desktop.page.getByText("把论文 PDF 拖到这里")).toBeVisible();
+  await expect(desktop.page.getByText("把 PDF 或 .md 拖到这里")).toBeVisible();
   await expect(
     desktop.page.getByRole("button", { name: "打开文件…" }),
   ).toBeVisible();
