@@ -1,6 +1,10 @@
-import { useEffect, useRef, type ReactElement } from "react";
+import { useEffect, useId, useRef, type ReactElement } from "react";
 
-import { CANCEL_LABEL, OPEN_IN_BROWSER_LABEL } from "./markdown-copy.js";
+import {
+  CANCEL_LABEL,
+  EXTERNAL_LINK_DIALOG_LABEL,
+  OPEN_IN_BROWSER_LABEL,
+} from "./markdown-copy.js";
 
 export function ExternalLinkDialog(props: {
   readonly url: string;
@@ -9,6 +13,7 @@ export function ExternalLinkDialog(props: {
 }): ReactElement {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const urlId = useId();
   const onCancelRef = useRef(props.onCancel);
   onCancelRef.current = props.onCancel;
 
@@ -38,12 +43,16 @@ export function ExternalLinkDialog(props: {
     <dialog
       ref={dialogRef}
       className="oi-md-reader-dialog"
+      aria-label={EXTERNAL_LINK_DIALOG_LABEL}
+      aria-describedby={urlId}
       onCancel={(event) => {
         event.preventDefault();
         props.onCancel();
       }}
     >
-      <p className="oi-md-reader-dialog-url">{urlText(props.url)}</p>
+      <p id={urlId} className="oi-md-reader-dialog-url">
+        {urlText(props.url)}
+      </p>
       <div className="oi-md-reader-dialog-actions">
         <button ref={cancelRef} type="button" onClick={props.onCancel}>
           {CANCEL_LABEL}

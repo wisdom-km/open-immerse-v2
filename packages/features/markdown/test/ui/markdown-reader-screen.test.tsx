@@ -19,7 +19,9 @@ import {
   BACK_LABEL,
   CANCEL_LABEL,
   EMPTY_FILE,
+  EXTERNAL_LINK_DIALOG_LABEL,
   FILE_MISSING_BANNER,
+  MORE_ACTIONS_LABEL,
   OPEN_IN_BROWSER_LABEL,
   OUTLINE_LABEL,
   READONLY_MARK,
@@ -64,8 +66,12 @@ it("shows empty, truncated, reloaded, and missing copy from props", () => {
   );
   expect(screen.getByText(EMPTY_FILE)).toBeTruthy();
   expect(screen.getByText(TRUNCATED_HINT)).toBeTruthy();
-  expect(screen.getByRole("status").textContent).toBe(RELOADED_HINT);
-  expect(screen.getByText(FILE_MISSING_BANNER)).toBeTruthy();
+  expect(screen.getAllByRole("status").map((node) => node.textContent)).toEqual(
+    [FILE_MISSING_BANNER, RELOADED_HINT],
+  );
+  expect(screen.getByText(FILE_MISSING_BANNER).getAttribute("role")).toBe(
+    "status",
+  );
 });
 
 it("renders the file name, readonly mark, and document body", () => {
@@ -95,7 +101,15 @@ it("opens S-E for an external link and keeps inactive links display-only", () =>
   fireEvent.click(screen.getByText("anchor"));
   expect(screen.queryByRole("dialog")).toBeNull();
   fireEvent.click(screen.getByText("site"));
-  const dialog = screen.getByRole("dialog");
+  const dialog = screen.getByRole("dialog", {
+    name: EXTERNAL_LINK_DIALOG_LABEL,
+  });
+  expect(dialog.getAttribute("aria-label")).toBe(EXTERNAL_LINK_DIALOG_LABEL);
+  const describedBy = dialog.getAttribute("aria-describedby");
+  expect(describedBy).toBeTruthy();
+  expect(document.getElementById(describedBy ?? "")?.textContent).toContain(
+    "https://example.test/paper",
+  );
   expect(dialog.textContent).toContain("https://example.test/paper");
   const buttons = within(dialog).getAllByRole("button");
   expect(buttons.map((button) => button.textContent)).toEqual([
@@ -146,10 +160,16 @@ it("does not render file URLs or an edit entry", () => {
   expect(container.innerHTML.includes("file://")).toBe(false);
   expect(screen.queryByRole("button", { name: "编辑" })).toBeNull();
   expect(screen.queryByRole("button", { name: "保存" })).toBeNull();
+  const overflow = screen.getByText("⋯").closest("summary");
+  expect(overflow?.getAttribute("aria-label")).toBe(MORE_ACTIONS_LABEL);
+  expect(overflow?.getAttribute("title")).toBe(MORE_ACTIONS_LABEL);
   fireEvent.click(screen.getByText("⋯"));
-  expect(
-    screen.getByRole("button", { name: REVEAL_IN_FOLDER_LABEL }),
-  ).toBeTruthy();
+  const reveal = screen.getByRole("button", { name: REVEAL_IN_FOLDER_LABEL });
+  expect(reveal).toBeTruthy();
+  fireEvent.click(reveal);
+  expect(screen.getByText("⋯").closest("details")?.hasAttribute("open")).toBe(
+    false,
+  );
 });
 
 it("shows a skeleton while loading", () => {

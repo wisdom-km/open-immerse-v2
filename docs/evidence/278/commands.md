@@ -82,6 +82,23 @@ argv：`corepack pnpm exec vitest run packages/features/markdown/test/adapters/m
 
 退出码 0。Test Files 2 passed（2）。Tests 15 passed（15）。
 
+## Loom 走查 4 处必改与同步 main
+
+Wisdom 已批准白名单放宽（PR #278 评论 7849633119）。本轮按 Loom 源码级走查补齐 4 处必改，并做两处可选小改。先普通 merge `origin/main` `dda3c47e0710b478245a3921356299872d631a32`，merge 提交 `7ddfefaa3c81452d42e6a18abc87dc7ec4eca1bc`。未 force push。未改 `shell.tsx`、`slots.ts`、`contracts`、`ui-kit`。
+
+验证发生在走查修复的工作区，尚未包含本段写入后的证据提交。按本轮要求只跑定向命令，没有跑全仓 vitest、`pnpm check`、`pnpm typecheck`。
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| `git fetch origin main` 然后 `git rev-parse origin/main` | 0 | `dda3c47e0710b478245a3921356299872d631a32` |
+| `git merge --no-ff origin/main` | 0 | ort 策略，无冲突 |
+| `corepack pnpm exec vitest run packages/features/markdown/test/ui packages/features/markdown/test/adapters/markdown-main.test.ts tools/check-arch-graph/check.test.ts` | 0 | Test Files 5 passed（5）。Tests 28 passed（28） |
+| `corepack pnpm exec tsc --noEmit -p tsconfig.ui.json` | 0 | 无类型错误 |
+| `corepack pnpm exec eslint --max-warnings 0` 改动的 `.ts` / `.tsx` | 0 | 无 warning |
+| `corepack pnpm run check:deps` | 0 | 565 modules，1807 dependencies，no violations |
+
+定向测试覆盖：⋯ 菜单 `summary` 的 `aria-label` 与 `title` 为「更多操作」；S-E `dialog` 的 `aria-label` 为「打开外部链接」，`aria-describedby` 指向 URL 段落。
+
 ## 相对 main 的路径与行数
 
 argv：`git diff --name-only origin/main...HEAD`

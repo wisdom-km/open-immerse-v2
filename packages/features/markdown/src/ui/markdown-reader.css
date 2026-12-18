@@ -112,6 +112,30 @@
   gap: var(--oi-space-2, 0.5rem);
 }
 
+.oi-md-reader button[data-md-link] {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--oi-reader-link, LinkText);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.oi-md-reader [data-md-image-placeholder] {
+  display: inline-block;
+  padding: 0.125rem 0.375rem;
+  border: 1px dashed var(--oi-reader-line, GrayText);
+  color: var(--oi-reader-muted, GrayText);
+  font-size: 0.875em;
+}
+
+.oi-md-reader [data-md-image-placeholder]:empty::before {
+  content: "图片无法显示";
+}
+
 .oi-md-reader button:focus-visible,
 .oi-md-reader summary:focus-visible,
 .oi-md-reader-dialog button:focus-visible {

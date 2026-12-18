@@ -68,5 +68,9 @@ export function MarkdownMissingBanner(props: {
   if (!props.fileMissing) {
     return null;
   }
-  return <p className="oi-md-reader-missing">{FILE_MISSING_BANNER}</p>;
+  return (
+    <p className="oi-md-reader-missing" role="status">
+      {FILE_MISSING_BANNER}
+    </p>
+  );
 }
