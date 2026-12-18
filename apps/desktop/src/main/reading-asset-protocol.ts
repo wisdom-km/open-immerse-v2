@@ -1,6 +1,10 @@
 import { readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 
+import {
+  respondToMarkdownImage,
+  type MarkdownAssetPort,
+} from "./markdown-asset-protocol.js";
 import { schemeResponse } from "./scheme-response.js";
 import { bodyForMethod } from "./static-file.js";
 
@@ -23,9 +27,10 @@ const ALLOW_ORIGIN = "oi-app://app";
 export function handleReadingAssetProtocol(
   port: ReadingAssetPort,
   register: ReadingAssetRegistrar,
+  markdown?: MarkdownAssetPort,
 ): void {
   register(SCHEME, (request) =>
-    respondToReadingAsset(request.url, request.method, port),
+    respondToReadingAsset(request.url, request.method, port, markdown),
   );
 }
 
@@ -33,6 +38,7 @@ export function respondToReadingAsset(
   requestUrl: string,
   method: string,
   port: ReadingAssetPort,
+  markdown?: MarkdownAssetPort,
 ): Response {
   if (method !== "GET" && method !== "HEAD") {
     return emptyResponse(405);
@@ -41,15 +47,40 @@ export function respondToReadingAsset(
   if (assetId === undefined) {
     return emptyResponse(404);
   }
+  return dispatchAsset(assetId, method, port, markdown);
+}
+
+function dispatchAsset(
+  assetId: string,
+  method: string,
+  port: ReadingAssetPort,
+  markdown: MarkdownAssetPort | undefined,
+): Response {
   const filePath = port(assetId);
-  if (filePath === undefined) {
-    return emptyResponse(404);
+  if (filePath !== undefined) {
+    return pdfOrMissing(method, filePath);
   }
+  return markdownOrMissing(assetId, method, markdown);
+}
+
+function pdfOrMissing(method: string, filePath: string): Response {
   const bytes = readSourcePdf(filePath);
   if (bytes === undefined) {
     return emptyResponse(404);
   }
   return pdfResponse(method, bytes);
+}
+
+function markdownOrMissing(
+  assetId: string,
+  method: string,
+  markdown: MarkdownAssetPort | undefined,
+): Response {
+  const record = markdown?.(assetId);
+  if (record === undefined) {
+    return emptyResponse(404);
+  }
+  return respondToMarkdownImage(method, record);
 }
 
 function assetIdFrom(requestUrl: string): string | undefined {
