@@ -110,4 +110,95 @@ argv：`git diff --numstat origin/main...HEAD`
 4	0	packages/features/library/src/ui/screen-io.ts
 20	6	packages/features/library/src/ui/screen-model.ts
 235	10	packages/features/library/test/ui/library-screen.test.tsx
+
+# 追修命令日志
+
+Wisdom 2026-12-19 02:42 Asia/Shanghai 批准追修范围与文案决策（卡片 `t4078s22058`，PR #280 评论）。追修实现提交 `f8ad9ef229f5cf7a52798b9f88daec3f44156e6b`。同步基线 official main `8b3c412cf570da8517c86ffcb9a320d0fd515cc9`。合并提交 `ca36e74ad5c6e83977314e1b3ccf6595f4aa911b`，argv：`git fetch origin main && git merge origin/main`。没有 rebase，没有 force push。
+
+执行前核对：`.nvmrc` 是 `22.23.4`。跑命令前把 `/home/ubuntu/.nvm/versions/node/v22.23.4/bin` 放在 PATH 前面。`node -v` 打印 `v22.23.4`，退出码 0。`corepack pnpm --version` 打印 `10.34.9`，退出码 0。没有跑 Python。没有重跑全仓 vitest。
+
+下面各条的工作目录是仓库根。退出码是该条命令自己的退出码。交接写 `pnpm`。本仓 AGENTS.md 要求 `corepack pnpm`，所以实际 argv 用 `corepack pnpm` 与 `corepack pnpm exec vitest`。验证发生在追修实现提交 `f8ad9ef` 上。本文件在随后的提交。
+
+## 追修 git rev-parse
+
+argv：`git rev-parse origin/main`
+
+退出码 0。打印 `8b3c412cf570da8517c86ffcb9a320d0fd515cc9`。与批准时点名的最新 main 相同。`git merge-base --is-ancestor origin/main HEAD` 退出码 0。
+
+## 追修 library-screen vitest
+
+argv：`corepack pnpm exec vitest run packages/features/library/test/ui/library-screen.test.tsx`
+
+退出码 0。Test Files 1 passed（1）。Tests 24 passed（24）。Type Errors no errors。
+
+## 追修 typecheck
+
+argv：`corepack pnpm run typecheck`
+
+退出码 0。
+
+argv：`corepack pnpm run typecheck:core`
+
+退出码 0。
+
+## 追修 eslint
+
+argv：`corepack pnpm exec eslint . --max-warnings 0`
+
+退出码 0。`eslint.config.js` 只把 `maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING` 从 92 改成 108。
+
+## 追修 pnpm check
+
+第一次在未提交追修改动时执行 argv：`corepack pnpm run check`。退出码 1。format、lint、typecheck、typecheck:core 已通过。失败在 G7 `git diff --exit-code`，因为工作区还有未提交的追修文件。生成文件没有脏。
+
+提交 `f8ad9ef` 之后再执行 argv：`corepack pnpm run check`
+
+退出码 0。format、lint、typecheck、typecheck:core、size、deps、core-tests、license、one-slice、commits、hotspots、pr-size、codegen、G7 `git diff --exit-code` 都跑完。当时本地 `main` 仍停在 `78efb742cda204bc7625b529357736b85fcf2622`，所以 `check-pr-size` 打印 `10214 non-generated lines ("G12")`。G12 打印不因此失败。
+
+argv：`env GATE_BASE=origin/main corepack pnpm run check`
+
+退出码 0。`check-one-slice: 1 feature slice(s)`。`check-pr-size: 782 non-generated lines ("G12")`。G12 打印不因此失败。`check-file-size` 打印既有 `apps/desktop/src/main/view-menu-gate.ts: 604 lines > 600`，本追修没有改该文件。lint 段退出码 0。
+
+没有跑 Playwright e2e。没有重跑全仓 vitest。
+
+## 追修相对 main 的路径与行数
+
+argv：`git diff --name-only origin/main...HEAD`
+
+退出码 0。当时 HEAD 是追修实现提交 `f8ad9ef`。本文件尚未写入追修段。
+
+```
+apps/desktop/e2e/static-assets.spec.ts
+docs/evidence/280/commands.md
+eslint.config.js
+packages/features/library/src/ui/drop-overlay.tsx
+packages/features/library/src/ui/library-app.tsx
+packages/features/library/src/ui/library-empty.tsx
+packages/features/library/src/ui/library-recent.tsx
+packages/features/library/src/ui/markdown-recent-list.tsx
+packages/features/library/src/ui/messages.ts
+packages/features/library/src/ui/screen-io.ts
+packages/features/library/src/ui/screen-model.ts
+packages/features/library/test/ui/library-screen.test.tsx
+```
+
+argv：`git diff --numstat origin/main...HEAD`
+
+退出码 0。
+
+```
+1	1	apps/desktop/e2e/static-assets.spec.ts
+113	0	docs/evidence/280/commands.md
+1	1	eslint.config.js
+1	1	packages/features/library/src/ui/drop-overlay.tsx
+48	2	packages/features/library/src/ui/library-app.tsx
+1	1	packages/features/library/src/ui/library-empty.tsx
+104	0	packages/features/library/src/ui/library-recent.tsx
+198	0	packages/features/library/src/ui/markdown-recent-list.tsx
+3	1	packages/features/library/src/ui/messages.ts
+4	0	packages/features/library/src/ui/screen-io.ts
+20	6	packages/features/library/src/ui/screen-model.ts
+264	11	packages/features/library/test/ui/library-screen.test.tsx
+```
+
 ```
