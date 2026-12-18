@@ -214,6 +214,22 @@ export const revealMarkdownInFolder = {
 };
 
 /**
+ * 按最近项 recentId 在文件管理器中显示。
+ * 与 markdown.revealInFolder（按会话 fileId）是两条命令。
+ * 成功体为空对象，不含路径。
+ */
+export const revealRecentMarkdownInFolder = {
+  channel: "markdown.revealRecentInFolder" as const,
+  kind: "command" as const,
+  request: recentRequest,
+  response: emptyResponse,
+  errors: idErrors,
+  idempotent: false as const,
+  expose: true as const,
+  transport: "invoke" as const,
+};
+
+/**
  * 打开外部链接。请求只有 url。成功体为空对象。
  * 协议放行不在这个 schema 里。运行时拒绝用已有的 rejected。
  */
@@ -238,6 +254,7 @@ export const markdownIpc = [
   readMarkdownFile,
   removeMarkdownRecent,
   revealMarkdownInFolder,
+  revealRecentMarkdownInFolder,
   openMarkdownExternal,
 ] as const;
 

@@ -69,7 +69,7 @@ const context: IpcCommandContext = {
   senderWebContentsId: 7,
 };
 
-it("registers the nine markdown commands on the production map", async () => {
+it("registers the ten markdown commands on the production map", async () => {
   await withLibrary(({ handlers }) => {
     for (const channel of markdownCommands) {
       expect(handlers.has(channel)).toBe(true);
@@ -206,6 +206,82 @@ it("returns not_found when revealInFolder has no open session", async () => {
   });
 });
 
+it("reveals a recent markdown file by recentId and hides the path from the reply", async () => {
+  await withLibrary(async ({ handlers, root }) => {
+    const source = writeText(root, "notes/reveal-recent.md", "reveal\n");
+    desk.files = [source];
+    desk.revealed = [];
+    const opened = await call(handlers, "markdown.openFile", {});
+    expect(opened.ok).toBe(true);
+    const listed = await call(handlers, "markdown.listRecent", {});
+    const recentId = recentIdOf(listed);
+    const result = await call(handlers, "markdown.revealRecentInFolder", {
+      recentId,
+    });
+    expect(result).toEqual({ ok: true, value: {} });
+    expect(desk.revealed).toEqual([source]);
+    expect(textOf(result)).not.toContain(source);
+    expect(textOf(result)).not.toContain(root);
+  });
+});
+
+it("returns not_found when revealRecentInFolder has an unknown recentId", async () => {
+  await withLibrary(async ({ handlers }) => {
+    desk.revealed = [];
+    const result = await call(handlers, "markdown.revealRecentInFolder", {
+      recentId: "missing-recent",
+    });
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "not_found", retryable: false },
+    });
+    expect(desk.revealed).toEqual([]);
+  });
+});
+
+it("reveals a recent markdown file after the session is closed", async () => {
+  await withLibrary(async ({ handlers, root }) => {
+    const source = writeText(root, "notes/reveal-closed.md", "reveal\n");
+    desk.files = [source];
+    desk.revealed = [];
+    const opened = await call(handlers, "markdown.openFile", {});
+    const fileId = fileIdOf(opened);
+    const listed = await call(handlers, "markdown.listRecent", {});
+    const recentId = recentIdOf(listed);
+    expect(await call(handlers, "markdown.close", { fileId })).toEqual({
+      ok: true,
+      value: {},
+    });
+    const result = await call(handlers, "markdown.revealRecentInFolder", {
+      recentId,
+    });
+    expect(result).toEqual({ ok: true, value: {} });
+    expect(desk.revealed).toEqual([source]);
+    expect(textOf(result)).not.toContain(source);
+    expect(textOf(result)).not.toContain(root);
+  });
+});
+
+it("returns not_found when revealInFolder is given a recentId as fileId", async () => {
+  await withLibrary(async ({ handlers, root }) => {
+    const source = writeText(root, "notes/reveal-mix.md", "reveal\n");
+    desk.files = [source];
+    desk.revealed = [];
+    const opened = await call(handlers, "markdown.openFile", {});
+    expect(opened.ok).toBe(true);
+    const listed = await call(handlers, "markdown.listRecent", {});
+    const recentId = recentIdOf(listed);
+    const result = await call(handlers, "markdown.revealInFolder", {
+      fileId: recentId,
+    });
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "not_found", retryable: false },
+    });
+    expect(desk.revealed).toEqual([]);
+  });
+});
+
 it("rejects file, javascript, and data urls without opening a browser", async () => {
   await withLibrary(async ({ handlers }) => {
     desk.opened = [];
@@ -283,6 +359,7 @@ const markdownCommands = [
   "markdown.readFile",
   "markdown.removeRecent",
   "markdown.revealInFolder",
+  "markdown.revealRecentInFolder",
   "markdown.openExternal",
 ] as const;
 

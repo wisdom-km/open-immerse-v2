@@ -33,6 +33,7 @@ it("covers the generated registry with the production command list", () => {
   handlers.set("markdown.readFile", unusedHandler);
   handlers.set("markdown.removeRecent", unusedHandler);
   handlers.set("markdown.revealInFolder", unusedHandler);
+  handlers.set("markdown.revealRecentInFolder", unusedHandler);
   handlers.set("markdown.openExternal", unusedHandler);
   const count = registerIpcRouter({
     registry: ipcRegistry,
