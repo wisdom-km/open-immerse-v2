@@ -10,13 +10,14 @@ export function MdLink(props: {
   }
   const onLink = props.onLink;
   return (
-    <span
+    <button
+      type="button"
       data-md-link=""
       onClick={() => {
         onLink(props.destination);
       }}
     >
       {props.children}
-    </span>
+    </button>
   );
 }
