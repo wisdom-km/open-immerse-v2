@@ -291,6 +291,9 @@ function aliasBodies(text: string): AliasBody[] {
   const marks = [...text.matchAll(/\btype (IpcRef_[A-Za-z0-9_]+) =/g)];
   return marks.map((mark, index) => {
     const name = mark[1];
+    if (name === undefined) {
+      throw new Error("alias");
+    }
     const next = marks[index + 1];
     const end = next === undefined ? text.length : next.index;
     return { name, body: text.slice(mark.index + mark[0].length, end) };
