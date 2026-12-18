@@ -9,6 +9,7 @@ import { loadExposedDescriptors } from "./preload-descriptors.mjs";
 import { renderPreload } from "./preload-render-api.mjs";
 import { renderRegistry } from "./preload-render-registry.mjs";
 import { renderTypes } from "./preload-render-types.mjs";
+import { collectRefCatalog } from "./preload-schema-refs.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -17,9 +18,10 @@ export async function generatePreloadSet(root, generator) {
   const descriptors = await loadExposedDescriptors(
     path.join(root, generator.input),
   );
+  const catalog = collectRefCatalog(descriptors);
   const texts = [
-    renderPreload(descriptors),
-    renderTypes(descriptors),
+    renderPreload(descriptors, catalog),
+    renderTypes(descriptors, catalog),
     renderRegistry(descriptors),
   ];
   for (let index = 0; index < texts.length; index += 1) {
