@@ -8,7 +8,7 @@ export function LibraryEmpty(props: {
 }): ReactElement {
   return (
     <div>
-      <p>把论文 PDF 拖到这里</p>
+      <p>把 PDF 或 .md 拖到这里</p>
       {props.view === "recent" ? (
         <a
           href="#all-papers"

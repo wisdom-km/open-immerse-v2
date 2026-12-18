@@ -66,7 +66,7 @@ export default tseslint.config(
             "packages/ui-kit/test/*.tsx",
             "packages/ui-kit/test-setup/*.ts",
           ],
-          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 92,
+          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 108,
         },
         tsconfigRootDir: import.meta.dirname,
       },
