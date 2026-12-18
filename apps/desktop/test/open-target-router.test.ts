@@ -274,6 +274,7 @@ it("reopens a recent id on the same router and omits the absolute path", async (
       recentId: item?.recentId,
       fileName: "paper.md",
       folderName: "notes",
+      missing: false,
     });
     const again = await routed.openRecent(item?.recentId ?? "");
     expect(again.kind).toBe("markdown");

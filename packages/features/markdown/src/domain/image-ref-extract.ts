@@ -23,7 +23,7 @@ export type ImageBinding = {
 
 /**
  * 只收集 MdDocument 里的 image 节点。
- * D-02 未决：`![[img]]` 仍是 wikilink，不在这里转成图片。
+ * D-02 方案 A：符合条件的 embed wikilink 先由 domain/embed-image.ts 转成 image，再进入这里。
  */
 export function imageDestinations(doc: MdDocument): readonly string[] {
   const found: string[] = [];
@@ -127,8 +127,13 @@ function mapInline(
     case "em":
     case "strong":
     case "del":
-    case "link":
       return { ...inline, c: mapInlines(inline.c, mapImage) };
+    case "link":
+      return {
+        ...inline,
+        destination: sealVisibleText(inline.destination),
+        c: mapInlines(inline.c, mapImage),
+      };
     case "wikilink":
       return { ...inline, target: sealVisibleText(inline.target) };
     case "text":

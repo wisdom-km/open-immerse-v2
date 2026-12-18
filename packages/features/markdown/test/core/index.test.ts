@@ -12,6 +12,7 @@ it("exports the source-span seam and not the parser", () => {
     "createOpenFile",
     "createOpenSessions",
     "createReadFile",
+    "createRemoveRecent",
     "extractMath",
     "formulaBlocked",
     "headingSlug",

@@ -11,12 +11,20 @@ it("lists the file name and folder name without an absolute path", async () => {
   const listed = createListRecent(ctx.deps.recent)();
   expect(listed).toEqual({
     ok: true,
-    value: [{ recentId: "recent-1", fileName: "note.md", folderName: "root" }],
+    value: [
+      {
+        recentId: "recent-1",
+        fileName: "note.md",
+        folderName: "root",
+        missing: false,
+      },
+    ],
   });
   expect(absolutePathLeaks(listed, ["/secret"])).toEqual([]);
   expect(Object.keys(listed.ok ? (listed.value[0] ?? {}) : {})).toEqual([
     "recentId",
     "fileName",
     "folderName",
+    "missing",
   ]);
 });
