@@ -151,15 +151,15 @@ it("imports a chosen pdf and does not call markdown open", async () => {
   });
 });
 
-it("returns cancelled for a chosen .md and does not write lib_entries", async () => {
+it("returns markdown for a chosen .md and does not write lib_entries", async () => {
   await withLibrary(async ({ handlers, dataRoot }) => {
     const source = writeText(dataRoot, "notes/paper.md", "# Hello\n");
     picked.files = [source];
     const before = await libraryCount(handlers);
     const result = await call(handlers, "library.import", {});
     expect(result).toEqual({
-      ok: false,
-      error: { code: "cancelled", retryable: false },
+      ok: true,
+      value: { kind: "markdown" },
     });
     expect(await libraryCount(handlers)).toBe(before);
     expect(tableCount(dataRoot, "lib_entries")).toBe(before);
@@ -169,15 +169,15 @@ it("returns cancelled for a chosen .md and does not write lib_entries", async ()
   });
 });
 
-it("returns cancelled for a dropped .md without a path in the body or result", async () => {
+it("returns markdown for a dropped .md without a path in the body or result", async () => {
   await withLibrary(async ({ handlers, dataRoot }) => {
     const source = writeText(dataRoot, "notes/drop.md", "drop\n");
     const body: Record<string, never> = {};
     const result = await call(handlers, "library.importDropped", body, source);
     expect(body).toEqual({});
     expect(result).toEqual({
-      ok: false,
-      error: { code: "cancelled", retryable: false },
+      ok: true,
+      value: { kind: "markdown" },
     });
     expect(await libraryCount(handlers)).toBe(0);
     expect(tableCount(dataRoot, "md_recent")).toBe(1);
@@ -186,7 +186,7 @@ it("returns cancelled for a dropped .md without a path in the body or result", a
   });
 });
 
-it("returns cancelled for other extensions and does not write lib_entries", async () => {
+it("returns not_markdown for other extensions and does not write lib_entries", async () => {
   await withLibrary(async ({ handlers, dataRoot }) => {
     const text = writeText(dataRoot, "notes/a.txt", "text\n");
     const markdown = writeText(dataRoot, "notes/a.markdown", "text\n");
@@ -200,7 +200,7 @@ it("returns cancelled for other extensions and does not write lib_entries", asyn
       );
       expect(result).toEqual({
         ok: false,
-        error: { code: "cancelled", retryable: false },
+        error: { code: "not_markdown", retryable: false },
       });
       expect(textOf(result)).not.toContain(dataRoot);
     }
@@ -261,8 +261,8 @@ it("reopens a recent id on the same router and omits the absolute path", async (
   try {
     const opened = await routed.commands.get("library.import")?.({}, context);
     expect(opened).toEqual({
-      ok: false,
-      error: { code: "cancelled", retryable: false },
+      ok: true,
+      value: { kind: "markdown" },
     });
     const listed = host.listRecent();
     expect(listed.ok).toBe(true);

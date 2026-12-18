@@ -13,6 +13,8 @@ import { createLibraryMain, type LibraryMain } from "@oi/feature-library/main";
 import { settingsMigrationsDirectory } from "@oi/feature-settings/main";
 import { readSliceMigrations, type MigrationSource } from "@oi/platform-node";
 
+import { createMarkdownFileEvents } from "./markdown-events.js";
+import { markdownCommandHandlers } from "./markdown-ipc.js";
 import {
   createMarkdownHost,
   markdownMigrationSources,
@@ -66,7 +68,14 @@ export function startLibrary(
     settingsMigrationsDirectory(),
     markdownMigrationSources(),
   );
-  const markdown = createMarkdownHost(main.storage, schemeMarkdownLimits());
+  const events = createMarkdownFileEvents();
+  const markdown = createMarkdownHost(
+    main.storage,
+    schemeMarkdownLimits(),
+    (event) => {
+      events.publish(event);
+    },
+  );
   handleReadingAssetProtocol(
     createReadingAssetPath(main, dataRoot),
     register ?? registerReadingAsset,
@@ -78,7 +87,7 @@ export function startLibrary(
   });
   const installed = installApplicationMenu(epoch);
   void installed.ready.catch(() => undefined);
-  const commands = hostCommands(main, markdown, diagnostics);
+  const commands = hostCommands(main, markdown, events, diagnostics);
   if (epoch === undefined) return commands;
   return withViewMenu(commands, epoch, installed.gate);
 }
@@ -106,9 +115,14 @@ export function openWiredLibrary(
 function hostCommands(
   main: LibraryMain,
   markdown: ReturnType<typeof createMarkdownHost>,
+  events: ReturnType<typeof createMarkdownFileEvents>,
   diagnostics?: DiagnosticHost,
 ): ReadonlyMap<string, IpcCommandHandler> {
-  const commands = wiredLibraryCommands(main, diagnostics);
+  const commands = withMarkdownCommands(
+    wiredLibraryCommands(main, diagnostics),
+    markdown,
+    events,
+  );
   if (main.storage === null) {
     return commands;
   }
@@ -117,6 +131,18 @@ function hostCommands(
     (filePath) => main.handlers.importDropped(filePath),
     markdown,
   ).commands;
+}
+
+function withMarkdownCommands(
+  commands: ReadonlyMap<string, IpcCommandHandler>,
+  markdown: ReturnType<typeof createMarkdownHost>,
+  events: ReturnType<typeof createMarkdownFileEvents>,
+): ReadonlyMap<string, IpcCommandHandler> {
+  const merged = new Map(commands);
+  for (const [channel, handler] of markdownCommandHandlers(markdown, events)) {
+    merged.set(channel, handler);
+  }
+  return merged;
 }
 
 export function wiredLibraryCommands(

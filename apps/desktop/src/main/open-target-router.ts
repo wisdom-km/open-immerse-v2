@@ -206,11 +206,41 @@ function libraryAnswer(
   return router.route(input).then((result) => libraryReply(result));
 }
 
+const LIBRARY_IMPORT_CODES = new Set([
+  "cancelled",
+  "not_pdf",
+  "hash_mismatch",
+  "not_markdown",
+  "not_found",
+  "permission_denied",
+  "decode_failed",
+  "too_large",
+  "sender_rejected",
+  "invalid_payload",
+  "handler_threw",
+]);
+
 function libraryReply(result: OpenRouteResult): LibraryChannelResult {
   if (result.kind === "library") {
     return result.result;
   }
+  if (result.kind === "markdown") {
+    return { ok: true, value: { kind: "markdown" } };
+  }
+  if (result.kind === "not_markdown") {
+    return { ok: false, error: { code: "not_markdown", retryable: false } };
+  }
+  if (result.kind === "failed") {
+    return failedLibraryReply(result.code);
+  }
   return libraryCancelled();
+}
+
+function failedLibraryReply(code: string): LibraryChannelResult {
+  if (!LIBRARY_IMPORT_CODES.has(code)) {
+    return libraryCancelled();
+  }
+  return { ok: false, error: { code, retryable: false } };
 }
 
 function libraryCancelled(): LibraryChannelResult {
