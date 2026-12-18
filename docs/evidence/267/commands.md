@@ -73,3 +73,19 @@ argv：`node tools/check-docs/check.mjs`
 argv：`corepack pnpm exec prettier --check docs/evidence/267/commands.md docs/exec-plans/feature-m2-255-md-open-core-plan.md`
 
 退出码 0。打印 `All matched files use Prettier code style!`。纠正本节措辞后再跑一次同一 argv，退出码仍是 0。
+
+## PR 体积与提交检查
+
+在文档提交 `17b631c264d377f2e87ea0028c64caaa9fb92fc6` 上跑。这三条不在实现提交里。
+
+argv：`GATE_BASE=origin/main node tools/check-pr-size/check.mjs`
+
+退出码 0。打印 `check-pr-size: 843 non-generated lines ("G12")` 与 `check-pr-size: former hint 600`。门禁只打印，不以这个数字失败。PR 描述里有一行 `G12:`。
+
+argv：`node tools/check-commits/check.mjs --base origin/main`
+
+退出码 0。打印 `check-commits: subjects match Conventional Commits`。
+
+argv：`node tools/check-one-slice/check.mjs --base origin/main`
+
+退出码 0。打印 `check-one-slice: 0 feature slice(s)`。没有改 `packages/features/*/src`。
