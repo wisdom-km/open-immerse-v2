@@ -1,13 +1,13 @@
 import { renderResponse } from "./preload-schema-type.mjs";
 
-export function renderErrorUnion(errors) {
+export function renderErrorUnion(errors, catalog) {
   if (errors.length === 0) {
     return "never";
   }
   if (errors.length === 1) {
-    return renderOne(errors[0]);
+    return renderOne(errors[0], catalog);
   }
-  return `(\n    | ${errors.map(renderOne).join("\n    | ")}\n  )`;
+  return `(\n    | ${errors.map((error) => renderOne(error, catalog)).join("\n    | ")}\n  )`;
 }
 
 export function renderOiError(commands) {
@@ -28,10 +28,10 @@ function condition(command) {
   return `Channel extends ${JSON.stringify(command.channel)} ? ${union}`;
 }
 
-function renderOne(error) {
+function renderOne(error, catalog) {
   const head = `{ readonly code: ${JSON.stringify(error.code)}; readonly retryable: ${String(error.retryable)} }`;
   if (error.detail === null) {
     return head;
   }
-  return `(${head} & ${renderResponse(error.detail)})`;
+  return `(${head} & ${renderResponse(error.detail, catalog)})`;
 }
