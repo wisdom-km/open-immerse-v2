@@ -69,6 +69,10 @@ export function markdownCommandHandlers(
     ["markdown.readFile", (payload) => readFile(host, payload)],
     ["markdown.removeRecent", (payload) => removeRecent(host, payload)],
     ["markdown.revealInFolder", (payload) => revealInFolder(host, payload)],
+    [
+      "markdown.revealRecentInFolder",
+      (payload) => revealRecentInFolder(host, payload),
+    ],
     ["markdown.openExternal", (payload) => openExternal(payload)],
   ]);
 }
@@ -225,6 +229,22 @@ function revealInFolder(
     return Promise.resolve(fail("invalid_payload"));
   }
   const filePath = host.pathFor(fileId);
+  if (filePath === undefined) {
+    return Promise.resolve(fail("not_found"));
+  }
+  shell.showItemInFolder(filePath);
+  return Promise.resolve({ ok: true, value: {} });
+}
+
+function revealRecentInFolder(
+  host: MarkdownHost,
+  payload: unknown,
+): Promise<CommandResult> {
+  const recentId = idOf(payload, "recentId");
+  if (recentId === undefined) {
+    return Promise.resolve(fail("invalid_payload"));
+  }
+  const filePath = host.pathForRecent(recentId);
   if (filePath === undefined) {
     return Promise.resolve(fail("not_found"));
   }

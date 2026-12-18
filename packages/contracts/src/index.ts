@@ -129,6 +129,7 @@ export {
   readMarkdownFile,
   removeMarkdownRecent,
   revealMarkdownInFolder,
+  revealRecentMarkdownInFolder,
 } from "./ipc/markdown.js";
 export type {
   ReadingAssetChannel,

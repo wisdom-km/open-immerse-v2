@@ -305,35 +305,41 @@ export type OiError<Channel extends string> =
                                                     | "sender_rejected"
                                                     | "invalid_payload"
                                                     | "handler_threw"
-                                                : Channel extends "parsing.getParseCapabilities"
+                                                : Channel extends "markdown.revealRecentInFolder"
                                                   ?
-                                                      | "storage_corrupt"
-                                                      | "secret_unavailable"
+                                                      | "not_found"
                                                       | "sender_rejected"
                                                       | "invalid_payload"
                                                       | "handler_threw"
-                                                  : Channel extends "settings.getParseServiceStatus"
+                                                  : Channel extends "parsing.getParseCapabilities"
                                                     ?
                                                         | "storage_corrupt"
                                                         | "secret_unavailable"
                                                         | "sender_rejected"
                                                         | "invalid_payload"
                                                         | "handler_threw"
-                                                    : Channel extends "settings.saveParseService"
+                                                    : Channel extends "settings.getParseServiceStatus"
                                                       ?
                                                           | "storage_corrupt"
                                                           | "secret_unavailable"
                                                           | "sender_rejected"
                                                           | "invalid_payload"
                                                           | "handler_threw"
-                                                          | "save_failed"
-                                                      : Channel extends "shell.reportViewMenu"
+                                                      : Channel extends "settings.saveParseService"
                                                         ?
-                                                            | "rejected"
+                                                            | "storage_corrupt"
+                                                            | "secret_unavailable"
                                                             | "sender_rejected"
                                                             | "invalid_payload"
                                                             | "handler_threw"
-                                                        : never;
+                                                            | "save_failed"
+                                                        : Channel extends "shell.reportViewMenu"
+                                                          ?
+                                                              | "rejected"
+                                                              | "sender_rejected"
+                                                              | "invalid_payload"
+                                                              | "handler_threw"
+                                                          : never;
 
 declare global {
   interface Window {
@@ -816,6 +822,18 @@ declare global {
         /** idempotent: false */
         revealInFolder(
           input: Readonly<{ fileId: string }>,
+        ): Promise<
+          Result<
+            Readonly<{}>,
+            | { readonly code: "not_found"; readonly retryable: false }
+            | { readonly code: "sender_rejected"; readonly retryable: false }
+            | { readonly code: "invalid_payload"; readonly retryable: false }
+            | { readonly code: "handler_threw"; readonly retryable: true }
+          >
+        >;
+        /** idempotent: false */
+        revealRecentInFolder(
+          input: Readonly<{ recentId: string }>,
         ): Promise<
           Result<
             Readonly<{}>,

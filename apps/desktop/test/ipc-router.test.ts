@@ -44,6 +44,7 @@ it("registers one handle for each exposed library command", () => {
     "markdown.readFile",
     "markdown.removeRecent",
     "markdown.revealInFolder",
+    "markdown.revealRecentInFolder",
     "parsing.getParseCapabilities",
     "settings.getParseServiceStatus",
     "settings.saveParseService",

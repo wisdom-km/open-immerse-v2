@@ -30,6 +30,7 @@ const exposed = [
   "markdown.readFile",
   "markdown.removeRecent",
   "markdown.revealInFolder",
+  "markdown.revealRecentInFolder",
   "parsing.getParseCapabilities",
   "settings.getParseServiceStatus",
   "settings.saveParseService",
@@ -72,6 +73,7 @@ it("types the window and the preload return as the same exposed commands", () =>
     | "readFile"
     | "removeRecent"
     | "revealInFolder"
+    | "revealRecentInFolder"
   >();
   expectTypeOf<
     keyof Window["oi"]["parsing"]
