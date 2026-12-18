@@ -13,9 +13,7 @@ import { sealVisibleText } from "./single-file-root-policy.js";
  * 绝对路径与 file: 的 raw 置空。同文件 #标题 只标 anchor，不滚动。
  * 已转成 image 的 embed 不再是 wikilink，不会进入这里。
  */
-export function collectResolvedLinks(
-  doc: MdDocument,
-): readonly ResolvedLink[] {
+export function collectResolvedLinks(doc: MdDocument): readonly ResolvedLink[] {
   const found: ResolvedLink[] = [];
   collectBlocks(doc.blocks, found);
   return found;
