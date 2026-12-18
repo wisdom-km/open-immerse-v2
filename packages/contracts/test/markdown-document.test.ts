@@ -13,6 +13,7 @@ import type {
   MdMathBlocked,
   MdWriteError,
   MdWriteErrorCode,
+  ResolvedLink,
   SourceSpan,
   WriteFileInput,
   WriteFileResult,
@@ -49,9 +50,11 @@ it("limits math blocking to untrusted commands and length", () => {
   >();
 });
 
-it("keeps resolved links empty until link resolution exists", () => {
-  expectTypeOf<MdDocument["links"]>().toEqualTypeOf<readonly []>();
+it("types document links as resolved links and keeps them off the window", () => {
+  expectTypeOf<MdDocument["links"]>().toEqualTypeOf<readonly ResolvedLink[]>();
   expectTypeOf<MdDocument["fileId"]>().toEqualTypeOf<string | null>();
+  type WindowHasLinks = "links" extends keyof MdDocumentWindow ? true : false;
+  expectTypeOf<WindowHasLinks>().toEqualTypeOf<false>();
 });
 
 it("types a block window without a byte budget", () => {

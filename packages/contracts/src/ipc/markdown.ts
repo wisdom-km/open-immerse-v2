@@ -1,7 +1,6 @@
 import { Type, type Static } from "@sinclair/typebox";
 
 import type { AssetId } from "../ids.js";
-import type { IpcCommandResult } from "./descriptor.js";
 import { CANCELLED, NOT_FOUND, ipcTransportErrors } from "./error-codes.js";
 
 const closed = { additionalProperties: false } as const;
@@ -11,21 +10,21 @@ const PERMISSION_DENIED = "permission_denied" as const;
 const DECODE_FAILED = "decode_failed" as const;
 const TOO_LARGE = "too_large" as const;
 
-const notFound = { code: NOT_FOUND, retryable: false as const };
+export const notFound = { code: NOT_FOUND, retryable: false as const };
 const notMarkdown = { code: NOT_MARKDOWN, retryable: false as const };
-const permissionDenied = {
+export const permissionDenied = {
   code: PERMISSION_DENIED,
   retryable: false as const,
 };
-const decodeFailed = { code: DECODE_FAILED, retryable: false as const };
-const tooLarge = { code: TOO_LARGE, retryable: false as const };
+export const decodeFailed = { code: DECODE_FAILED, retryable: false as const };
+export const tooLarge = { code: TOO_LARGE, retryable: false as const };
 const cancelled = { code: CANCELLED, retryable: false as const };
 
 /**
  * 单段名字或 id。斜杠和反斜杠都拒绝，绝对路径进不了这些字段。
  * 不规定哈希长度。
  */
-const segmentSchema = Type.String({
+export const segmentSchema = Type.String({
   minLength: 1,
   pattern: "^[^/\\\\]+$",
 });
@@ -321,7 +320,7 @@ const blockSchema = Type.Recursive((Block) =>
   ]),
 );
 
-const sourceSchema = Type.Union([
+export const sourceSchema = Type.Union([
   Type.Object(
     {
       kind: Type.Literal("file"),
@@ -351,10 +350,39 @@ const documentWindowSchema = Type.Object(
   closed,
 );
 
-const openFileResponse = Type.Object(
+const externalLinkSchema = Type.Object(
+  {
+    kind: Type.Literal("external"),
+    url: Type.String(),
+    raw: Type.String(),
+  },
+  closed,
+);
+
+const inactiveLinkSchema = Type.Object(
+  {
+    kind: Type.Literal("inactive"),
+    raw: Type.String(),
+    reason: Type.Union([
+      Type.Literal("relative"),
+      Type.Literal("wikilink"),
+      Type.Literal("unsupported_scheme"),
+      Type.Literal("anchor"),
+    ]),
+  },
+  closed,
+);
+
+const resolvedLinkSchema = Type.Union([externalLinkSchema, inactiveLinkSchema]);
+
+export const openFileResponse = Type.Object(
   {
     source: sourceSchema,
     doc: documentWindowSchema,
+    fileName: segmentSchema,
+    title: Type.String(),
+    truncated: Type.Boolean(),
+    links: Type.Array(resolvedLinkSchema),
   },
   closed,
 );
@@ -380,13 +408,14 @@ const closeRequest = Type.Object(
   closed,
 );
 
-const emptyResponse = Type.Object({}, closed);
+export const emptyResponse = Type.Object({}, closed);
 
 const recentItemSchema = Type.Object(
   {
     recentId: segmentSchema,
     fileName: segmentSchema,
     folderName: segmentSchema,
+    missing: Type.Boolean(),
   },
   closed,
 );
@@ -434,7 +463,8 @@ const openDroppedErrors = [
 
 /**
  * 对话框由 main 打开，或按 recentId 再打开。请求是 {} 或 { recentId }。
- * 用户取消对话框用已有的 cancelled。expose 为 false，接线前不进生成文件。
+ * 用户取消对话框用已有的 cancelled。
+ * expose 仍为 false。打开响应含递归文档，暴露挪到后续切片。
  */
 export const openMarkdownFile = {
   channel: "markdown.openFile" as const,
@@ -474,7 +504,7 @@ export const closeMarkdown = {
   transport: "invoke" as const,
 };
 
-/** 最近项只有文件名、所在文件夹名和 recentId。不返回绝对路径。 */
+/** 最近项只有文件名、所在文件夹名、recentId 和 missing。不返回绝对路径。 */
 export const listMarkdownRecent = {
   channel: "markdown.listRecent" as const,
   kind: "command" as const,
@@ -507,34 +537,5 @@ export const onMarkdownFileEvent = {
   expose: false as const,
   transport: "invoke" as const,
 };
-
-export const markdownIpc = [
-  openMarkdownFile,
-  openMarkdownDropped,
-  closeMarkdown,
-  listMarkdownRecent,
-  getMarkdownCapabilities,
-  onMarkdownFileEvent,
-] as const;
-
-type MarkdownCommand = Extract<
-  (typeof markdownIpc)[number],
-  { readonly kind: "command" }
->;
-
-type MarkdownOperation<Channel extends string> =
-  Channel extends `markdown.${infer Name}`
-    ? Name extends `${string}.${string}`
-      ? never
-      : Name
-    : never;
-
-export type MarkdownCommands = {
-  [Command in MarkdownCommand as MarkdownOperation<
-    Command["channel"]
-  >]: IpcCommandResult<Command>;
-};
-
-export type MarkdownChannel = (typeof markdownIpc)[number]["channel"];
 
 export type MarkdownOpenFileResult = Static<typeof openFileResponse>;
