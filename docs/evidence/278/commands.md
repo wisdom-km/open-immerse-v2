@@ -99,6 +99,21 @@ Wisdom 已批准白名单放宽（PR #278 评论 7849633119）。本轮按 Loom 
 
 定向测试覆盖：⋯ 菜单 `summary` 的 `aria-label` 与 `title` 为「更多操作」；S-E `dialog` 的 `aria-label` 为「打开外部链接」，`aria-describedby` 指向 URL 段落。
 
+## CI node 在 ce49b7b 失败与同步 T3-5
+
+GitHub Actions `CI / node` 在 `ce49b7bb2be0c1b9da097d70f1f5d21075c0c1d5` 上失败。失败步骤是 `pnpm check` 里的 ESLint：`packages/features/markdown/src/ui/markdown-copy.ts` 报 Parsing error，称该文件不在 `parserOptions.project` 的 TSConfig 里。同一提交树在本地 `eslint . --max-warnings 0` 与 `pnpm run lint` 退出码都是 0。`eslint.config.js` 仍把 markdown UI 列在 `allowDefaultProject`。
+
+其后 `origin/main` 前进到 `8b3c412cf570da8517c86ffcb9a320d0fd515cc9`（T3-5，`MdLink` 改为 `button[data-md-link]`，`MdImage` 增加 `data-md-image-placeholder`）。普通 merge，merge 提交 `03131301bf292c4958010c5089aa52b719c9b44c`。未 force push。未改 `shell.tsx`、`slots.ts`、`contracts`、`ui-kit`。
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| `git fetch origin main` 然后 `git rev-parse origin/main` | 0 | `8b3c412cf570da8517c86ffcb9a320d0fd515cc9` |
+| `git merge --no-ff origin/main` | 0 | ort 策略，无冲突 |
+| `GATE_BASE=origin/main corepack pnpm run check` | 0 | 含 `eslint . --max-warnings 0` |
+| `corepack pnpm exec tsc --noEmit -p tsconfig.ui.json` | 0 | 无类型错误 |
+| `corepack pnpm exec vitest run packages/features/markdown/test/ui packages/features/markdown/test/adapters/markdown-main.test.ts tools/check-arch-graph/check.test.ts` | 0 | Test Files 5 passed（5）。Tests 28 passed（28） |
+| `node tools/check-arch-graph/check.mjs --strict` | 0 | planned 11 |
+
 ## 相对 main 的路径与行数
 
 argv：`git diff --name-only origin/main...HEAD`
