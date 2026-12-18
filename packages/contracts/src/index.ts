@@ -116,10 +116,7 @@ export {
   listLibrary,
   relocateLibrary,
 } from "./ipc/library.js";
-export type {
-  MarkdownChannel,
-  MarkdownCommands,
-} from "./ipc/markdown-reader.js";
+export type { MarkdownChannel, MarkdownCommands } from "./ipc/markdown.js";
 export {
   closeMarkdown,
   getMarkdownCapabilities,
@@ -132,7 +129,7 @@ export {
   readMarkdownFile,
   removeMarkdownRecent,
   revealMarkdownInFolder,
-} from "./ipc/markdown-reader.js";
+} from "./ipc/markdown.js";
 export type {
   ReadingAssetChannel,
   ReadingAssetCommands,

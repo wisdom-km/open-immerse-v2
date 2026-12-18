@@ -22,7 +22,7 @@ import {
   type MarkdownChannel,
   type MarkdownCommands,
   type MarkdownOpenFileResult,
-} from "../src/ipc/markdown-reader.js";
+} from "../src/ipc/markdown.js";
 import type {
   MdDocumentWindow,
   MdFileEvent,

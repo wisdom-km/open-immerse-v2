@@ -7,7 +7,7 @@ import {
   readMarkdownFile,
   removeMarkdownRecent,
   revealMarkdownInFolder,
-} from "../src/ipc/markdown-reader.js";
+} from "../src/ipc/markdown.js";
 
 function opened() {
   return {
