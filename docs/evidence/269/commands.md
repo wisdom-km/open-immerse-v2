@@ -84,3 +84,5 @@ docs/exec-plans/feature-m2-255-md-reader-ui-plan.md
 ```
 
 没有其他文件。这一节是在该命令之后补上的，所以它不在 `53c2e0e` 里。
+
+提交 `c91bb0c6add588df0ac2da298e582c14a9d62f06` 上再跑同一条。退出码 0。打印的仍是上面两行，没有其他文件。
