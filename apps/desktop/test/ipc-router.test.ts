@@ -34,20 +34,33 @@ it("registers one handle for each exposed library command", () => {
     "library.relocate",
     "library.revokeReadingAsset",
     "library.setProgressPage",
+    "markdown.close",
+    "markdown.getCapabilities",
+    "markdown.listRecent",
+    "markdown.onFileEvent",
+    "markdown.openExternal",
+    "markdown.openFile",
+    "markdown.openFileDropped",
+    "markdown.readFile",
+    "markdown.removeRecent",
+    "markdown.revealInFolder",
     "parsing.getParseCapabilities",
     "settings.getParseServiceStatus",
     "settings.saveParseService",
     "shell.reportViewMenu",
   ]);
+  const commands = ipcRegistry
+    .filter((entry) => entry.kind === "command")
+    .map((entry) => entry.channel);
   const handlers = new Map<string, IpcCommandHandler>(
-    channels.map((channel) => [
+    commands.map((channel) => [
       channel,
       () => Promise.resolve({ ok: true, value: {} }),
     ]),
   );
   const harness = bind(ipcRegistry, handlers);
-  expect(harness.count).toBe(channels.length);
-  expect([...harness.listeners.keys()]).toEqual(channels);
+  expect(harness.count).toBe(commands.length);
+  expect([...harness.listeners.keys()]).toEqual(commands);
 });
 
 it("returns invalid_payload when a relocate id fails the pattern", async () => {

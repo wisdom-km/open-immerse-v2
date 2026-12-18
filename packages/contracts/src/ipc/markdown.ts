@@ -100,7 +100,7 @@ const openExternalErrors = [rejected, ...ipcTransportErrors] as const;
 /**
  * 对话框由 main 打开，或按 recentId 再打开。请求是 {} 或 { recentId }。
  * 用户取消对话框用已有的 cancelled。
- * expose 仍为 false。打开响应含递归文档，暴露挪到后续切片。
+ * 已暴露给 preload。打开响应含递归文档。
  */
 export const openMarkdownFile = {
   channel: "markdown.openFile" as const,
@@ -109,7 +109,7 @@ export const openMarkdownFile = {
   response: openFileResponse,
   errors: openFileErrors,
   idempotent: false as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -124,7 +124,7 @@ export const openMarkdownDropped = {
   response: openFileResponse,
   errors: openDroppedErrors,
   idempotent: false as const,
-  expose: false as const,
+  expose: true as const,
   transport: "dropped-file" as const,
 };
 
@@ -136,7 +136,7 @@ export const closeMarkdown = {
   response: emptyResponse,
   errors: [notFound, ...ipcTransportErrors] as const,
   idempotent: false as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -148,7 +148,7 @@ export const listMarkdownRecent = {
   response: listRecentResponse,
   errors: ipcTransportErrors,
   idempotent: true as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -160,7 +160,7 @@ export const getMarkdownCapabilities = {
   response: capabilitiesResponse,
   errors: ipcTransportErrors,
   idempotent: true as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -170,13 +170,13 @@ export const onMarkdownFileEvent = {
   kind: "event" as const,
   payload: fileEventSchema,
   errors: [] as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
 /**
  * 再读已打开的 source。成功体与打开成功体相同，不含绝对路径。
- * 没有对话框，所以没有 cancelled。expose 仍为 false。
+ * 没有对话框，所以没有 cancelled。已暴露给 preload。
  */
 export const readMarkdownFile = {
   channel: "markdown.readFile" as const,
@@ -185,7 +185,7 @@ export const readMarkdownFile = {
   response: openFileResponse,
   errors: readFileErrors,
   idempotent: true as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -197,7 +197,7 @@ export const removeMarkdownRecent = {
   response: emptyResponse,
   errors: idErrors,
   idempotent: false as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -209,7 +209,7 @@ export const revealMarkdownInFolder = {
   response: emptyResponse,
   errors: idErrors,
   idempotent: false as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -224,7 +224,7 @@ export const openMarkdownExternal = {
   response: emptyResponse,
   errors: openExternalErrors,
   idempotent: false as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 

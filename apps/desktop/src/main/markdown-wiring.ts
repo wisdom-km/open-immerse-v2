@@ -9,6 +9,7 @@ import {
   createOpenFile,
   createOpenSessions,
   createReadFile,
+  createRemoveRecent,
   createSingleFileAssetRegistrar,
   createSqliteMdRecentStore,
   markdownMigrationsDirectory,
@@ -22,6 +23,7 @@ import {
   type OpenSessions,
   type PathPicker,
   type ReadFile,
+  type RemoveRecent,
 } from "@oi/feature-markdown/main";
 import {
   readSliceMigrations,
@@ -29,6 +31,7 @@ import {
   type MigrationSource,
 } from "@oi/platform-node";
 
+import type { MarkdownFileEvent } from "./markdown-events.js";
 import type {
   MarkdownAssetPort,
   MarkdownAssetRecord,
@@ -62,6 +65,8 @@ export type MarkdownHost = {
   readonly readFile: ReadFile;
   readonly close: CloseFile;
   readonly getCapabilities: GetCapabilities;
+  readonly removeRecent: RemoveRecent;
+  readonly pathFor: (fileId: string) => string | undefined;
   readonly lastOpened: () => OpenedMarkdownFile | null;
   readonly lookupAsset: MarkdownAssetPort;
   readonly closeHost: () => void;
@@ -70,16 +75,22 @@ export type MarkdownHost = {
 export function createMarkdownHost(
   storage: AppStorage | null,
   limits: MarkdownHostLimits,
+  onFileEvent: (event: MarkdownFileEvent) => void = ignoreFileEvent,
 ): MarkdownHost {
   if (storage === null) {
     return unavailableHost();
   }
-  return liveHost(storage, limits);
+  return liveHost(storage, limits, onFileEvent);
+}
+
+function ignoreFileEvent(): void {
+  return undefined;
 }
 
 function liveHost(
   storage: AppStorage,
   limits: MarkdownHostLimits,
+  onFileEvent: (event: MarkdownFileEvent) => void,
 ): MarkdownHost {
   const paths = new Map<string, string>();
   const known = new Set<string>();
@@ -108,9 +119,7 @@ function liveHost(
     delay: timerDelay(),
     clock: { nowMs: () => Date.now() },
     debounceMs: limits.debounceMs,
-    onFileEvent() {
-      // 去抖后的事件停在用例里。这一步不推给 renderer。
-    },
+    onFileEvent,
   });
   return {
     openFile(input) {
@@ -129,6 +138,10 @@ function liveHost(
     }),
     close: createClose(sessions),
     getCapabilities: createGetCapabilities(),
+    removeRecent: createRemoveRecent(recent),
+    pathFor(fileId) {
+      return sessions.lookup(fileId)?.path;
+    },
     lastOpened() {
       return opened.current;
     },
@@ -273,6 +286,10 @@ function unavailableHost(): MarkdownHost {
     readFile: () => Promise.resolve(denied),
     close: () => denied,
     getCapabilities: createGetCapabilities(),
+    removeRecent: () => denied,
+    pathFor() {
+      return undefined;
+    },
     lastOpened() {
       return null;
     },

@@ -215,7 +215,7 @@ function opened(blocks: readonly unknown[] = []) {
   };
 }
 
-it("exports ten unexposed markdown channels and no writeFile", () => {
+it("exports ten exposed markdown channels and no writeFile", () => {
   expect(markdownIpc.map((descriptor) => descriptor.channel)).toEqual([
     "markdown.openFile",
     "markdown.openFileDropped",
@@ -232,7 +232,7 @@ it("exports ten unexposed markdown channels and no writeFile", () => {
     markdownIpc.some((descriptor) => descriptor.channel.includes("write")),
   ).toBe(false);
   for (const descriptor of markdownIpc) {
-    expect(descriptor.expose).toBe(false);
+    expect(descriptor.expose).toBe(true);
     expect(descriptor.transport).toBe(transportByChannel[descriptor.channel]);
     if (descriptor.kind === "command") {
       expectTypeOf(descriptor).toExtend<IpcCommandDescriptor>();

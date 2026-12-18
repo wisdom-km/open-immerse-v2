@@ -20,6 +20,16 @@ const exposed = [
   "library.relocate",
   "library.revokeReadingAsset",
   "library.setProgressPage",
+  "markdown.close",
+  "markdown.getCapabilities",
+  "markdown.listRecent",
+  "markdown.onFileEvent",
+  "markdown.openExternal",
+  "markdown.openFile",
+  "markdown.openFileDropped",
+  "markdown.readFile",
+  "markdown.removeRecent",
+  "markdown.revealInFolder",
   "parsing.getParseCapabilities",
   "settings.getParseServiceStatus",
   "settings.saveParseService",
@@ -38,13 +48,31 @@ it("keeps internal commands off the registry and the preload object", () => {
 
 it("types the window and the preload return as the same exposed commands", () => {
   expectTypeOf<keyof Window["oi"]>().toEqualTypeOf<
-    "diagnostics" | "ingest" | "library" | "parsing" | "settings" | "shell"
+    | "diagnostics"
+    | "ingest"
+    | "library"
+    | "markdown"
+    | "parsing"
+    | "settings"
+    | "shell"
   >();
   expectTypeOf<keyof Window["oi"]["diagnostics"]>().toEqualTypeOf<
     "clearDebugLogs" | "exportPack" | "getState" | "revealLogs" | "setDebugMode"
   >();
   expectTypeOf<keyof Window["oi"]["library"]>().toEqualTypeOf<ExposedName>();
   expectTypeOf<keyof Window["oi"]["ingest"]>().toEqualTypeOf<"openDocument">();
+  expectTypeOf<keyof Window["oi"]["markdown"]>().toEqualTypeOf<
+    | "close"
+    | "getCapabilities"
+    | "listRecent"
+    | "onFileEvent"
+    | "openExternal"
+    | "openFile"
+    | "openFileDropped"
+    | "readFile"
+    | "removeRecent"
+    | "revealInFolder"
+  >();
   expectTypeOf<
     keyof Window["oi"]["parsing"]
   >().toEqualTypeOf<"getParseCapabilities">();

@@ -717,6 +717,6636 @@ export const ipcRegistry: readonly IpcRegistryEntry[] = [
   },
   {
     kind: "command",
+    channel: "markdown.close",
+    idempotent: false,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        fileId: {
+          minLength: 1,
+          pattern: "^[^/\\\\]+$",
+          type: "string",
+        },
+      },
+      required: ["fileId"],
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {},
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "markdown.getCapabilities",
+    idempotent: true,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {},
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        canWrite: {
+          const: false,
+          type: "boolean",
+        },
+      },
+      required: ["canWrite"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "markdown.listRecent",
+    idempotent: true,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {},
+      type: "object",
+    },
+    response: {
+      items: {
+        additionalProperties: false,
+        properties: {
+          fileName: {
+            minLength: 1,
+            pattern: "^[^/\\\\]+$",
+            type: "string",
+          },
+          folderName: {
+            minLength: 1,
+            pattern: "^[^/\\\\]+$",
+            type: "string",
+          },
+          missing: {
+            type: "boolean",
+          },
+          recentId: {
+            minLength: 1,
+            pattern: "^[^/\\\\]+$",
+            type: "string",
+          },
+        },
+        required: ["recentId", "fileName", "folderName", "missing"],
+        type: "object",
+      },
+      type: "array",
+    },
+  },
+  {
+    kind: "event",
+    channel: "markdown.onFileEvent",
+    payload: {
+      additionalProperties: false,
+      properties: {
+        change: {
+          anyOf: [
+            {
+              const: "modified",
+              type: "string",
+            },
+            {
+              const: "deleted",
+              type: "string",
+            },
+            {
+              const: "renamed",
+              type: "string",
+            },
+          ],
+        },
+        fileId: {
+          minLength: 1,
+          pattern: "^[^/\\\\]+$",
+          type: "string",
+        },
+        revision: {
+          minLength: 1,
+          pattern: "^[^/\\\\]+$",
+          type: "string",
+        },
+      },
+      required: ["fileId", "change"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "markdown.openExternal",
+    idempotent: false,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        url: {
+          type: "string",
+        },
+      },
+      required: ["url"],
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {},
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "markdown.openFile",
+    idempotent: false,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        recentId: {
+          minLength: 1,
+          pattern: "^[^/\\\\]+$",
+          type: "string",
+        },
+      },
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        doc: {
+          additionalProperties: false,
+          properties: {
+            blockCount: {
+              type: "number",
+            },
+            blocks: {
+              items: {
+                $id: "T3",
+                anyOf: [
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      id: {
+                        type: "string",
+                      },
+                      inline: {
+                        items: {
+                          $id: "T2",
+                          anyOf: [
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "text",
+                                  type: "string",
+                                },
+                                v: {
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "v", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                c: {
+                                  items: {
+                                    $ref: "T2",
+                                  },
+                                  type: "array",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  anyOf: [
+                                    {
+                                      const: "em",
+                                      type: "string",
+                                    },
+                                    {
+                                      const: "strong",
+                                      type: "string",
+                                    },
+                                    {
+                                      const: "del",
+                                      type: "string",
+                                    },
+                                  ],
+                                },
+                              },
+                              required: ["t", "c", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "code",
+                                  type: "string",
+                                },
+                                v: {
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "v", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                blocked: {
+                                  anyOf: [
+                                    {
+                                      const: "untrusted_command",
+                                      type: "string",
+                                    },
+                                    {
+                                      const: "too_long",
+                                      type: "string",
+                                    },
+                                  ],
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "math",
+                                  type: "string",
+                                },
+                                tex: {
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "tex", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                c: {
+                                  items: {
+                                    $ref: "T2",
+                                  },
+                                  type: "array",
+                                },
+                                destination: {
+                                  type: "string",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "link",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "destination", "c", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                image: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    alt: {
+                                      type: "string",
+                                    },
+                                    assetId: {
+                                      anyOf: [
+                                        {
+                                          minLength: 1,
+                                          pattern: "^[^/\\\\]+$",
+                                          type: "string",
+                                        },
+                                        {
+                                          type: "null",
+                                        },
+                                      ],
+                                    },
+                                    destination: {
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["alt", "destination", "assetId"],
+                                  type: "object",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "image",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "image", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "br",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                alias: {
+                                  type: "string",
+                                },
+                                embed: {
+                                  type: "boolean",
+                                },
+                                heading: {
+                                  type: "string",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "wikilink",
+                                  type: "string",
+                                },
+                                target: {
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "target", "embed", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                identifier: {
+                                  type: "string",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "footnote_ref",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "identifier", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                raw: {
+                                  type: "string",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "html_blocked",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "raw", "src"],
+                              type: "object",
+                            },
+                          ],
+                        },
+                        type: "array",
+                      },
+                      level: {
+                        anyOf: [
+                          {
+                            const: 1,
+                            type: "number",
+                          },
+                          {
+                            const: 2,
+                            type: "number",
+                          },
+                          {
+                            const: 3,
+                            type: "number",
+                          },
+                          {
+                            const: 4,
+                            type: "number",
+                          },
+                          {
+                            const: 5,
+                            type: "number",
+                          },
+                          {
+                            const: 6,
+                            type: "number",
+                          },
+                        ],
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "heading",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "level", "id", "inline", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      inline: {
+                        items: {
+                          $id: "T2",
+                          anyOf: [
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "text",
+                                  type: "string",
+                                },
+                                v: {
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "v", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                c: {
+                                  items: {
+                                    $ref: "T2",
+                                  },
+                                  type: "array",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  anyOf: [
+                                    {
+                                      const: "em",
+                                      type: "string",
+                                    },
+                                    {
+                                      const: "strong",
+                                      type: "string",
+                                    },
+                                    {
+                                      const: "del",
+                                      type: "string",
+                                    },
+                                  ],
+                                },
+                              },
+                              required: ["t", "c", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "code",
+                                  type: "string",
+                                },
+                                v: {
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "v", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                blocked: {
+                                  anyOf: [
+                                    {
+                                      const: "untrusted_command",
+                                      type: "string",
+                                    },
+                                    {
+                                      const: "too_long",
+                                      type: "string",
+                                    },
+                                  ],
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "math",
+                                  type: "string",
+                                },
+                                tex: {
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "tex", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                c: {
+                                  items: {
+                                    $ref: "T2",
+                                  },
+                                  type: "array",
+                                },
+                                destination: {
+                                  type: "string",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "link",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "destination", "c", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                image: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    alt: {
+                                      type: "string",
+                                    },
+                                    assetId: {
+                                      anyOf: [
+                                        {
+                                          minLength: 1,
+                                          pattern: "^[^/\\\\]+$",
+                                          type: "string",
+                                        },
+                                        {
+                                          type: "null",
+                                        },
+                                      ],
+                                    },
+                                    destination: {
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["alt", "destination", "assetId"],
+                                  type: "object",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "image",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "image", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "br",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                alias: {
+                                  type: "string",
+                                },
+                                embed: {
+                                  type: "boolean",
+                                },
+                                heading: {
+                                  type: "string",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "wikilink",
+                                  type: "string",
+                                },
+                                target: {
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "target", "embed", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                identifier: {
+                                  type: "string",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "footnote_ref",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "identifier", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                raw: {
+                                  type: "string",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "html_blocked",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "raw", "src"],
+                              type: "object",
+                            },
+                          ],
+                        },
+                        type: "array",
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "paragraph",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "inline", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      items: {
+                        items: {
+                          additionalProperties: false,
+                          properties: {
+                            blocks: {
+                              items: {
+                                $ref: "T3",
+                              },
+                              type: "array",
+                            },
+                            checked: {
+                              type: "boolean",
+                            },
+                            src: {
+                              additionalProperties: false,
+                              properties: {
+                                end: {
+                                  type: "number",
+                                },
+                                start: {
+                                  type: "number",
+                                },
+                              },
+                              required: ["start", "end"],
+                              type: "object",
+                            },
+                          },
+                          required: ["blocks", "src"],
+                          type: "object",
+                        },
+                        type: "array",
+                      },
+                      ordered: {
+                        type: "boolean",
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      start: {
+                        type: "number",
+                      },
+                      t: {
+                        const: "list",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "ordered", "items", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      blocks: {
+                        items: {
+                          $ref: "T3",
+                        },
+                        type: "array",
+                      },
+                      callout: {
+                        type: "string",
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "quote",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "blocks", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      code: {
+                        type: "string",
+                      },
+                      lang: {
+                        anyOf: [
+                          {
+                            type: "string",
+                          },
+                          {
+                            type: "null",
+                          },
+                        ],
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "code",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "lang", "code", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      blocked: {
+                        anyOf: [
+                          {
+                            const: "untrusted_command",
+                            type: "string",
+                          },
+                          {
+                            const: "too_long",
+                            type: "string",
+                          },
+                        ],
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "math",
+                        type: "string",
+                      },
+                      tex: {
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "tex", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      align: {
+                        items: {
+                          anyOf: [
+                            {
+                              const: "l",
+                              type: "string",
+                            },
+                            {
+                              const: "c",
+                              type: "string",
+                            },
+                            {
+                              const: "r",
+                              type: "string",
+                            },
+                            {
+                              type: "null",
+                            },
+                          ],
+                        },
+                        type: "array",
+                      },
+                      head: {
+                        items: {
+                          items: {
+                            $id: "T2",
+                            anyOf: [
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    const: "text",
+                                    type: "string",
+                                  },
+                                  v: {
+                                    type: "string",
+                                  },
+                                },
+                                required: ["t", "v", "src"],
+                                type: "object",
+                              },
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  c: {
+                                    items: {
+                                      $ref: "T2",
+                                    },
+                                    type: "array",
+                                  },
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    anyOf: [
+                                      {
+                                        const: "em",
+                                        type: "string",
+                                      },
+                                      {
+                                        const: "strong",
+                                        type: "string",
+                                      },
+                                      {
+                                        const: "del",
+                                        type: "string",
+                                      },
+                                    ],
+                                  },
+                                },
+                                required: ["t", "c", "src"],
+                                type: "object",
+                              },
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    const: "code",
+                                    type: "string",
+                                  },
+                                  v: {
+                                    type: "string",
+                                  },
+                                },
+                                required: ["t", "v", "src"],
+                                type: "object",
+                              },
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  blocked: {
+                                    anyOf: [
+                                      {
+                                        const: "untrusted_command",
+                                        type: "string",
+                                      },
+                                      {
+                                        const: "too_long",
+                                        type: "string",
+                                      },
+                                    ],
+                                  },
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    const: "math",
+                                    type: "string",
+                                  },
+                                  tex: {
+                                    type: "string",
+                                  },
+                                },
+                                required: ["t", "tex", "src"],
+                                type: "object",
+                              },
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  c: {
+                                    items: {
+                                      $ref: "T2",
+                                    },
+                                    type: "array",
+                                  },
+                                  destination: {
+                                    type: "string",
+                                  },
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    const: "link",
+                                    type: "string",
+                                  },
+                                },
+                                required: ["t", "destination", "c", "src"],
+                                type: "object",
+                              },
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  image: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      alt: {
+                                        type: "string",
+                                      },
+                                      assetId: {
+                                        anyOf: [
+                                          {
+                                            minLength: 1,
+                                            pattern: "^[^/\\\\]+$",
+                                            type: "string",
+                                          },
+                                          {
+                                            type: "null",
+                                          },
+                                        ],
+                                      },
+                                      destination: {
+                                        type: "string",
+                                      },
+                                    },
+                                    required: ["alt", "destination", "assetId"],
+                                    type: "object",
+                                  },
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    const: "image",
+                                    type: "string",
+                                  },
+                                },
+                                required: ["t", "image", "src"],
+                                type: "object",
+                              },
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    const: "br",
+                                    type: "string",
+                                  },
+                                },
+                                required: ["t", "src"],
+                                type: "object",
+                              },
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  alias: {
+                                    type: "string",
+                                  },
+                                  embed: {
+                                    type: "boolean",
+                                  },
+                                  heading: {
+                                    type: "string",
+                                  },
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    const: "wikilink",
+                                    type: "string",
+                                  },
+                                  target: {
+                                    type: "string",
+                                  },
+                                },
+                                required: ["t", "target", "embed", "src"],
+                                type: "object",
+                              },
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  identifier: {
+                                    type: "string",
+                                  },
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    const: "footnote_ref",
+                                    type: "string",
+                                  },
+                                },
+                                required: ["t", "identifier", "src"],
+                                type: "object",
+                              },
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  raw: {
+                                    type: "string",
+                                  },
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    const: "html_blocked",
+                                    type: "string",
+                                  },
+                                },
+                                required: ["t", "raw", "src"],
+                                type: "object",
+                              },
+                            ],
+                          },
+                          type: "array",
+                        },
+                        type: "array",
+                      },
+                      rows: {
+                        items: {
+                          items: {
+                            items: {
+                              $id: "T2",
+                              anyOf: [
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      const: "text",
+                                      type: "string",
+                                    },
+                                    v: {
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["t", "v", "src"],
+                                  type: "object",
+                                },
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    c: {
+                                      items: {
+                                        $ref: "T2",
+                                      },
+                                      type: "array",
+                                    },
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      anyOf: [
+                                        {
+                                          const: "em",
+                                          type: "string",
+                                        },
+                                        {
+                                          const: "strong",
+                                          type: "string",
+                                        },
+                                        {
+                                          const: "del",
+                                          type: "string",
+                                        },
+                                      ],
+                                    },
+                                  },
+                                  required: ["t", "c", "src"],
+                                  type: "object",
+                                },
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      const: "code",
+                                      type: "string",
+                                    },
+                                    v: {
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["t", "v", "src"],
+                                  type: "object",
+                                },
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    blocked: {
+                                      anyOf: [
+                                        {
+                                          const: "untrusted_command",
+                                          type: "string",
+                                        },
+                                        {
+                                          const: "too_long",
+                                          type: "string",
+                                        },
+                                      ],
+                                    },
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      const: "math",
+                                      type: "string",
+                                    },
+                                    tex: {
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["t", "tex", "src"],
+                                  type: "object",
+                                },
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    c: {
+                                      items: {
+                                        $ref: "T2",
+                                      },
+                                      type: "array",
+                                    },
+                                    destination: {
+                                      type: "string",
+                                    },
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      const: "link",
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["t", "destination", "c", "src"],
+                                  type: "object",
+                                },
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    image: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        alt: {
+                                          type: "string",
+                                        },
+                                        assetId: {
+                                          anyOf: [
+                                            {
+                                              minLength: 1,
+                                              pattern: "^[^/\\\\]+$",
+                                              type: "string",
+                                            },
+                                            {
+                                              type: "null",
+                                            },
+                                          ],
+                                        },
+                                        destination: {
+                                          type: "string",
+                                        },
+                                      },
+                                      required: [
+                                        "alt",
+                                        "destination",
+                                        "assetId",
+                                      ],
+                                      type: "object",
+                                    },
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      const: "image",
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["t", "image", "src"],
+                                  type: "object",
+                                },
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      const: "br",
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["t", "src"],
+                                  type: "object",
+                                },
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    alias: {
+                                      type: "string",
+                                    },
+                                    embed: {
+                                      type: "boolean",
+                                    },
+                                    heading: {
+                                      type: "string",
+                                    },
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      const: "wikilink",
+                                      type: "string",
+                                    },
+                                    target: {
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["t", "target", "embed", "src"],
+                                  type: "object",
+                                },
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    identifier: {
+                                      type: "string",
+                                    },
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      const: "footnote_ref",
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["t", "identifier", "src"],
+                                  type: "object",
+                                },
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    raw: {
+                                      type: "string",
+                                    },
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      const: "html_blocked",
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["t", "raw", "src"],
+                                  type: "object",
+                                },
+                              ],
+                            },
+                            type: "array",
+                          },
+                          type: "array",
+                        },
+                        type: "array",
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "table",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "align", "head", "rows", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      image: {
+                        additionalProperties: false,
+                        properties: {
+                          alt: {
+                            type: "string",
+                          },
+                          assetId: {
+                            anyOf: [
+                              {
+                                minLength: 1,
+                                pattern: "^[^/\\\\]+$",
+                                type: "string",
+                              },
+                              {
+                                type: "null",
+                              },
+                            ],
+                          },
+                          destination: {
+                            type: "string",
+                          },
+                        },
+                        required: ["alt", "destination", "assetId"],
+                        type: "object",
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "image",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "image", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "hr",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      raw: {
+                        type: "string",
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "html_blocked",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "raw", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      blocks: {
+                        items: {
+                          $ref: "T3",
+                        },
+                        type: "array",
+                      },
+                      identifier: {
+                        type: "string",
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "footnote_def",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "identifier", "blocks", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      crop: {
+                        anyOf: [
+                          {
+                            additionalProperties: false,
+                            properties: {
+                              assetId: {
+                                minLength: 1,
+                                pattern: "^[^/\\\\]+$",
+                                type: "string",
+                              },
+                              display: {
+                                anyOf: [
+                                  {
+                                    const: "inline",
+                                    type: "string",
+                                  },
+                                  {
+                                    const: "block",
+                                    type: "string",
+                                  },
+                                ],
+                              },
+                              fragmentId: {
+                                type: "string",
+                              },
+                              type: {
+                                const: "formula_crop",
+                                type: "string",
+                              },
+                            },
+                            required: [
+                              "type",
+                              "display",
+                              "assetId",
+                              "fragmentId",
+                            ],
+                            type: "object",
+                          },
+                          {
+                            additionalProperties: false,
+                            properties: {
+                              display: {
+                                anyOf: [
+                                  {
+                                    const: "inline",
+                                    type: "string",
+                                  },
+                                  {
+                                    const: "block",
+                                    type: "string",
+                                  },
+                                ],
+                              },
+                              fragmentId: {
+                                type: "string",
+                              },
+                              kind: {
+                                const: "page_link",
+                                type: "string",
+                              },
+                              page: {
+                                type: "number",
+                              },
+                              type: {
+                                const: "formula_crop",
+                                type: "string",
+                              },
+                            },
+                            required: [
+                              "type",
+                              "display",
+                              "kind",
+                              "page",
+                              "fragmentId",
+                            ],
+                            type: "object",
+                          },
+                        ],
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "formula_crop",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "crop", "src"],
+                    type: "object",
+                  },
+                ],
+              },
+              type: "array",
+            },
+            fileId: {
+              anyOf: [
+                {
+                  minLength: 1,
+                  pattern: "^[^/\\\\]+$",
+                  type: "string",
+                },
+                {
+                  type: "null",
+                },
+              ],
+            },
+            from: {
+              type: "number",
+            },
+            outline: {
+              items: {
+                additionalProperties: false,
+                properties: {
+                  id: {
+                    type: "string",
+                  },
+                  level: {
+                    anyOf: [
+                      {
+                        const: 1,
+                        type: "number",
+                      },
+                      {
+                        const: 2,
+                        type: "number",
+                      },
+                      {
+                        const: 3,
+                        type: "number",
+                      },
+                      {
+                        const: 4,
+                        type: "number",
+                      },
+                      {
+                        const: 5,
+                        type: "number",
+                      },
+                      {
+                        const: 6,
+                        type: "number",
+                      },
+                    ],
+                  },
+                  src: {
+                    additionalProperties: false,
+                    properties: {
+                      end: {
+                        type: "number",
+                      },
+                      start: {
+                        type: "number",
+                      },
+                    },
+                    required: ["start", "end"],
+                    type: "object",
+                  },
+                  text: {
+                    type: "string",
+                  },
+                },
+                required: ["id", "level", "text", "src"],
+                type: "object",
+              },
+              type: "array",
+            },
+            revision: {
+              minLength: 1,
+              pattern: "^[^/\\\\]+$",
+              type: "string",
+            },
+          },
+          required: [
+            "fileId",
+            "revision",
+            "blockCount",
+            "outline",
+            "from",
+            "blocks",
+          ],
+          type: "object",
+        },
+        fileName: {
+          minLength: 1,
+          pattern: "^[^/\\\\]+$",
+          type: "string",
+        },
+        links: {
+          items: {
+            anyOf: [
+              {
+                additionalProperties: false,
+                properties: {
+                  kind: {
+                    const: "external",
+                    type: "string",
+                  },
+                  raw: {
+                    type: "string",
+                  },
+                  url: {
+                    type: "string",
+                  },
+                },
+                required: ["kind", "url", "raw"],
+                type: "object",
+              },
+              {
+                additionalProperties: false,
+                properties: {
+                  kind: {
+                    const: "inactive",
+                    type: "string",
+                  },
+                  raw: {
+                    type: "string",
+                  },
+                  reason: {
+                    anyOf: [
+                      {
+                        const: "relative",
+                        type: "string",
+                      },
+                      {
+                        const: "wikilink",
+                        type: "string",
+                      },
+                      {
+                        const: "unsupported_scheme",
+                        type: "string",
+                      },
+                      {
+                        const: "anchor",
+                        type: "string",
+                      },
+                    ],
+                  },
+                },
+                required: ["kind", "raw", "reason"],
+                type: "object",
+              },
+            ],
+          },
+          type: "array",
+        },
+        source: {
+          anyOf: [
+            {
+              additionalProperties: false,
+              properties: {
+                fileId: {
+                  minLength: 1,
+                  pattern: "^[^/\\\\]+$",
+                  type: "string",
+                },
+                kind: {
+                  const: "file",
+                  type: "string",
+                },
+              },
+              required: ["kind", "fileId"],
+              type: "object",
+            },
+            {
+              additionalProperties: false,
+              properties: {
+                fileId: {
+                  minLength: 1,
+                  pattern: "^[^/\\\\]+$",
+                  type: "string",
+                },
+                kind: {
+                  const: "vault",
+                  type: "string",
+                },
+                vaultId: {
+                  minLength: 1,
+                  pattern: "^[^/\\\\]+$",
+                  type: "string",
+                },
+              },
+              required: ["kind", "vaultId", "fileId"],
+              type: "object",
+            },
+          ],
+        },
+        title: {
+          type: "string",
+        },
+        truncated: {
+          type: "boolean",
+        },
+      },
+      required: ["source", "doc", "fileName", "title", "truncated", "links"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "markdown.openFileDropped",
+    idempotent: false,
+    transport: "dropped-file",
+    request: {
+      additionalProperties: false,
+      properties: {},
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        doc: {
+          additionalProperties: false,
+          properties: {
+            blockCount: {
+              type: "number",
+            },
+            blocks: {
+              items: {
+                $id: "T3",
+                anyOf: [
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      id: {
+                        type: "string",
+                      },
+                      inline: {
+                        items: {
+                          $id: "T2",
+                          anyOf: [
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "text",
+                                  type: "string",
+                                },
+                                v: {
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "v", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                c: {
+                                  items: {
+                                    $ref: "T2",
+                                  },
+                                  type: "array",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  anyOf: [
+                                    {
+                                      const: "em",
+                                      type: "string",
+                                    },
+                                    {
+                                      const: "strong",
+                                      type: "string",
+                                    },
+                                    {
+                                      const: "del",
+                                      type: "string",
+                                    },
+                                  ],
+                                },
+                              },
+                              required: ["t", "c", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "code",
+                                  type: "string",
+                                },
+                                v: {
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "v", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                blocked: {
+                                  anyOf: [
+                                    {
+                                      const: "untrusted_command",
+                                      type: "string",
+                                    },
+                                    {
+                                      const: "too_long",
+                                      type: "string",
+                                    },
+                                  ],
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "math",
+                                  type: "string",
+                                },
+                                tex: {
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "tex", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                c: {
+                                  items: {
+                                    $ref: "T2",
+                                  },
+                                  type: "array",
+                                },
+                                destination: {
+                                  type: "string",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "link",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "destination", "c", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                image: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    alt: {
+                                      type: "string",
+                                    },
+                                    assetId: {
+                                      anyOf: [
+                                        {
+                                          minLength: 1,
+                                          pattern: "^[^/\\\\]+$",
+                                          type: "string",
+                                        },
+                                        {
+                                          type: "null",
+                                        },
+                                      ],
+                                    },
+                                    destination: {
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["alt", "destination", "assetId"],
+                                  type: "object",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "image",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "image", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "br",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                alias: {
+                                  type: "string",
+                                },
+                                embed: {
+                                  type: "boolean",
+                                },
+                                heading: {
+                                  type: "string",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "wikilink",
+                                  type: "string",
+                                },
+                                target: {
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "target", "embed", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                identifier: {
+                                  type: "string",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "footnote_ref",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "identifier", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                raw: {
+                                  type: "string",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "html_blocked",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "raw", "src"],
+                              type: "object",
+                            },
+                          ],
+                        },
+                        type: "array",
+                      },
+                      level: {
+                        anyOf: [
+                          {
+                            const: 1,
+                            type: "number",
+                          },
+                          {
+                            const: 2,
+                            type: "number",
+                          },
+                          {
+                            const: 3,
+                            type: "number",
+                          },
+                          {
+                            const: 4,
+                            type: "number",
+                          },
+                          {
+                            const: 5,
+                            type: "number",
+                          },
+                          {
+                            const: 6,
+                            type: "number",
+                          },
+                        ],
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "heading",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "level", "id", "inline", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      inline: {
+                        items: {
+                          $id: "T2",
+                          anyOf: [
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "text",
+                                  type: "string",
+                                },
+                                v: {
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "v", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                c: {
+                                  items: {
+                                    $ref: "T2",
+                                  },
+                                  type: "array",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  anyOf: [
+                                    {
+                                      const: "em",
+                                      type: "string",
+                                    },
+                                    {
+                                      const: "strong",
+                                      type: "string",
+                                    },
+                                    {
+                                      const: "del",
+                                      type: "string",
+                                    },
+                                  ],
+                                },
+                              },
+                              required: ["t", "c", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "code",
+                                  type: "string",
+                                },
+                                v: {
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "v", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                blocked: {
+                                  anyOf: [
+                                    {
+                                      const: "untrusted_command",
+                                      type: "string",
+                                    },
+                                    {
+                                      const: "too_long",
+                                      type: "string",
+                                    },
+                                  ],
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "math",
+                                  type: "string",
+                                },
+                                tex: {
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "tex", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                c: {
+                                  items: {
+                                    $ref: "T2",
+                                  },
+                                  type: "array",
+                                },
+                                destination: {
+                                  type: "string",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "link",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "destination", "c", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                image: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    alt: {
+                                      type: "string",
+                                    },
+                                    assetId: {
+                                      anyOf: [
+                                        {
+                                          minLength: 1,
+                                          pattern: "^[^/\\\\]+$",
+                                          type: "string",
+                                        },
+                                        {
+                                          type: "null",
+                                        },
+                                      ],
+                                    },
+                                    destination: {
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["alt", "destination", "assetId"],
+                                  type: "object",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "image",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "image", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "br",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                alias: {
+                                  type: "string",
+                                },
+                                embed: {
+                                  type: "boolean",
+                                },
+                                heading: {
+                                  type: "string",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "wikilink",
+                                  type: "string",
+                                },
+                                target: {
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "target", "embed", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                identifier: {
+                                  type: "string",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "footnote_ref",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "identifier", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                raw: {
+                                  type: "string",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "html_blocked",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "raw", "src"],
+                              type: "object",
+                            },
+                          ],
+                        },
+                        type: "array",
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "paragraph",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "inline", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      items: {
+                        items: {
+                          additionalProperties: false,
+                          properties: {
+                            blocks: {
+                              items: {
+                                $ref: "T3",
+                              },
+                              type: "array",
+                            },
+                            checked: {
+                              type: "boolean",
+                            },
+                            src: {
+                              additionalProperties: false,
+                              properties: {
+                                end: {
+                                  type: "number",
+                                },
+                                start: {
+                                  type: "number",
+                                },
+                              },
+                              required: ["start", "end"],
+                              type: "object",
+                            },
+                          },
+                          required: ["blocks", "src"],
+                          type: "object",
+                        },
+                        type: "array",
+                      },
+                      ordered: {
+                        type: "boolean",
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      start: {
+                        type: "number",
+                      },
+                      t: {
+                        const: "list",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "ordered", "items", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      blocks: {
+                        items: {
+                          $ref: "T3",
+                        },
+                        type: "array",
+                      },
+                      callout: {
+                        type: "string",
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "quote",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "blocks", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      code: {
+                        type: "string",
+                      },
+                      lang: {
+                        anyOf: [
+                          {
+                            type: "string",
+                          },
+                          {
+                            type: "null",
+                          },
+                        ],
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "code",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "lang", "code", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      blocked: {
+                        anyOf: [
+                          {
+                            const: "untrusted_command",
+                            type: "string",
+                          },
+                          {
+                            const: "too_long",
+                            type: "string",
+                          },
+                        ],
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "math",
+                        type: "string",
+                      },
+                      tex: {
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "tex", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      align: {
+                        items: {
+                          anyOf: [
+                            {
+                              const: "l",
+                              type: "string",
+                            },
+                            {
+                              const: "c",
+                              type: "string",
+                            },
+                            {
+                              const: "r",
+                              type: "string",
+                            },
+                            {
+                              type: "null",
+                            },
+                          ],
+                        },
+                        type: "array",
+                      },
+                      head: {
+                        items: {
+                          items: {
+                            $id: "T2",
+                            anyOf: [
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    const: "text",
+                                    type: "string",
+                                  },
+                                  v: {
+                                    type: "string",
+                                  },
+                                },
+                                required: ["t", "v", "src"],
+                                type: "object",
+                              },
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  c: {
+                                    items: {
+                                      $ref: "T2",
+                                    },
+                                    type: "array",
+                                  },
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    anyOf: [
+                                      {
+                                        const: "em",
+                                        type: "string",
+                                      },
+                                      {
+                                        const: "strong",
+                                        type: "string",
+                                      },
+                                      {
+                                        const: "del",
+                                        type: "string",
+                                      },
+                                    ],
+                                  },
+                                },
+                                required: ["t", "c", "src"],
+                                type: "object",
+                              },
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    const: "code",
+                                    type: "string",
+                                  },
+                                  v: {
+                                    type: "string",
+                                  },
+                                },
+                                required: ["t", "v", "src"],
+                                type: "object",
+                              },
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  blocked: {
+                                    anyOf: [
+                                      {
+                                        const: "untrusted_command",
+                                        type: "string",
+                                      },
+                                      {
+                                        const: "too_long",
+                                        type: "string",
+                                      },
+                                    ],
+                                  },
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    const: "math",
+                                    type: "string",
+                                  },
+                                  tex: {
+                                    type: "string",
+                                  },
+                                },
+                                required: ["t", "tex", "src"],
+                                type: "object",
+                              },
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  c: {
+                                    items: {
+                                      $ref: "T2",
+                                    },
+                                    type: "array",
+                                  },
+                                  destination: {
+                                    type: "string",
+                                  },
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    const: "link",
+                                    type: "string",
+                                  },
+                                },
+                                required: ["t", "destination", "c", "src"],
+                                type: "object",
+                              },
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  image: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      alt: {
+                                        type: "string",
+                                      },
+                                      assetId: {
+                                        anyOf: [
+                                          {
+                                            minLength: 1,
+                                            pattern: "^[^/\\\\]+$",
+                                            type: "string",
+                                          },
+                                          {
+                                            type: "null",
+                                          },
+                                        ],
+                                      },
+                                      destination: {
+                                        type: "string",
+                                      },
+                                    },
+                                    required: ["alt", "destination", "assetId"],
+                                    type: "object",
+                                  },
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    const: "image",
+                                    type: "string",
+                                  },
+                                },
+                                required: ["t", "image", "src"],
+                                type: "object",
+                              },
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    const: "br",
+                                    type: "string",
+                                  },
+                                },
+                                required: ["t", "src"],
+                                type: "object",
+                              },
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  alias: {
+                                    type: "string",
+                                  },
+                                  embed: {
+                                    type: "boolean",
+                                  },
+                                  heading: {
+                                    type: "string",
+                                  },
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    const: "wikilink",
+                                    type: "string",
+                                  },
+                                  target: {
+                                    type: "string",
+                                  },
+                                },
+                                required: ["t", "target", "embed", "src"],
+                                type: "object",
+                              },
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  identifier: {
+                                    type: "string",
+                                  },
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    const: "footnote_ref",
+                                    type: "string",
+                                  },
+                                },
+                                required: ["t", "identifier", "src"],
+                                type: "object",
+                              },
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  raw: {
+                                    type: "string",
+                                  },
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    const: "html_blocked",
+                                    type: "string",
+                                  },
+                                },
+                                required: ["t", "raw", "src"],
+                                type: "object",
+                              },
+                            ],
+                          },
+                          type: "array",
+                        },
+                        type: "array",
+                      },
+                      rows: {
+                        items: {
+                          items: {
+                            items: {
+                              $id: "T2",
+                              anyOf: [
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      const: "text",
+                                      type: "string",
+                                    },
+                                    v: {
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["t", "v", "src"],
+                                  type: "object",
+                                },
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    c: {
+                                      items: {
+                                        $ref: "T2",
+                                      },
+                                      type: "array",
+                                    },
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      anyOf: [
+                                        {
+                                          const: "em",
+                                          type: "string",
+                                        },
+                                        {
+                                          const: "strong",
+                                          type: "string",
+                                        },
+                                        {
+                                          const: "del",
+                                          type: "string",
+                                        },
+                                      ],
+                                    },
+                                  },
+                                  required: ["t", "c", "src"],
+                                  type: "object",
+                                },
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      const: "code",
+                                      type: "string",
+                                    },
+                                    v: {
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["t", "v", "src"],
+                                  type: "object",
+                                },
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    blocked: {
+                                      anyOf: [
+                                        {
+                                          const: "untrusted_command",
+                                          type: "string",
+                                        },
+                                        {
+                                          const: "too_long",
+                                          type: "string",
+                                        },
+                                      ],
+                                    },
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      const: "math",
+                                      type: "string",
+                                    },
+                                    tex: {
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["t", "tex", "src"],
+                                  type: "object",
+                                },
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    c: {
+                                      items: {
+                                        $ref: "T2",
+                                      },
+                                      type: "array",
+                                    },
+                                    destination: {
+                                      type: "string",
+                                    },
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      const: "link",
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["t", "destination", "c", "src"],
+                                  type: "object",
+                                },
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    image: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        alt: {
+                                          type: "string",
+                                        },
+                                        assetId: {
+                                          anyOf: [
+                                            {
+                                              minLength: 1,
+                                              pattern: "^[^/\\\\]+$",
+                                              type: "string",
+                                            },
+                                            {
+                                              type: "null",
+                                            },
+                                          ],
+                                        },
+                                        destination: {
+                                          type: "string",
+                                        },
+                                      },
+                                      required: [
+                                        "alt",
+                                        "destination",
+                                        "assetId",
+                                      ],
+                                      type: "object",
+                                    },
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      const: "image",
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["t", "image", "src"],
+                                  type: "object",
+                                },
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      const: "br",
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["t", "src"],
+                                  type: "object",
+                                },
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    alias: {
+                                      type: "string",
+                                    },
+                                    embed: {
+                                      type: "boolean",
+                                    },
+                                    heading: {
+                                      type: "string",
+                                    },
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      const: "wikilink",
+                                      type: "string",
+                                    },
+                                    target: {
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["t", "target", "embed", "src"],
+                                  type: "object",
+                                },
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    identifier: {
+                                      type: "string",
+                                    },
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      const: "footnote_ref",
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["t", "identifier", "src"],
+                                  type: "object",
+                                },
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    raw: {
+                                      type: "string",
+                                    },
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      const: "html_blocked",
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["t", "raw", "src"],
+                                  type: "object",
+                                },
+                              ],
+                            },
+                            type: "array",
+                          },
+                          type: "array",
+                        },
+                        type: "array",
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "table",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "align", "head", "rows", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      image: {
+                        additionalProperties: false,
+                        properties: {
+                          alt: {
+                            type: "string",
+                          },
+                          assetId: {
+                            anyOf: [
+                              {
+                                minLength: 1,
+                                pattern: "^[^/\\\\]+$",
+                                type: "string",
+                              },
+                              {
+                                type: "null",
+                              },
+                            ],
+                          },
+                          destination: {
+                            type: "string",
+                          },
+                        },
+                        required: ["alt", "destination", "assetId"],
+                        type: "object",
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "image",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "image", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "hr",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      raw: {
+                        type: "string",
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "html_blocked",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "raw", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      blocks: {
+                        items: {
+                          $ref: "T3",
+                        },
+                        type: "array",
+                      },
+                      identifier: {
+                        type: "string",
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "footnote_def",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "identifier", "blocks", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      crop: {
+                        anyOf: [
+                          {
+                            additionalProperties: false,
+                            properties: {
+                              assetId: {
+                                minLength: 1,
+                                pattern: "^[^/\\\\]+$",
+                                type: "string",
+                              },
+                              display: {
+                                anyOf: [
+                                  {
+                                    const: "inline",
+                                    type: "string",
+                                  },
+                                  {
+                                    const: "block",
+                                    type: "string",
+                                  },
+                                ],
+                              },
+                              fragmentId: {
+                                type: "string",
+                              },
+                              type: {
+                                const: "formula_crop",
+                                type: "string",
+                              },
+                            },
+                            required: [
+                              "type",
+                              "display",
+                              "assetId",
+                              "fragmentId",
+                            ],
+                            type: "object",
+                          },
+                          {
+                            additionalProperties: false,
+                            properties: {
+                              display: {
+                                anyOf: [
+                                  {
+                                    const: "inline",
+                                    type: "string",
+                                  },
+                                  {
+                                    const: "block",
+                                    type: "string",
+                                  },
+                                ],
+                              },
+                              fragmentId: {
+                                type: "string",
+                              },
+                              kind: {
+                                const: "page_link",
+                                type: "string",
+                              },
+                              page: {
+                                type: "number",
+                              },
+                              type: {
+                                const: "formula_crop",
+                                type: "string",
+                              },
+                            },
+                            required: [
+                              "type",
+                              "display",
+                              "kind",
+                              "page",
+                              "fragmentId",
+                            ],
+                            type: "object",
+                          },
+                        ],
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "formula_crop",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "crop", "src"],
+                    type: "object",
+                  },
+                ],
+              },
+              type: "array",
+            },
+            fileId: {
+              anyOf: [
+                {
+                  minLength: 1,
+                  pattern: "^[^/\\\\]+$",
+                  type: "string",
+                },
+                {
+                  type: "null",
+                },
+              ],
+            },
+            from: {
+              type: "number",
+            },
+            outline: {
+              items: {
+                additionalProperties: false,
+                properties: {
+                  id: {
+                    type: "string",
+                  },
+                  level: {
+                    anyOf: [
+                      {
+                        const: 1,
+                        type: "number",
+                      },
+                      {
+                        const: 2,
+                        type: "number",
+                      },
+                      {
+                        const: 3,
+                        type: "number",
+                      },
+                      {
+                        const: 4,
+                        type: "number",
+                      },
+                      {
+                        const: 5,
+                        type: "number",
+                      },
+                      {
+                        const: 6,
+                        type: "number",
+                      },
+                    ],
+                  },
+                  src: {
+                    additionalProperties: false,
+                    properties: {
+                      end: {
+                        type: "number",
+                      },
+                      start: {
+                        type: "number",
+                      },
+                    },
+                    required: ["start", "end"],
+                    type: "object",
+                  },
+                  text: {
+                    type: "string",
+                  },
+                },
+                required: ["id", "level", "text", "src"],
+                type: "object",
+              },
+              type: "array",
+            },
+            revision: {
+              minLength: 1,
+              pattern: "^[^/\\\\]+$",
+              type: "string",
+            },
+          },
+          required: [
+            "fileId",
+            "revision",
+            "blockCount",
+            "outline",
+            "from",
+            "blocks",
+          ],
+          type: "object",
+        },
+        fileName: {
+          minLength: 1,
+          pattern: "^[^/\\\\]+$",
+          type: "string",
+        },
+        links: {
+          items: {
+            anyOf: [
+              {
+                additionalProperties: false,
+                properties: {
+                  kind: {
+                    const: "external",
+                    type: "string",
+                  },
+                  raw: {
+                    type: "string",
+                  },
+                  url: {
+                    type: "string",
+                  },
+                },
+                required: ["kind", "url", "raw"],
+                type: "object",
+              },
+              {
+                additionalProperties: false,
+                properties: {
+                  kind: {
+                    const: "inactive",
+                    type: "string",
+                  },
+                  raw: {
+                    type: "string",
+                  },
+                  reason: {
+                    anyOf: [
+                      {
+                        const: "relative",
+                        type: "string",
+                      },
+                      {
+                        const: "wikilink",
+                        type: "string",
+                      },
+                      {
+                        const: "unsupported_scheme",
+                        type: "string",
+                      },
+                      {
+                        const: "anchor",
+                        type: "string",
+                      },
+                    ],
+                  },
+                },
+                required: ["kind", "raw", "reason"],
+                type: "object",
+              },
+            ],
+          },
+          type: "array",
+        },
+        source: {
+          anyOf: [
+            {
+              additionalProperties: false,
+              properties: {
+                fileId: {
+                  minLength: 1,
+                  pattern: "^[^/\\\\]+$",
+                  type: "string",
+                },
+                kind: {
+                  const: "file",
+                  type: "string",
+                },
+              },
+              required: ["kind", "fileId"],
+              type: "object",
+            },
+            {
+              additionalProperties: false,
+              properties: {
+                fileId: {
+                  minLength: 1,
+                  pattern: "^[^/\\\\]+$",
+                  type: "string",
+                },
+                kind: {
+                  const: "vault",
+                  type: "string",
+                },
+                vaultId: {
+                  minLength: 1,
+                  pattern: "^[^/\\\\]+$",
+                  type: "string",
+                },
+              },
+              required: ["kind", "vaultId", "fileId"],
+              type: "object",
+            },
+          ],
+        },
+        title: {
+          type: "string",
+        },
+        truncated: {
+          type: "boolean",
+        },
+      },
+      required: ["source", "doc", "fileName", "title", "truncated", "links"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "markdown.readFile",
+    idempotent: true,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        source: {
+          anyOf: [
+            {
+              additionalProperties: false,
+              properties: {
+                fileId: {
+                  minLength: 1,
+                  pattern: "^[^/\\\\]+$",
+                  type: "string",
+                },
+                kind: {
+                  const: "file",
+                  type: "string",
+                },
+              },
+              required: ["kind", "fileId"],
+              type: "object",
+            },
+            {
+              additionalProperties: false,
+              properties: {
+                fileId: {
+                  minLength: 1,
+                  pattern: "^[^/\\\\]+$",
+                  type: "string",
+                },
+                kind: {
+                  const: "vault",
+                  type: "string",
+                },
+                vaultId: {
+                  minLength: 1,
+                  pattern: "^[^/\\\\]+$",
+                  type: "string",
+                },
+              },
+              required: ["kind", "vaultId", "fileId"],
+              type: "object",
+            },
+          ],
+        },
+      },
+      required: ["source"],
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        doc: {
+          additionalProperties: false,
+          properties: {
+            blockCount: {
+              type: "number",
+            },
+            blocks: {
+              items: {
+                $id: "T3",
+                anyOf: [
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      id: {
+                        type: "string",
+                      },
+                      inline: {
+                        items: {
+                          $id: "T2",
+                          anyOf: [
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "text",
+                                  type: "string",
+                                },
+                                v: {
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "v", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                c: {
+                                  items: {
+                                    $ref: "T2",
+                                  },
+                                  type: "array",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  anyOf: [
+                                    {
+                                      const: "em",
+                                      type: "string",
+                                    },
+                                    {
+                                      const: "strong",
+                                      type: "string",
+                                    },
+                                    {
+                                      const: "del",
+                                      type: "string",
+                                    },
+                                  ],
+                                },
+                              },
+                              required: ["t", "c", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "code",
+                                  type: "string",
+                                },
+                                v: {
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "v", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                blocked: {
+                                  anyOf: [
+                                    {
+                                      const: "untrusted_command",
+                                      type: "string",
+                                    },
+                                    {
+                                      const: "too_long",
+                                      type: "string",
+                                    },
+                                  ],
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "math",
+                                  type: "string",
+                                },
+                                tex: {
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "tex", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                c: {
+                                  items: {
+                                    $ref: "T2",
+                                  },
+                                  type: "array",
+                                },
+                                destination: {
+                                  type: "string",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "link",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "destination", "c", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                image: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    alt: {
+                                      type: "string",
+                                    },
+                                    assetId: {
+                                      anyOf: [
+                                        {
+                                          minLength: 1,
+                                          pattern: "^[^/\\\\]+$",
+                                          type: "string",
+                                        },
+                                        {
+                                          type: "null",
+                                        },
+                                      ],
+                                    },
+                                    destination: {
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["alt", "destination", "assetId"],
+                                  type: "object",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "image",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "image", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "br",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                alias: {
+                                  type: "string",
+                                },
+                                embed: {
+                                  type: "boolean",
+                                },
+                                heading: {
+                                  type: "string",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "wikilink",
+                                  type: "string",
+                                },
+                                target: {
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "target", "embed", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                identifier: {
+                                  type: "string",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "footnote_ref",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "identifier", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                raw: {
+                                  type: "string",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "html_blocked",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "raw", "src"],
+                              type: "object",
+                            },
+                          ],
+                        },
+                        type: "array",
+                      },
+                      level: {
+                        anyOf: [
+                          {
+                            const: 1,
+                            type: "number",
+                          },
+                          {
+                            const: 2,
+                            type: "number",
+                          },
+                          {
+                            const: 3,
+                            type: "number",
+                          },
+                          {
+                            const: 4,
+                            type: "number",
+                          },
+                          {
+                            const: 5,
+                            type: "number",
+                          },
+                          {
+                            const: 6,
+                            type: "number",
+                          },
+                        ],
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "heading",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "level", "id", "inline", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      inline: {
+                        items: {
+                          $id: "T2",
+                          anyOf: [
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "text",
+                                  type: "string",
+                                },
+                                v: {
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "v", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                c: {
+                                  items: {
+                                    $ref: "T2",
+                                  },
+                                  type: "array",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  anyOf: [
+                                    {
+                                      const: "em",
+                                      type: "string",
+                                    },
+                                    {
+                                      const: "strong",
+                                      type: "string",
+                                    },
+                                    {
+                                      const: "del",
+                                      type: "string",
+                                    },
+                                  ],
+                                },
+                              },
+                              required: ["t", "c", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "code",
+                                  type: "string",
+                                },
+                                v: {
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "v", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                blocked: {
+                                  anyOf: [
+                                    {
+                                      const: "untrusted_command",
+                                      type: "string",
+                                    },
+                                    {
+                                      const: "too_long",
+                                      type: "string",
+                                    },
+                                  ],
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "math",
+                                  type: "string",
+                                },
+                                tex: {
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "tex", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                c: {
+                                  items: {
+                                    $ref: "T2",
+                                  },
+                                  type: "array",
+                                },
+                                destination: {
+                                  type: "string",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "link",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "destination", "c", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                image: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    alt: {
+                                      type: "string",
+                                    },
+                                    assetId: {
+                                      anyOf: [
+                                        {
+                                          minLength: 1,
+                                          pattern: "^[^/\\\\]+$",
+                                          type: "string",
+                                        },
+                                        {
+                                          type: "null",
+                                        },
+                                      ],
+                                    },
+                                    destination: {
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["alt", "destination", "assetId"],
+                                  type: "object",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "image",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "image", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "br",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                alias: {
+                                  type: "string",
+                                },
+                                embed: {
+                                  type: "boolean",
+                                },
+                                heading: {
+                                  type: "string",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "wikilink",
+                                  type: "string",
+                                },
+                                target: {
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "target", "embed", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                identifier: {
+                                  type: "string",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "footnote_ref",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "identifier", "src"],
+                              type: "object",
+                            },
+                            {
+                              additionalProperties: false,
+                              properties: {
+                                raw: {
+                                  type: "string",
+                                },
+                                src: {
+                                  additionalProperties: false,
+                                  properties: {
+                                    end: {
+                                      type: "number",
+                                    },
+                                    start: {
+                                      type: "number",
+                                    },
+                                  },
+                                  required: ["start", "end"],
+                                  type: "object",
+                                },
+                                t: {
+                                  const: "html_blocked",
+                                  type: "string",
+                                },
+                              },
+                              required: ["t", "raw", "src"],
+                              type: "object",
+                            },
+                          ],
+                        },
+                        type: "array",
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "paragraph",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "inline", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      items: {
+                        items: {
+                          additionalProperties: false,
+                          properties: {
+                            blocks: {
+                              items: {
+                                $ref: "T3",
+                              },
+                              type: "array",
+                            },
+                            checked: {
+                              type: "boolean",
+                            },
+                            src: {
+                              additionalProperties: false,
+                              properties: {
+                                end: {
+                                  type: "number",
+                                },
+                                start: {
+                                  type: "number",
+                                },
+                              },
+                              required: ["start", "end"],
+                              type: "object",
+                            },
+                          },
+                          required: ["blocks", "src"],
+                          type: "object",
+                        },
+                        type: "array",
+                      },
+                      ordered: {
+                        type: "boolean",
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      start: {
+                        type: "number",
+                      },
+                      t: {
+                        const: "list",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "ordered", "items", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      blocks: {
+                        items: {
+                          $ref: "T3",
+                        },
+                        type: "array",
+                      },
+                      callout: {
+                        type: "string",
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "quote",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "blocks", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      code: {
+                        type: "string",
+                      },
+                      lang: {
+                        anyOf: [
+                          {
+                            type: "string",
+                          },
+                          {
+                            type: "null",
+                          },
+                        ],
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "code",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "lang", "code", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      blocked: {
+                        anyOf: [
+                          {
+                            const: "untrusted_command",
+                            type: "string",
+                          },
+                          {
+                            const: "too_long",
+                            type: "string",
+                          },
+                        ],
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "math",
+                        type: "string",
+                      },
+                      tex: {
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "tex", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      align: {
+                        items: {
+                          anyOf: [
+                            {
+                              const: "l",
+                              type: "string",
+                            },
+                            {
+                              const: "c",
+                              type: "string",
+                            },
+                            {
+                              const: "r",
+                              type: "string",
+                            },
+                            {
+                              type: "null",
+                            },
+                          ],
+                        },
+                        type: "array",
+                      },
+                      head: {
+                        items: {
+                          items: {
+                            $id: "T2",
+                            anyOf: [
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    const: "text",
+                                    type: "string",
+                                  },
+                                  v: {
+                                    type: "string",
+                                  },
+                                },
+                                required: ["t", "v", "src"],
+                                type: "object",
+                              },
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  c: {
+                                    items: {
+                                      $ref: "T2",
+                                    },
+                                    type: "array",
+                                  },
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    anyOf: [
+                                      {
+                                        const: "em",
+                                        type: "string",
+                                      },
+                                      {
+                                        const: "strong",
+                                        type: "string",
+                                      },
+                                      {
+                                        const: "del",
+                                        type: "string",
+                                      },
+                                    ],
+                                  },
+                                },
+                                required: ["t", "c", "src"],
+                                type: "object",
+                              },
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    const: "code",
+                                    type: "string",
+                                  },
+                                  v: {
+                                    type: "string",
+                                  },
+                                },
+                                required: ["t", "v", "src"],
+                                type: "object",
+                              },
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  blocked: {
+                                    anyOf: [
+                                      {
+                                        const: "untrusted_command",
+                                        type: "string",
+                                      },
+                                      {
+                                        const: "too_long",
+                                        type: "string",
+                                      },
+                                    ],
+                                  },
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    const: "math",
+                                    type: "string",
+                                  },
+                                  tex: {
+                                    type: "string",
+                                  },
+                                },
+                                required: ["t", "tex", "src"],
+                                type: "object",
+                              },
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  c: {
+                                    items: {
+                                      $ref: "T2",
+                                    },
+                                    type: "array",
+                                  },
+                                  destination: {
+                                    type: "string",
+                                  },
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    const: "link",
+                                    type: "string",
+                                  },
+                                },
+                                required: ["t", "destination", "c", "src"],
+                                type: "object",
+                              },
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  image: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      alt: {
+                                        type: "string",
+                                      },
+                                      assetId: {
+                                        anyOf: [
+                                          {
+                                            minLength: 1,
+                                            pattern: "^[^/\\\\]+$",
+                                            type: "string",
+                                          },
+                                          {
+                                            type: "null",
+                                          },
+                                        ],
+                                      },
+                                      destination: {
+                                        type: "string",
+                                      },
+                                    },
+                                    required: ["alt", "destination", "assetId"],
+                                    type: "object",
+                                  },
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    const: "image",
+                                    type: "string",
+                                  },
+                                },
+                                required: ["t", "image", "src"],
+                                type: "object",
+                              },
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    const: "br",
+                                    type: "string",
+                                  },
+                                },
+                                required: ["t", "src"],
+                                type: "object",
+                              },
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  alias: {
+                                    type: "string",
+                                  },
+                                  embed: {
+                                    type: "boolean",
+                                  },
+                                  heading: {
+                                    type: "string",
+                                  },
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    const: "wikilink",
+                                    type: "string",
+                                  },
+                                  target: {
+                                    type: "string",
+                                  },
+                                },
+                                required: ["t", "target", "embed", "src"],
+                                type: "object",
+                              },
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  identifier: {
+                                    type: "string",
+                                  },
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    const: "footnote_ref",
+                                    type: "string",
+                                  },
+                                },
+                                required: ["t", "identifier", "src"],
+                                type: "object",
+                              },
+                              {
+                                additionalProperties: false,
+                                properties: {
+                                  raw: {
+                                    type: "string",
+                                  },
+                                  src: {
+                                    additionalProperties: false,
+                                    properties: {
+                                      end: {
+                                        type: "number",
+                                      },
+                                      start: {
+                                        type: "number",
+                                      },
+                                    },
+                                    required: ["start", "end"],
+                                    type: "object",
+                                  },
+                                  t: {
+                                    const: "html_blocked",
+                                    type: "string",
+                                  },
+                                },
+                                required: ["t", "raw", "src"],
+                                type: "object",
+                              },
+                            ],
+                          },
+                          type: "array",
+                        },
+                        type: "array",
+                      },
+                      rows: {
+                        items: {
+                          items: {
+                            items: {
+                              $id: "T2",
+                              anyOf: [
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      const: "text",
+                                      type: "string",
+                                    },
+                                    v: {
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["t", "v", "src"],
+                                  type: "object",
+                                },
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    c: {
+                                      items: {
+                                        $ref: "T2",
+                                      },
+                                      type: "array",
+                                    },
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      anyOf: [
+                                        {
+                                          const: "em",
+                                          type: "string",
+                                        },
+                                        {
+                                          const: "strong",
+                                          type: "string",
+                                        },
+                                        {
+                                          const: "del",
+                                          type: "string",
+                                        },
+                                      ],
+                                    },
+                                  },
+                                  required: ["t", "c", "src"],
+                                  type: "object",
+                                },
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      const: "code",
+                                      type: "string",
+                                    },
+                                    v: {
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["t", "v", "src"],
+                                  type: "object",
+                                },
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    blocked: {
+                                      anyOf: [
+                                        {
+                                          const: "untrusted_command",
+                                          type: "string",
+                                        },
+                                        {
+                                          const: "too_long",
+                                          type: "string",
+                                        },
+                                      ],
+                                    },
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      const: "math",
+                                      type: "string",
+                                    },
+                                    tex: {
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["t", "tex", "src"],
+                                  type: "object",
+                                },
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    c: {
+                                      items: {
+                                        $ref: "T2",
+                                      },
+                                      type: "array",
+                                    },
+                                    destination: {
+                                      type: "string",
+                                    },
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      const: "link",
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["t", "destination", "c", "src"],
+                                  type: "object",
+                                },
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    image: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        alt: {
+                                          type: "string",
+                                        },
+                                        assetId: {
+                                          anyOf: [
+                                            {
+                                              minLength: 1,
+                                              pattern: "^[^/\\\\]+$",
+                                              type: "string",
+                                            },
+                                            {
+                                              type: "null",
+                                            },
+                                          ],
+                                        },
+                                        destination: {
+                                          type: "string",
+                                        },
+                                      },
+                                      required: [
+                                        "alt",
+                                        "destination",
+                                        "assetId",
+                                      ],
+                                      type: "object",
+                                    },
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      const: "image",
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["t", "image", "src"],
+                                  type: "object",
+                                },
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      const: "br",
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["t", "src"],
+                                  type: "object",
+                                },
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    alias: {
+                                      type: "string",
+                                    },
+                                    embed: {
+                                      type: "boolean",
+                                    },
+                                    heading: {
+                                      type: "string",
+                                    },
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      const: "wikilink",
+                                      type: "string",
+                                    },
+                                    target: {
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["t", "target", "embed", "src"],
+                                  type: "object",
+                                },
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    identifier: {
+                                      type: "string",
+                                    },
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      const: "footnote_ref",
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["t", "identifier", "src"],
+                                  type: "object",
+                                },
+                                {
+                                  additionalProperties: false,
+                                  properties: {
+                                    raw: {
+                                      type: "string",
+                                    },
+                                    src: {
+                                      additionalProperties: false,
+                                      properties: {
+                                        end: {
+                                          type: "number",
+                                        },
+                                        start: {
+                                          type: "number",
+                                        },
+                                      },
+                                      required: ["start", "end"],
+                                      type: "object",
+                                    },
+                                    t: {
+                                      const: "html_blocked",
+                                      type: "string",
+                                    },
+                                  },
+                                  required: ["t", "raw", "src"],
+                                  type: "object",
+                                },
+                              ],
+                            },
+                            type: "array",
+                          },
+                          type: "array",
+                        },
+                        type: "array",
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "table",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "align", "head", "rows", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      image: {
+                        additionalProperties: false,
+                        properties: {
+                          alt: {
+                            type: "string",
+                          },
+                          assetId: {
+                            anyOf: [
+                              {
+                                minLength: 1,
+                                pattern: "^[^/\\\\]+$",
+                                type: "string",
+                              },
+                              {
+                                type: "null",
+                              },
+                            ],
+                          },
+                          destination: {
+                            type: "string",
+                          },
+                        },
+                        required: ["alt", "destination", "assetId"],
+                        type: "object",
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "image",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "image", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "hr",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      raw: {
+                        type: "string",
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "html_blocked",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "raw", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      blocks: {
+                        items: {
+                          $ref: "T3",
+                        },
+                        type: "array",
+                      },
+                      identifier: {
+                        type: "string",
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "footnote_def",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "identifier", "blocks", "src"],
+                    type: "object",
+                  },
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      crop: {
+                        anyOf: [
+                          {
+                            additionalProperties: false,
+                            properties: {
+                              assetId: {
+                                minLength: 1,
+                                pattern: "^[^/\\\\]+$",
+                                type: "string",
+                              },
+                              display: {
+                                anyOf: [
+                                  {
+                                    const: "inline",
+                                    type: "string",
+                                  },
+                                  {
+                                    const: "block",
+                                    type: "string",
+                                  },
+                                ],
+                              },
+                              fragmentId: {
+                                type: "string",
+                              },
+                              type: {
+                                const: "formula_crop",
+                                type: "string",
+                              },
+                            },
+                            required: [
+                              "type",
+                              "display",
+                              "assetId",
+                              "fragmentId",
+                            ],
+                            type: "object",
+                          },
+                          {
+                            additionalProperties: false,
+                            properties: {
+                              display: {
+                                anyOf: [
+                                  {
+                                    const: "inline",
+                                    type: "string",
+                                  },
+                                  {
+                                    const: "block",
+                                    type: "string",
+                                  },
+                                ],
+                              },
+                              fragmentId: {
+                                type: "string",
+                              },
+                              kind: {
+                                const: "page_link",
+                                type: "string",
+                              },
+                              page: {
+                                type: "number",
+                              },
+                              type: {
+                                const: "formula_crop",
+                                type: "string",
+                              },
+                            },
+                            required: [
+                              "type",
+                              "display",
+                              "kind",
+                              "page",
+                              "fragmentId",
+                            ],
+                            type: "object",
+                          },
+                        ],
+                      },
+                      src: {
+                        additionalProperties: false,
+                        properties: {
+                          end: {
+                            type: "number",
+                          },
+                          start: {
+                            type: "number",
+                          },
+                        },
+                        required: ["start", "end"],
+                        type: "object",
+                      },
+                      t: {
+                        const: "formula_crop",
+                        type: "string",
+                      },
+                    },
+                    required: ["t", "crop", "src"],
+                    type: "object",
+                  },
+                ],
+              },
+              type: "array",
+            },
+            fileId: {
+              anyOf: [
+                {
+                  minLength: 1,
+                  pattern: "^[^/\\\\]+$",
+                  type: "string",
+                },
+                {
+                  type: "null",
+                },
+              ],
+            },
+            from: {
+              type: "number",
+            },
+            outline: {
+              items: {
+                additionalProperties: false,
+                properties: {
+                  id: {
+                    type: "string",
+                  },
+                  level: {
+                    anyOf: [
+                      {
+                        const: 1,
+                        type: "number",
+                      },
+                      {
+                        const: 2,
+                        type: "number",
+                      },
+                      {
+                        const: 3,
+                        type: "number",
+                      },
+                      {
+                        const: 4,
+                        type: "number",
+                      },
+                      {
+                        const: 5,
+                        type: "number",
+                      },
+                      {
+                        const: 6,
+                        type: "number",
+                      },
+                    ],
+                  },
+                  src: {
+                    additionalProperties: false,
+                    properties: {
+                      end: {
+                        type: "number",
+                      },
+                      start: {
+                        type: "number",
+                      },
+                    },
+                    required: ["start", "end"],
+                    type: "object",
+                  },
+                  text: {
+                    type: "string",
+                  },
+                },
+                required: ["id", "level", "text", "src"],
+                type: "object",
+              },
+              type: "array",
+            },
+            revision: {
+              minLength: 1,
+              pattern: "^[^/\\\\]+$",
+              type: "string",
+            },
+          },
+          required: [
+            "fileId",
+            "revision",
+            "blockCount",
+            "outline",
+            "from",
+            "blocks",
+          ],
+          type: "object",
+        },
+        fileName: {
+          minLength: 1,
+          pattern: "^[^/\\\\]+$",
+          type: "string",
+        },
+        links: {
+          items: {
+            anyOf: [
+              {
+                additionalProperties: false,
+                properties: {
+                  kind: {
+                    const: "external",
+                    type: "string",
+                  },
+                  raw: {
+                    type: "string",
+                  },
+                  url: {
+                    type: "string",
+                  },
+                },
+                required: ["kind", "url", "raw"],
+                type: "object",
+              },
+              {
+                additionalProperties: false,
+                properties: {
+                  kind: {
+                    const: "inactive",
+                    type: "string",
+                  },
+                  raw: {
+                    type: "string",
+                  },
+                  reason: {
+                    anyOf: [
+                      {
+                        const: "relative",
+                        type: "string",
+                      },
+                      {
+                        const: "wikilink",
+                        type: "string",
+                      },
+                      {
+                        const: "unsupported_scheme",
+                        type: "string",
+                      },
+                      {
+                        const: "anchor",
+                        type: "string",
+                      },
+                    ],
+                  },
+                },
+                required: ["kind", "raw", "reason"],
+                type: "object",
+              },
+            ],
+          },
+          type: "array",
+        },
+        source: {
+          anyOf: [
+            {
+              additionalProperties: false,
+              properties: {
+                fileId: {
+                  minLength: 1,
+                  pattern: "^[^/\\\\]+$",
+                  type: "string",
+                },
+                kind: {
+                  const: "file",
+                  type: "string",
+                },
+              },
+              required: ["kind", "fileId"],
+              type: "object",
+            },
+            {
+              additionalProperties: false,
+              properties: {
+                fileId: {
+                  minLength: 1,
+                  pattern: "^[^/\\\\]+$",
+                  type: "string",
+                },
+                kind: {
+                  const: "vault",
+                  type: "string",
+                },
+                vaultId: {
+                  minLength: 1,
+                  pattern: "^[^/\\\\]+$",
+                  type: "string",
+                },
+              },
+              required: ["kind", "vaultId", "fileId"],
+              type: "object",
+            },
+          ],
+        },
+        title: {
+          type: "string",
+        },
+        truncated: {
+          type: "boolean",
+        },
+      },
+      required: ["source", "doc", "fileName", "title", "truncated", "links"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "markdown.removeRecent",
+    idempotent: false,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        recentId: {
+          minLength: 1,
+          pattern: "^[^/\\\\]+$",
+          type: "string",
+        },
+      },
+      required: ["recentId"],
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {},
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "markdown.revealInFolder",
+    idempotent: false,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        fileId: {
+          minLength: 1,
+          pattern: "^[^/\\\\]+$",
+          type: "string",
+        },
+      },
+      required: ["fileId"],
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {},
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
     channel: "parsing.getParseCapabilities",
     idempotent: true,
     transport: "invoke",

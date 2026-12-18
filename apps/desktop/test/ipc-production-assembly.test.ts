@@ -25,6 +25,15 @@ it("covers the generated registry with the production command list", () => {
   handlers.set("diagnostics.revealLogs", unusedHandler);
   handlers.set("diagnostics.setDebugMode", unusedHandler);
   handlers.set("shell.reportViewMenu", unusedHandler);
+  handlers.set("markdown.openFile", unusedHandler);
+  handlers.set("markdown.openFileDropped", unusedHandler);
+  handlers.set("markdown.close", unusedHandler);
+  handlers.set("markdown.listRecent", unusedHandler);
+  handlers.set("markdown.getCapabilities", unusedHandler);
+  handlers.set("markdown.readFile", unusedHandler);
+  handlers.set("markdown.removeRecent", unusedHandler);
+  handlers.set("markdown.revealInFolder", unusedHandler);
+  handlers.set("markdown.openExternal", unusedHandler);
   const count = registerIpcRouter({
     registry: ipcRegistry,
     handlers,
