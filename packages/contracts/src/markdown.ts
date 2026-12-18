@@ -40,6 +40,23 @@ export type MdImageRef = Readonly<{
   assetId: AssetId | null;
 }>;
 
+/**
+ * 链接分类。external 只用于 http / https / mailto。
+ * inactive 的 anchor 只标记同文件的 #标题，不表示要滚动。
+ * 不含笔记跳转，也不含库内 PDF 跳转。
+ */
+export type ResolvedLink =
+  | Readonly<{
+      kind: "external";
+      url: string;
+      raw: string;
+    }>
+  | Readonly<{
+      kind: "inactive";
+      raw: string;
+      reason: "relative" | "wikilink" | "unsupported_scheme" | "anchor";
+    }>;
+
 export type MdInline =
   | Readonly<{ t: "text"; v: string; src: SourceSpan }>
   | Readonly<{
@@ -139,7 +156,7 @@ export type MdDocument = Readonly<{
   revision: string;
   blocks: readonly MdBlock[];
   headings: readonly MdHeading[];
-  links: readonly [];
+  links: readonly ResolvedLink[];
   truncated: boolean;
 }>;
 

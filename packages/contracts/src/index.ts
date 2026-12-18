@@ -62,6 +62,7 @@ export type {
   MdWriteError,
   MdWriteErrorCode,
   MdWriteSignal,
+  ResolvedLink,
   SourceSpan,
   WriteFileInput,
   WriteFileResult,
@@ -123,7 +124,11 @@ export {
   markdownIpc,
   onMarkdownFileEvent,
   openMarkdownDropped,
+  openMarkdownExternal,
   openMarkdownFile,
+  readMarkdownFile,
+  removeMarkdownRecent,
+  revealMarkdownInFolder,
 } from "./ipc/markdown.js";
 export type {
   ReadingAssetChannel,
