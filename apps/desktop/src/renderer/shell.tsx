@@ -10,7 +10,18 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 
+import {
+  blockLibraryInput,
+  focusLibrary,
+  selectedTitle,
+} from "./library-scene.js";
+import { MarkdownShell } from "./markdown-shell.js";
 import { desktopReaderClient } from "./reader-client.js";
+import {
+  createReaderViewReporter,
+  readViewMenuShell,
+  type ReaderViewSlot,
+} from "./reader-view-report.js";
 import {
   desktopDiagnosticsClient,
   desktopSettingsClient,
@@ -19,7 +30,6 @@ import {
   goToPageEvent,
   historyBackEvent,
   historyForwardEvent,
-  openFileEvent,
   openSettingsEvent,
   returnLibraryEvent,
   viewBilingualEvent,
@@ -30,8 +40,12 @@ import {
   zoomInEvent,
   zoomOutEvent,
 } from "./shell-events.js";
+import { useMarkdownReader } from "./use-markdown-reader.js";
+import { useMarkdownRecent } from "./use-markdown-recent.js";
 
 const client = desktopReaderClient();
+
+export { createReaderViewReporter, type ReaderViewSlot };
 
 type MenuNav = {
   readonly back: () => void;
@@ -57,13 +71,26 @@ export function Shell(): ReactElement {
   const [title, setTitle] = useState("");
   const leaveRef = useRef<(() => void) | undefined>(undefined);
   const navRef = useRef<MenuNav | undefined>(undefined);
+  const recent = useMarkdownRecent();
+  const markdown = useMarkdownReader(() => {
+    void recent.refresh();
+  });
+  const wasMarkdownOpen = useRef(false);
   const bindLeave = useCallback((leave: (() => void) | undefined) => {
     leaveRef.current = leave;
   }, []);
   const bindNav = useCallback((nav: MenuNav | undefined) => {
     navRef.current = nav;
   }, []);
-  useEffect(() => blockLibraryInput(openId !== undefined), [openId]);
+  const reading = openId !== undefined || markdown.open;
+  useEffect(() => blockLibraryInput(reading), [reading]);
+  useEffect(() => {
+    const wasOpen = wasMarkdownOpen.current;
+    wasMarkdownOpen.current = markdown.open;
+    if (wasOpen && !markdown.open && !settingsOpen) {
+      focusLibrary();
+    }
+  }, [markdown.open, settingsOpen]);
   useEffect(() => {
     const onEvent = (event: Event): void => {
       if (event.type === openSettingsEvent) {
@@ -95,7 +122,7 @@ export function Shell(): ReactElement {
       for (const name of names) window.removeEventListener(name, onEvent);
     };
   }, []);
-  const libraryBlocked = settingsOpen || openId !== undefined;
+  const libraryBlocked = settingsOpen || reading;
   return (
     <>
       <div
@@ -103,10 +130,15 @@ export function Shell(): ReactElement {
         inert={libraryBlocked ? true : undefined}
       >
         <LibraryApp
+          markdownRecent={recent.items}
           onOpen={(id) => {
             setTitle(selectedTitle());
             setOpenId(id);
           }}
+          onOpenMarkdown={markdown.openRecent}
+          onRemoveMarkdownRecent={recent.remove}
+          onRevealMarkdownRecent={recent.reveal}
+          onMarkdownImportResult={markdown.onImportResult}
         />
       </div>
       {openId === undefined ? null : (
@@ -132,6 +164,17 @@ export function Shell(): ReactElement {
           />
         </div>
       )}
+      {markdown.open ? (
+        <MarkdownShell
+          view={markdown.view}
+          settingsOpen={settingsOpen}
+          restoreScroll={markdown.restoreScroll}
+          onBack={markdown.leave}
+          onRevealInFolder={markdown.revealInFolder}
+          onOpenExternal={markdown.openExternal}
+          onBindLeave={bindLeave}
+        />
+      ) : null}
       {settingsOpen ? (
         <SettingsScreen
           client={settingsClient}
@@ -184,83 +227,4 @@ function zoomCommand(
 ): (() => void) | undefined {
   if (!Object.hasOwn(zoomActions, type)) return undefined;
   return nav?.[zoomActions[type as keyof typeof zoomActions]];
-}
-
-function readViewMenuShell(): ViewMenuShell | undefined {
-  const host: { oi?: { readonly shell?: ViewMenuShell } } = window;
-  return host.oi?.shell;
-}
-
-export type ReaderViewSlot = "original" | "contrast" | "translation";
-
-type ViewMenuRead = { readonly op: "read" };
-
-type ViewMenuSubmit = {
-  readonly op: "submit";
-  readonly mode: ReaderViewSlot;
-  readonly epoch: number;
-  readonly generation: number;
-};
-
-type ViewMenuResult =
-  | { readonly ok: true; readonly value: { readonly epoch: number } }
-  | { readonly ok: false; readonly error: { readonly code: string } };
-
-type ViewMenuShell = {
-  reportViewMenu(input: ViewMenuRead | ViewMenuSubmit): Promise<ViewMenuResult>;
-};
-
-export function createReaderViewReporter(
-  readShell: () => ViewMenuShell | undefined,
-): (mode: ReaderViewSlot) => void {
-  let generation = 0;
-  let tail: Promise<void> = Promise.resolve();
-  return (mode) => {
-    generation += 1;
-    const issued = generation;
-    tail = tail
-      .then(() => deliverView(readShell, mode, issued))
-      .catch(() => undefined);
-  };
-}
-
-async function deliverView(
-  readShell: () => ViewMenuShell | undefined,
-  mode: ReaderViewSlot,
-  generation: number,
-): Promise<void> {
-  const shell = readShell();
-  if (shell === undefined) return;
-  const read = await shell.reportViewMenu({ op: "read" });
-  if (!read.ok) return;
-  await shell.reportViewMenu({
-    op: "submit",
-    mode,
-    epoch: read.value.epoch,
-    generation,
-  });
-}
-
-function selectedTitle(): string {
-  const cell = document.querySelector("tr[aria-selected='true'] td");
-  return cell?.textContent ?? "";
-}
-
-function blockLibraryInput(blocked: boolean): () => void {
-  if (!blocked) {
-    return () => undefined;
-  }
-  const stop = (event: Event) => {
-    event.stopImmediatePropagation();
-  };
-  window.addEventListener(openFileEvent, stop, true);
-  window.addEventListener("dragenter", stop, true);
-  window.addEventListener("drop", stop, true);
-  window.addEventListener("dragover", stop, true);
-  return () => {
-    window.removeEventListener(openFileEvent, stop, true);
-    window.removeEventListener("dragenter", stop, true);
-    window.removeEventListener("drop", stop, true);
-    window.removeEventListener("dragover", stop, true);
-  };
 }

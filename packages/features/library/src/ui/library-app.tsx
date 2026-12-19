@@ -7,7 +7,7 @@ import { LibraryRecent } from "./library-recent.js";
 import { LibrarySkeleton } from "./library-skeleton.js";
 import { LibraryStatus } from "./library-status.js";
 import { LibraryTable } from "./library-table.js";
-import type { MarkdownRecentItem } from "./screen-model.js";
+import type { ImportResult, MarkdownRecentItem } from "./screen-model.js";
 import { useFileDrop } from "./use-drop.js";
 import { useLibraryScreen, type LibraryScreen } from "./use-library-screen.js";
 
@@ -17,8 +17,11 @@ export function LibraryApp(props: {
   readonly onOpenMarkdown?: ((recentId: string) => void) | undefined;
   readonly onRemoveMarkdownRecent?: ((recentId: string) => void) | undefined;
   readonly onRevealMarkdownRecent?: ((recentId: string) => void) | undefined;
+  readonly onMarkdownImportResult?:
+    | ((result: ImportResult) => void)
+    | undefined;
 }): ReactElement {
-  const screen = useLibraryScreen();
+  const screen = useLibraryScreen(props.onMarkdownImportResult);
   const dragging = useFileDrop(screen.dropFile);
   return (
     <div className="library">

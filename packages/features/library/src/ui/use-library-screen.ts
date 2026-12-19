@@ -12,6 +12,7 @@ import {
   listInput,
   nextSort,
   type ColumnSort,
+  type ImportResult,
   type LibraryRow,
   type LibraryViewName,
   type ListInput,
@@ -40,7 +41,9 @@ type Flags = {
   readonly setStatus: (status: string) => void;
 };
 
-export function useLibraryScreen(): LibraryScreen {
+export function useLibraryScreen(
+  onMarkdownImportResult?: (result: ImportResult) => void,
+): LibraryScreen {
   const [view, setView] = useState<LibraryViewName>("recent");
   const [sort, setSort] = useState<ColumnSort | undefined>(undefined);
   const [rows, setRows] = useState<readonly LibraryRow[]>([]);
@@ -63,6 +66,7 @@ export function useLibraryScreen(): LibraryScreen {
     setSort,
     setSelectedId,
     setStatus,
+    onMarkdownImportResult,
   });
   return {
     view,
@@ -87,6 +91,9 @@ type ActionInput = {
   readonly setSort: (sort: ColumnSort) => void;
   readonly setSelectedId: (id: string) => void;
   readonly setStatus: (status: string) => void;
+  readonly onMarkdownImportResult?:
+    | ((result: ImportResult) => void)
+    | undefined;
 };
 
 function useScreenActions(input: ActionInput): {
@@ -103,6 +110,7 @@ function useScreenActions(input: ActionInput): {
     setSort,
     setSelectedId,
     setStatus,
+    onMarkdownImportResult,
   } = input;
   const context = useCallback((): SettleContext => {
     return {
@@ -112,8 +120,17 @@ function useScreenActions(input: ActionInput): {
       setView,
       setSelectedId,
       setStatus,
+      onMarkdownImportResult,
     };
-  }, [refresh, viewRef, sortRef, setView, setSelectedId, setStatus]);
+  }, [
+    refresh,
+    viewRef,
+    sortRef,
+    setView,
+    setSelectedId,
+    setStatus,
+    onMarkdownImportResult,
+  ]);
   const openFile = useCallback(() => {
     void requestImport().then((result) => settleImport(result, context()));
   }, [context]);

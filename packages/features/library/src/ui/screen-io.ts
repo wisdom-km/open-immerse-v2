@@ -69,13 +69,28 @@ export type SettleContext = {
   readonly setView: (view: LibraryViewName) => void;
   readonly setSelectedId: (id: string) => void;
   readonly setStatus: (status: string) => void;
+  readonly onMarkdownImportResult?:
+    | ((result: ImportResult) => void)
+    | undefined;
 };
 
 export async function settleImport(
   result: ImportResult,
   ctx: SettleContext,
 ): Promise<void> {
+  await applyImport(result, ctx);
+  ctx.onMarkdownImportResult?.(result);
+}
+
+async function applyImport(
+  result: ImportResult,
+  ctx: SettleContext,
+): Promise<void> {
   if (!result.ok) {
+    if (handedToMarkdownShell(result.error.code, ctx)) {
+      ctx.setStatus("");
+      return;
+    }
     ctx.setStatus(importMessage(result.error.code));
     return;
   }
@@ -88,6 +103,18 @@ export async function settleImport(
   }
   ctx.setSelectedId(result.value.entry.id);
   ctx.setStatus(addedMessage(result.value.duplicate));
+}
+
+function handedToMarkdownShell(code: string, ctx: SettleContext): boolean {
+  if (ctx.onMarkdownImportResult === undefined) {
+    return false;
+  }
+  return (
+    code === "not_found" ||
+    code === "permission_denied" ||
+    code === "decode_failed" ||
+    code === "too_large"
+  );
 }
 
 async function showImported(
