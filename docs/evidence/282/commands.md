@@ -126,3 +126,39 @@ argv：`git diff --numstat origin/main...HEAD`
 argv：`wc -l apps/desktop/src/renderer/shell.tsx apps/desktop/src/renderer/markdown-*.ts*`
 
 退出码 0。`shell.tsx` 223 行。`markdown-client.ts` 156 行。`markdown-shell.tsx` 49 行。`markdown-view-model.ts` 59 行。
+
+## Loom 走查三项修正
+
+验证提交 `a60079f4f7912f93eb041fb60f4bc7722bb907b6`。当时 `origin/main` 为 `f32190d0f54183d5c127bb91c175a9ff8af735a6`。未跑全仓 vitest。
+
+argv：`corepack pnpm typecheck`
+
+退出码 0。
+
+argv：`corepack pnpm exec tsc --noEmit -p tsconfig.ui.json`
+
+退出码 0。
+
+argv：`corepack pnpm exec eslint . --max-warnings 0`
+
+退出码 0。
+
+argv：`env GATE_BASE=origin/main corepack pnpm check`
+
+退出码 0。`check-one-slice: 1 feature slice(s)`。`check-pr-size: 1704 non-generated lines ("G12")`。
+
+argv：`corepack pnpm --filter desktop build`
+
+退出码 0。`apps/desktop/src/renderer/main.css` 3089 字节。同时含 `.oi-md-reader` 与 `.oi-md-shell`；`.oi-md-shell` 含 `position: fixed`；`.oi-md-shell[hidden]` 含 `display: none`。
+
+argv：`corepack pnpm exec vitest run apps/desktop/test`
+
+退出码 0。Test Files 39 passed（39）。Tests 274 passed（274）。
+
+argv：`corepack pnpm exec vitest run packages/features/library/test/ui`
+
+退出码 0。Test Files 1 passed（1）。Tests 26 passed（26）。
+
+argv：`wc -l apps/desktop/src/renderer/shell.tsx`
+
+退出码 0。`shell.tsx` 230 行。
