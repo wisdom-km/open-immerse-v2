@@ -74,8 +74,8 @@ export function Shell(): ReactElement {
   const recent = useMarkdownRecent();
   const markdown = useMarkdownReader(() => {
     void recent.refresh();
-    focusLibrary();
   });
+  const wasMarkdownOpen = useRef(false);
   const bindLeave = useCallback((leave: (() => void) | undefined) => {
     leaveRef.current = leave;
   }, []);
@@ -84,6 +84,13 @@ export function Shell(): ReactElement {
   }, []);
   const reading = openId !== undefined || markdown.open;
   useEffect(() => blockLibraryInput(reading), [reading]);
+  useEffect(() => {
+    const wasOpen = wasMarkdownOpen.current;
+    wasMarkdownOpen.current = markdown.open;
+    if (wasOpen && !markdown.open && !settingsOpen) {
+      focusLibrary();
+    }
+  }, [markdown.open, settingsOpen]);
   useEffect(() => {
     const onEvent = (event: Event): void => {
       if (event.type === openSettingsEvent) {

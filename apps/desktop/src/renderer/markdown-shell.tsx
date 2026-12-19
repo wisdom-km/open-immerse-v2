@@ -25,6 +25,7 @@ export function MarkdownShell(props: {
   }, [restoreScroll, view]);
   return (
     <div
+      className="oi-md-shell"
       hidden={props.settingsOpen ? true : undefined}
       inert={props.settingsOpen ? true : undefined}
     >

@@ -646,7 +646,7 @@ it("notifies the optional import callback after markdown success and failure", a
       { ok: false, error: { code: "not_found", retryable: false } },
     ]);
   });
-  expect(screen.getByRole("status").textContent).toBe("操作没有完成");
+  expect(screen.getByRole("status").textContent).toBe("");
 });
 
 it("keeps import behavior unchanged when the callback is omitted", async () => {

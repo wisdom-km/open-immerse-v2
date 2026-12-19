@@ -1,0 +1,16 @@
+.oi-md-shell {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.oi-md-shell[hidden] {
+  display: none;
+}
+
+.oi-md-shell > .oi-md-reader {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}

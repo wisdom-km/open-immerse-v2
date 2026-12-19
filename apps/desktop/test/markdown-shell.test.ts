@@ -55,6 +55,7 @@ it("opens a recent markdown file into the ready reader", async () => {
   fireEvent.click(await screen.findByText("notes.md"));
   expect(await screen.findByRole("heading", { name: "notes.md" })).toBeTruthy();
   expect(screen.getByText("Hello")).toBeTruthy();
+  expect(document.querySelector(".oi-md-shell")).toBeTruthy();
   expect(document.querySelector(".library")?.closest("[inert]")).toBeTruthy();
   assertNoFileUrl();
 });
@@ -116,6 +117,8 @@ it("returns to the library from the reader button and the menu event", async () 
   await screen.findByRole("heading", { name: "notes.md" });
   fireEvent.click(screen.getByRole("button", { name: "返回文献库" }));
   await screen.findByRole("heading", { name: "最近" });
+  expect(document.querySelector(".library")?.closest("[inert]")).toBeNull();
+  expect(document.activeElement).toBe(document.querySelector(".library"));
   expect(calls.some((call) => call.channel === "markdown.close")).toBe(true);
   expect(
     calls.filter((call) => call.channel === "markdown.onFileEvent.stop").length,

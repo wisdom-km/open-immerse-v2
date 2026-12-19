@@ -87,6 +87,10 @@ async function applyImport(
   ctx: SettleContext,
 ): Promise<void> {
   if (!result.ok) {
+    if (handedToMarkdownShell(result.error.code, ctx)) {
+      ctx.setStatus("");
+      return;
+    }
     ctx.setStatus(importMessage(result.error.code));
     return;
   }
@@ -99,6 +103,18 @@ async function applyImport(
   }
   ctx.setSelectedId(result.value.entry.id);
   ctx.setStatus(addedMessage(result.value.duplicate));
+}
+
+function handedToMarkdownShell(code: string, ctx: SettleContext): boolean {
+  if (ctx.onMarkdownImportResult === undefined) {
+    return false;
+  }
+  return (
+    code === "not_found" ||
+    code === "permission_denied" ||
+    code === "decode_failed" ||
+    code === "too_large"
+  );
 }
 
 async function showImported(
