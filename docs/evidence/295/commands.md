@@ -14,4 +14,16 @@ Node：`/home/ubuntu/.nvm/versions/node/v22.23.4/bin` 在 PATH 前面。按任�
 针对性 vitest 第一次失败原因：包内配置的 `include` 相对仓库根，找不到 `packages/providers/test`。把 `root` 设为包目录后通过。
 AbortSignal 取消用例第一次超时：夹具在已 abort 的 signal 上未立即拒绝。补上 `aborted` 检查后通过。
 
-CI `766696d`：`node` 与 `worker-health-windows` 在 `check:deps` 失败，92 条 `providers-boundary`。原因是规则的 `pathNot` 未包含 `packages/providers/`，包内 import 被当成越界。修正 `tools/check-deps/build-rules.mjs` 后，工作区 `corepack pnpm run check:deps` 退出码 0。
+CI `766696d`：`node` 与 `worker-health-windows` 在 `check:deps` 失败，92 条 `providers-boundary`。原因是规则的 `pathNot` 未包含 `packages/providers/`，包内 import 被当成越界。
+
+修正后在 `add418245773dda1f199514c6871e071dcd89e27` 重跑：
+
+| 命令 | 退出码 | 摘要 |
+| --- | --- | --- |
+| `corepack pnpm run check:deps` | 0 | 无依赖违规 |
+| `corepack pnpm exec vitest run tools/check-deps` | 0 | 8 files / 14 tests 通过 |
+| `corepack pnpm exec vitest run --config packages/providers/vitest.config.ts` | 0 | 6 files / 29 tests 通过 |
+| `corepack pnpm run typecheck` | 0 | 通过 |
+| `corepack pnpm run lint` | 0 | 通过 |
+| `corepack pnpm run check:format` | 0 | 通过 |
+| `node tools/check-arch-graph/check.mjs` | 0 | undocumented 0，unmapped 0 |
