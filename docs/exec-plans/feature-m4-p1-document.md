@@ -12,11 +12,11 @@
 
 | 步骤 | 计划 | 实际 | 证据 |
 | --- | --- | --- | --- |
-| 1 | 建立 `@oi/feature-document` 包骨架（`package.json`、`tsconfig.json`、`src/`、`migrations/`、`test/`） |  |  |
-| 2 | `domain/block-id.ts`：由页码、种类、规范化正文或公式、量化框生成确定性 `blockId` |  |  |
-| 3 | `domain/bbox-align.ts`：文字层字形匹配与框校准；双栏、跨行、公式、无文字层回退 |  |  |
-| 4 | 采用版块用例与 `doc_*` SQLite 适配器，按 `documentId` 幂等读写 |  |  |
-| 5 | 针对性单测、typecheck、lint、format、arch-graph |  |  |
+| 1 | 建立 `@oi/feature-document` 包骨架（`package.json`、`tsconfig.json`、`src/`、`migrations/`、`test/`） | 已建包。`pnpm-lock.yaml` 只增加该 workspace importer，无新外部包 | `packages/features/document/` |
+| 2 | `domain/block-id.ts`：由页码、种类、规范化正文或公式、量化框生成确定性 `blockId` | 已实现；忽略服务商传入的块号 | `test/core/block-id.test.ts` |
+| 3 | `domain/bbox-align.ts`：文字层字形匹配与框校准；双栏、跨行、公式、无文字层回退 | 已实现；契约结果外另给 confidence 与 fallback | `test/core/bbox-align.test.ts` |
+| 4 | 采用版块用例与 `doc_*` SQLite 适配器，按 `documentId` 幂等读写 | 已实现 `doc_adopted_pages` / `doc_adopted_blocks` | `test/adapters/sqlite-document-repository.test.ts` |
+| 5 | 针对性单测、typecheck、lint、format、arch-graph | 18 tests 通过；所列命令退出码 0 | PR 证据目录 |
 
 ## 决策记录（Decision Log）
 
