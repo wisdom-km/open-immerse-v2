@@ -39,7 +39,7 @@ docs/arch/00-preamble.md:7 ./DESIGN.md → ../../DESIGN.md
 docs/arch/00-preamble.md:7 ./docs/design-principles.md → ../../docs/design-principles.md
 docs/arch/00-preamble.md:8 ./docs/v2-gap-and-changes.md → ../../docs/v2-gap-and-changes.md
 docs/arch/02-01.md:6 ./RULES.md → ../../RULES.md
-docs/arch/04-01.md:14 ./docs/design/md-reader.md → ../../docs/design/md-reader.md
+docs/arch/04-01.md:15 ./docs/design/md-reader.md → ../../docs/design/md-reader.md
 docs/arch/04-03.md:62 ./docs/adr/0002-ingest-edges.md → ../../docs/adr/0002-ingest-edges.md
 docs/arch/04-03.md:62 ./docs/adr/0003-repair-quality-removed.md → ../../docs/adr/0003-repair-quality-removed.md
 docs/arch/04-05.md:6 ./docs/design/md-reader.md → ../../docs/design/md-reader.md
@@ -53,7 +53,7 @@ docs/arch/07-05.md:17 ./docs/backlog.md → ../../docs/backlog.md
 docs/arch/07-05.md:26 ./docs/backlog.md → ../../docs/backlog.md
 docs/arch/07-05.md:28 ./docs/backlog.md → ../../docs/backlog.md
 docs/arch/07-06.md:6 ./docs/v1-review.md → ../../docs/v1-review.md
-docs/arch/07-12.md:65 ./docs/backlog.md → ../../docs/backlog.md
+docs/arch/07-12.md:69 ./docs/backlog.md → ../../docs/backlog.md
 docs/arch/08-01.md:6 ./docs/architecture/02_数据协议与高精度规格迁移_草案.md → ../../docs/architecture/02_数据协议与高精度规格迁移_草案.md
 docs/arch/08-01.md:101 ./docs/v2-gap-and-changes.md → ../../docs/v2-gap-and-changes.md
 docs/arch/11.md:6 ./docs/backlog.md → ../../docs/backlog.md

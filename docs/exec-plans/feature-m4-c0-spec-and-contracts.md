@@ -16,6 +16,7 @@
 | 2 | 同步 DESIGN 的 Q-M4-1/2/3 与首波延后项 | 已改 `DESIGN.md` | 本分支 diff |
 | 3 | 补齐 M4 契约与针对性测试 | 已新增 `route.ts`、`provider-config.ts`、`ipc/translation.ts`、`ipc/settings-ai.ts` 及测试 | `packages/contracts` |
 | 4 | 跑契约测试、typecheck 与仓库门禁 | `vitest run packages/contracts` 54 files / 280 tests 通过；`typecheck`、`typecheck:core`、`lint`、`check:format`、`check:size`、`check:deps`、`check:core-tests`、`check-docs`、`check-arch-graph`、`codegen` 退出码 0；codegen 无 diff | PR 描述 |
+| 5 | 补 compare-spec-bytes 唯一替换，修复 CI `node` | manifest 追加 13 条 ARCHITECTURE 替换；`link-rewrites.txt` 只改 `04-01` 与 `07-12` 两处行号。`compare.mjs` 与 `compare.test.ts` 退出码 0 | `docs/evidence/289/commands.md` |
 
 ## 决策记录（Decision Log）
 
