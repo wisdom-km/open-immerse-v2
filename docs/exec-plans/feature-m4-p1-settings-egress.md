@@ -15,7 +15,7 @@
 | 1 | 补 `0002` 迁移：AI 用途唯一索引、外发开关与同意表 | 已加 `migrations/0002_set_ai_and_egress.sql` | 适配器测试 |
 | 2 | 实现外发同意判定、询问、撤回、开关与数据去向 | 已加 domain / application / sqlite | `test/core/egress-consent.test.ts` |
 | 3 | 实现三格式 AI 服务读写，密钥不回传 | 已加 save/get/status，复用 `file-secret-store` | `test/core/save-ai-service.test.ts` |
-| 4 | 跑针对性单测与指定门禁 | 见 PR 证据 | `docs/evidence/<PR号>/` |
+| 4 | 跑针对性单测与指定门禁 | 退出码均为 0 | `docs/evidence/294/` |
 
 ## 决策记录（Decision Log）
 
@@ -27,7 +27,7 @@
 
 ## 证据链接
 
-- 开 PR 后写入 `docs/evidence/<PR号>/commands.md`
+- [`docs/evidence/294/commands.md`](../evidence/294/commands.md)
 
 ## 自检
 
