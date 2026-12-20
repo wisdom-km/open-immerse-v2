@@ -21,7 +21,7 @@
 
 | 决定 | 理由 | 日期（Asia/Shanghai） | 谁定的 |
 | --- | --- | --- | --- |
-| 同意按服务商 + 能力持久保存；未作答不落库 | ARCHITECTURE §7.0 第 6 条；契约只有 `granted: true \| false \| null` | 2026-12-20 | 规格 |
+| 同意按服务商 + 能力 + 主机持久保存；未作答不落库 | ARCHITECTURE §7.0 第 6 条；身份是 `(vendorId, host)`；契约只有 `granted: true \| false \| null` | 2026-12-20 | 规格与审查 |
 | 主机或 `sends` 变化后重新询问 | 任务要求；身份按 `(vendorId, host)` | 2026-12-20 | 任务说明 |
 | 不改 UI 与 desktop 接线 | 留给阶段 3 | 2026-12-20 | 任务说明 |
 
