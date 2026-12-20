@@ -14,14 +14,14 @@
 | --- | --- | --- | --- |
 | 1 | 用注入的 `PDFPageProxy` 与 canvas 工厂渲染页面图，按 DPI 与最大边长缩放，输出 PNG/JPEG 与元数据，并释放 canvas | 已实现 `renderPageImage` | 本模块单测 |
 | 2 | `getTextContent()` 把 PDF 左下原点转到左上 `[0,1]` `NormalizedBBox`，过滤空白，保留阅读顺序与行/字体元信息 | 已实现 `extractTextSpans` | 本模块单测 |
-| 3 | mock 覆盖坐标、0/90/180/270°、空页/扫描页零 span、缩放上限与资源释放 | 17 个用例通过 | `vitest --config .../vitest.pdf-extract.config.mjs` |
-| 4 | 跑针对性单测、typecheck、lint、check:format、check-arch-graph | 均退出码 0；CI 因 renderer 配置 import `node:path` 失败后，改为 `import.meta.dirname` 并补跑 `check:deps` 通过 | PR 描述与 `docs/evidence/292/commands.md` |
+| 3 | mock 覆盖坐标、0/90/180/270°、空页/扫描页零 span、缩放上限与资源释放 | 17 个用例通过 | `corepack pnpm exec vitest run apps/desktop/test/pdf-extract` |
+| 4 | 跑针对性单测、typecheck、lint、check:format、check:deps | 均退出码 0。renderer 本地 vitest 配置已删除；测试改放到 `apps/desktop/test/pdf-extract/` | PR 描述与 `docs/evidence/292/commands.md` |
 
 ## 决策记录（Decision Log）
 
 | 决定 | 理由 | 日期（Asia/Shanghai） | 谁定的 |
 | --- | --- | --- | --- |
-| 不改根 `vitest.config.ts` 与 `eslint.config.js` | 任务禁止改热点与并行冲突文件。测试用本目录 vitest 配置收集；ESLint 用本目录 `tsconfig.json` 让 project service 找到嵌套 renderer 文件。该配置不得 import `node:`，否则 `ui-through-seam` / `renderer-isolation` 失败 | 2026-12-20 | 任务目录边界与 G5 |
+| 测试放在 `apps/desktop/test/pdf-extract/`，不改根 `vitest.config.ts` | 根 include 已收集 `apps/desktop/test/**/*.test.ts`。renderer 目录下的测试与本地 vitest 配置会漏收集或触发隔离门禁。测试导入 canvas 类型，因此从根 `tsconfig.json` 排除并加入 `tsconfig.ui.json` | 2026-12-20 | 仓库既有 desktop 测试目录与 G5 |
 | 不直接 import `@oi/contracts` | `apps/desktop` 未声明该依赖，不能改 `package.json`。本地类型与 `route.ts` 的 `NormalizedBBox` / `TextLayerGlyph` 同形 | 2026-12-20 | 任务目录边界 |
 | DPI 与最大边长由调用方传入 | 规格未把页面图 DPI 写成已定验收数字（N-14） | 2026-12-20 | RULES N-14 |
 
