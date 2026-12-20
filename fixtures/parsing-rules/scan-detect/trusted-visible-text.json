@@ -1,0 +1,12 @@
+{
+  "features": {
+    "charCount": 1480,
+    "visibleCharRatio": 0.97,
+    "invisibleTextRatio": 0.01,
+    "largeImageCoverage": 0.08,
+    "charInImageRatio": 0.03
+  },
+  "expected": {
+    "textLayer": "trusted"
+  }
+}
