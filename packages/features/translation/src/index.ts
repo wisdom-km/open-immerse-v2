@@ -1,0 +1,78 @@
+export {
+  FORMAT_VERSION,
+  FORMULA_SPAN_VERSION,
+  PLACEHOLDER_PROTOCOL_VERSION,
+  PROMPT_VERSION,
+} from "./domain/versions.js";
+export { sha256Hex } from "./domain/sha256.js";
+export {
+  cacheKeyParts,
+  computeCacheKey,
+  defaultPromptVersion,
+} from "./domain/cache-key.js";
+export type {
+  CacheKeyInput,
+  CacheKeyParts,
+  TranslationBlockKind,
+} from "./domain/cache-key.js";
+export {
+  computeFormulaDigest,
+  writingFromDisplayDecision,
+} from "./domain/formula-digest.js";
+export type {
+  FormulaDigestFragment,
+  FormulaDisplayDecision,
+  FormulaWriting,
+} from "./domain/formula-digest.js";
+export { glossaryDigest, glossaryHitsForBlock } from "./domain/glossary.js";
+export type { GlossaryEntry } from "./domain/glossary.js";
+export { buildTranslatePrompt } from "./domain/prompts/translate-block.js";
+export type {
+  TranslatePrompt,
+  TranslatePromptInput,
+} from "./domain/prompts/translate-block.js";
+export { segmentBlocks } from "./domain/segmenter.js";
+export type {
+  SegmentBatch,
+  SegmentBlock,
+  SegmentLimits,
+  SegmentResult,
+  SegmentTooLong,
+} from "./domain/segmenter.js";
+export { classifyTranslationFailure } from "./domain/failure-kind.js";
+export type {
+  ClassifiedFailure,
+  FailureSource,
+  ProviderFailureKind,
+  TranslationFailureKind,
+} from "./domain/failure-kind.js";
+export {
+  decideRetry,
+  MAX_TRANSLATION_ATTEMPTS,
+} from "./domain/retry-policy.js";
+export type { RetryDecision, RetryInput } from "./domain/retry-policy.js";
+export {
+  aggregateBlockProgress,
+  aggregatePageProgress,
+  countFinishedBlocks,
+} from "./domain/progress.js";
+export type {
+  BlockProgressStatus,
+  ProgressCount,
+  TranslationProgress,
+  TranslationProgressStep,
+  TranslationProgressUnit,
+} from "./domain/progress.js";
+export { isTranslatableBlockKind } from "./domain/block-scope.js";
+export type { SourceBlockKind } from "./domain/block-scope.js";
+export {
+  decideRetranslate,
+  shouldReadCache,
+  shouldWriteCache,
+} from "./domain/retranslate.js";
+export type {
+  BlockStatus,
+  RetranslateDecision,
+  RetranslateInput,
+  RetranslateLatest,
+} from "./domain/retranslate.js";
