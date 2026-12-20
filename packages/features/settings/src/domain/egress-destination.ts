@@ -1,5 +1,21 @@
 export type HostClass = "loopback" | "trusted" | "remote";
 
+export type AcceptedBaseUrl = Readonly<{
+  href: string;
+  hostname: string;
+}>;
+
+type WhatwgUrl = {
+  readonly protocol: string;
+  readonly username: string;
+  readonly password: string;
+  readonly hostname: string;
+  readonly search: string;
+  readonly hash: string;
+};
+
+type UrlConstructor = new (input: string) => WhatwgUrl;
+
 export function classifyDestinationHost(
   host: string,
   trustedHosts: readonly string[],
@@ -32,42 +48,69 @@ export function sameHost(left: string, right: string): boolean {
   return normalizeHost(left) === normalizeHost(right);
 }
 
+export function acceptServiceBaseUrl(
+  baseUrl: string,
+): AcceptedBaseUrl | undefined {
+  if (baseUrl.includes("\\")) {
+    return undefined;
+  }
+  const parsed = parseWhatwgUrl(baseUrl.trim());
+  if (parsed === undefined) {
+    return undefined;
+  }
+  if (parsed.username.length > 0 || parsed.password.length > 0) {
+    return undefined;
+  }
+  if (parsed.search.length > 0 || parsed.hash.length > 0) {
+    return undefined;
+  }
+  const hostname = stripBrackets(parsed.hostname);
+  if (hostname.length === 0) {
+    return undefined;
+  }
+  if (parsed.protocol === "https:") {
+    return { href: baseUrl, hostname };
+  }
+  if (parsed.protocol === "http:" && isLoopbackHost(hostname)) {
+    return { href: baseUrl, hostname };
+  }
+  return undefined;
+}
+
 export function hostFromBaseUrl(baseUrl: string): string | undefined {
-  const trimmed = baseUrl.trim();
-  const scheme = trimmed.indexOf("://");
-  const rest = scheme === -1 ? trimmed : trimmed.slice(scheme + 3);
-  if (rest.length === 0) {
+  return acceptServiceBaseUrl(baseUrl)?.hostname;
+}
+
+function parseWhatwgUrl(input: string): WhatwgUrl | undefined {
+  const ctor = urlConstructor();
+  if (ctor === undefined || input.length === 0) {
     return undefined;
   }
-  return hostFromAuthority(authorityOf(rest));
-}
-
-function authorityOf(rest: string): string {
-  const slash = rest.search(/[/?#]/);
-  return slash === -1 ? rest : rest.slice(0, slash);
-}
-
-function hostFromAuthority(authority: string): string | undefined {
-  const at = authority.lastIndexOf("@");
-  const hostPort = at === -1 ? authority : authority.slice(at + 1);
-  if (hostPort.startsWith("[")) {
-    return bracketHost(hostPort);
-  }
-  const colon = hostPort.lastIndexOf(":");
-  const host = colon === -1 ? hostPort : hostPort.slice(0, colon);
-  return host.length > 0 ? host : undefined;
-}
-
-function bracketHost(hostPort: string): string | undefined {
-  const end = hostPort.indexOf("]");
-  if (end <= 1) {
+  try {
+    return new ctor(input);
+  } catch {
     return undefined;
   }
-  return hostPort.slice(1, end);
+}
+
+function urlConstructor(): UrlConstructor | undefined {
+  const value = (globalThis as { URL?: UrlConstructor }).URL;
+  return typeof value === "function" ? value : undefined;
+}
+
+function stripBrackets(hostname: string): string {
+  if (
+    hostname.startsWith("[") &&
+    hostname.endsWith("]") &&
+    hostname.length > 2
+  ) {
+    return hostname.slice(1, -1);
+  }
+  return hostname;
 }
 
 function normalizeHost(host: string): string {
-  return host.trim().toLowerCase();
+  return stripBrackets(host.trim().toLowerCase());
 }
 
 function isIpv4Loopback(host: string): boolean {

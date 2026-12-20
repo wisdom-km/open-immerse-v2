@@ -1,7 +1,11 @@
 import type { EgressDestination } from "@oi/contracts";
 import type { Result } from "@oi/kernel";
 
-import { destinationBadge } from "../../domain/egress-consent.js";
+import {
+  destinationBadge,
+  type ConsentRecord,
+} from "../../domain/egress-consent.js";
+import { hostAllowed } from "../../domain/egress-destination.js";
 import type { EgressCatalog } from "../ports/egress-catalog.js";
 import type { EgressStore } from "../ports/egress-store.js";
 
@@ -29,9 +33,11 @@ function listDestinations(deps: {
   const destinations: EgressDestination[] = [];
   for (const vendor of deps.catalog.vendors()) {
     const capabilities = vendor.capabilities.flatMap((capability) => {
-      const record = records.value.find(
-        (row) =>
-          row.vendorId === vendor.vendorId && row.capability === capability.id,
+      const record = destinationRecord(
+        records.value,
+        vendor.vendorId,
+        capability.id,
+        vendor.allowedHosts,
       );
       if (record === undefined) {
         return [];
@@ -54,4 +60,18 @@ function listDestinations(deps: {
     }
   }
   return { ok: true, value: destinations };
+}
+
+function destinationRecord(
+  records: readonly ConsentRecord[],
+  vendorId: string,
+  capability: string,
+  allowedHosts: readonly string[],
+): ConsentRecord | undefined {
+  const matched = records.filter(
+    (row) => row.vendorId === vendorId && row.capability === capability,
+  );
+  return (
+    matched.find((row) => hostAllowed(row.host, allowedHosts)) ?? matched[0]
+  );
 }

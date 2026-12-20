@@ -3,6 +3,7 @@ import {
   EGRESS_PROMPT_DEFAULT,
   type ConsentRecord,
 } from "../domain/egress-consent.js";
+import { sameHost } from "../domain/egress-destination.js";
 
 export function createMemoryEgressStore(): EgressStore & {
   readonly consents: () => readonly ConsentRecord[];
@@ -27,7 +28,8 @@ export function createMemoryEgressStore(): EgressStore & {
           !records.some(
             (item) =>
               item.vendorId === row.vendorId &&
-              item.capability === row.capability,
+              item.capability === row.capability &&
+              sameHost(item.host, row.host),
           ),
       );
       consents = [...next, ...records];

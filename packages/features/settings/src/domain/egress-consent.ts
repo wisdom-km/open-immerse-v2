@@ -24,7 +24,6 @@ export type ConsentRecord = Readonly<{
 export type ConsentCheck = Readonly<{
   hostClass: HostClass;
   promptEnabled: boolean;
-  hostAllowed: boolean;
   host: string;
   sends: readonly EgressSendKind[];
   record: ConsentRecord | undefined;
@@ -53,7 +52,7 @@ export function decideEgress(input: ConsentCheck): EgressDecision {
 
 export function recordCovers(input: ConsentCheck): boolean {
   const record = input.record;
-  if (record === undefined || !input.hostAllowed) {
+  if (record === undefined) {
     return false;
   }
   return (

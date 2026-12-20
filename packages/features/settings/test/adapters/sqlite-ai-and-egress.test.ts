@@ -86,6 +86,138 @@ it("keeps parse save compatible after the new migration", async () => {
   });
 });
 
+it("rejects credentialed and backslash baseUrl before SQLite write", async () => {
+  await withSettings(async (storage) => {
+    const secrets = createFileSecretStore({
+      file: storage.layout.secretsFile,
+      cipher: xorCipher(),
+    });
+    const ai = createSettingsAiHandlers(storage, secrets);
+    expect(
+      await ai.saveAiService({
+        capability: "multimodal",
+        vendorId: "vendor-a",
+        format: "openai-chat",
+        baseUrl:
+          "https://user:oitest_url_password@api.example.test/v1?key=oitest_query_secret",
+        modelId: "model-a",
+        allowedHosts: ["api.example.test"],
+        secret: SECRET,
+      }),
+    ).toEqual({
+      ok: false,
+      error: { code: "save_failed", retryable: false },
+    });
+    expect(
+      await ai.saveAiService({
+        capability: "multimodal",
+        vendorId: "vendor-a",
+        format: "openai-chat",
+        baseUrl: "https://evil.test\\@api.example.test/",
+        modelId: "model-a",
+        allowedHosts: ["api.example.test"],
+        secret: SECRET,
+      }),
+    ).toEqual({
+      ok: false,
+      error: { code: "save_failed", retryable: false },
+    });
+    expect(
+      createSqliteAiServiceStore(storage).readMetadata("multimodal"),
+    ).toEqual({ ok: true, value: null });
+    expect(
+      JSON.stringify(storage.queryAll("SELECT * FROM set_providers")),
+    ).not.toContain("oitest_url_password");
+  });
+});
+
+it("keeps original and out-of-allowlist grants as separate SQLite rows", async () => {
+  await withSettings(async (storage) => {
+    const secrets = createFileSecretStore({
+      file: storage.layout.secretsFile,
+      cipher: xorCipher(),
+    });
+    const ai = createSettingsAiHandlers(storage, secrets);
+    await ai.saveAiService({
+      capability: "multimodal",
+      vendorId: "vendor-a",
+      format: "openai-chat",
+      baseUrl: "https://api.example.test/v1",
+      modelId: "model-a",
+      allowedHosts: ["api.example.test"],
+      secret: SECRET,
+    });
+    const events: { requestId: string }[] = [];
+    const egress = createSettingsEgressCore(storage, {
+      consentRequired(payload) {
+        events.push({ requestId: payload.requestId });
+      },
+    });
+    expect(
+      await egress.check.check({
+        vendorId: "vendor-a",
+        capability: "multimodal",
+        host: "api.example.test",
+      }),
+    ).toBe("ask");
+    expect(
+      egress.answer({ requestId: events[0]?.requestId ?? "", granted: true })
+        .ok,
+    ).toBe(true);
+    expect(
+      await egress.check.check({
+        vendorId: "vendor-a",
+        capability: "multimodal",
+        host: "evil.example.test",
+      }),
+    ).toBe("ask");
+    expect(
+      egress.answer({ requestId: events[1]?.requestId ?? "", granted: true })
+        .ok,
+    ).toBe(true);
+    expect(
+      await egress.check.check({
+        vendorId: "vendor-a",
+        capability: "multimodal",
+        host: "evil.example.test",
+      }),
+    ).toBe("allow");
+    expect(
+      await egress.check.check({
+        vendorId: "vendor-a",
+        capability: "multimodal",
+        host: "api.example.test",
+      }),
+    ).toBe("allow");
+    const hosts = storage
+      .queryAll(
+        "SELECT host FROM set_egress_consents WHERE vendor_id = ? AND capability = ? ORDER BY host",
+        ["vendor-a", "multimodal"],
+      )
+      .map((row) => row.host);
+    expect(hosts).toEqual(["api.example.test", "evil.example.test"]);
+  });
+});
+
+it("returns ask when egress tables are missing", async () => {
+  await withSettings(async (storage) => {
+    storage.execute("DROP TABLE set_egress_prompt");
+    storage.execute("DROP TABLE set_egress_consents");
+    const egress = createSettingsEgressCore(storage, {
+      consentRequired() {
+        return;
+      },
+    });
+    await expect(
+      egress.check.check({
+        vendorId: "vendor-a",
+        capability: "multimodal",
+        host: "api.example.test",
+      }),
+    ).resolves.toBe("ask");
+  });
+});
+
 it("persists grant records across store reads", async () => {
   await withSettings(async (storage) => {
     const secrets = createFileSecretStore({

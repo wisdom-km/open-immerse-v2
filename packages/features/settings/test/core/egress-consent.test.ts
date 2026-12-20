@@ -189,6 +189,82 @@ it("asks when the host is outside allowedHosts", async () => {
   ).toBe("ask");
 });
 
+it("allows an out-of-allowlist host after its own grant without overwriting the original record", async () => {
+  const runtime = createMemoryEgressRuntime();
+  await grantAll(runtime);
+  expect(
+    await runtime.egress.check.check({
+      vendorId: "vendor-a",
+      capability: "multimodal",
+      host: "evil.example.test",
+    }),
+  ).toBe("ask");
+  const evilRequest = runtime.events[1]?.requestId ?? "";
+  expect(
+    runtime.egress.answer({ requestId: evilRequest, granted: true }),
+  ).toEqual({
+    ok: true,
+    value: { vendorId: "vendor-a" },
+  });
+  expect(
+    await runtime.egress.check.check({
+      vendorId: "vendor-a",
+      capability: "multimodal",
+      host: "evil.example.test",
+    }),
+  ).toBe("allow");
+  expect(
+    await runtime.egress.check.check({
+      vendorId: "vendor-a",
+      capability: "multimodal",
+      host: HOST,
+    }),
+  ).toBe("allow");
+  expect(
+    runtime.store
+      .consents()
+      .filter((row) => row.capability === "multimodal")
+      .map((row) => row.host)
+      .sort(),
+  ).toEqual(["api.example.test", "evil.example.test"]);
+});
+
+it("returns ask when the consent store throws", async () => {
+  const runtime = createMemoryEgressRuntime();
+  const throwing = {
+    ...runtime.store,
+    promptEnabled() {
+      throw new Error("storage");
+    },
+  };
+  const egress = createSettingsEgress({
+    store: throwing,
+    catalog: runtime.catalog,
+    events: {
+      consentRequired() {
+        return;
+      },
+    },
+    ids: {
+      next() {
+        return "req-throw";
+      },
+    },
+    clock: {
+      nowIso() {
+        return "2026-12-20T00:00:00.000Z";
+      },
+    },
+  });
+  await expect(
+    egress.check.check({
+      vendorId: "vendor-a",
+      capability: "multimodal",
+      host: HOST,
+    }),
+  ).resolves.toBe("ask");
+});
+
 it("allows loopback and disabled prompt without asking", async () => {
   const runtime = createMemoryEgressRuntime();
   expect(

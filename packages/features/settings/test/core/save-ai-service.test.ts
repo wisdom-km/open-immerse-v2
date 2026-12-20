@@ -104,6 +104,46 @@ it("rejects a non-chat format and keeps parse save working", () => {
   ).toEqual({ ok: true, value: { state: "configured" } });
 });
 
+it("rejects baseUrl that carries credentials, query, hash, or a forbidden scheme", () => {
+  const store = createMemoryAiServiceStore();
+  const secrets = createMemorySecretStore();
+  const save = createSaveAiService({ store, secrets });
+  const rejected = [
+    "https://user:oitest_url_password@api.example.test/v1",
+    "https://api.example.test/v1?key=oitest_query_secret",
+    "https://api.example.test/v1#oitest_hash_secret",
+    "http://api.example.test/v1",
+    "file:///tmp/oitest",
+    "ftp://api.example.test/v1",
+  ];
+  for (const baseUrl of rejected) {
+    expect(save({ ...draft, baseUrl })).toEqual({
+      ok: false,
+      error: { code: "save_failed" },
+    });
+    expect(store.row("multimodal")).toBeNull();
+  }
+  expect(
+    save({
+      ...draft,
+      baseUrl: "http://127.0.0.1:11434/v1",
+      allowedHosts: ["127.0.0.1"],
+    }).ok,
+  ).toBe(true);
+});
+
+it("rejects a backslash baseUrl that WHATWG would send to another host", () => {
+  const store = createMemoryAiServiceStore();
+  const secrets = createMemorySecretStore();
+  expect(
+    createSaveAiService({ store, secrets })({
+      ...draft,
+      baseUrl: "https://evil.test\\@api.example.test/",
+    }),
+  ).toEqual({ ok: false, error: { code: "save_failed" } });
+  expect(store.row("multimodal")).toBeNull();
+});
+
 it("does not write metadata when the key cannot be stored", () => {
   const store = createMemoryAiServiceStore();
   const secrets = createMemorySecretStore();

@@ -1,6 +1,6 @@
 import type { AiServiceCapability, ChatApiFormat } from "@oi/contracts";
 
-import { hostAllowed, hostFromBaseUrl } from "./egress-destination.js";
+import { acceptServiceBaseUrl, hostAllowed } from "./egress-destination.js";
 
 export type AiServiceDraft = Readonly<{
   capability: string;
@@ -80,8 +80,10 @@ function hostsOk(draft: AiServiceDraft): boolean {
   if (draft.allowedHosts.length === 0 || !draft.allowedHosts.every(filled)) {
     return false;
   }
-  const host = hostFromBaseUrl(draft.baseUrl);
-  return host !== undefined && hostAllowed(host, draft.allowedHosts);
+  const accepted = acceptServiceBaseUrl(draft.baseUrl);
+  return (
+    accepted !== undefined && hostAllowed(accepted.hostname, draft.allowedHosts)
+  );
 }
 
 function filled(value: string): boolean {

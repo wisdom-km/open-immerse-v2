@@ -1,36 +1,37 @@
 import type { EgressConsentRequired } from "@oi/contracts";
 
+import { sameHost } from "../domain/egress-destination.js";
+
 export type PendingConsent = EgressConsentRequired &
   Readonly<{
     host: string;
   }>;
 
 export type EgressSession = {
-  pendingFor(vendorId: string): PendingConsent | undefined;
+  pendingFor(vendorId: string, host: string): PendingConsent | undefined;
   pendingByRequest(requestId: string): PendingConsent | undefined;
   remember(pending: PendingConsent): void;
   forget(requestId: string): void;
 };
 
 export function createEgressSession(): EgressSession {
-  const byVendor = new Map<string, PendingConsent>();
-  const byRequest = new Map<string, PendingConsent>();
+  const pending: PendingConsent[] = [];
   return {
-    pendingFor(vendorId) {
-      return byVendor.get(vendorId);
+    pendingFor(vendorId, host) {
+      return pending.find(
+        (item) => item.vendorId === vendorId && sameHost(item.host, host),
+      );
     },
     pendingByRequest(requestId) {
-      return byRequest.get(requestId);
+      return pending.find((item) => item.requestId === requestId);
     },
-    remember(pending) {
-      byVendor.set(pending.vendorId, pending);
-      byRequest.set(pending.requestId, pending);
+    remember(item) {
+      pending.push(item);
     },
     forget(requestId) {
-      const pending = byRequest.get(requestId);
-      byRequest.delete(requestId);
-      if (pending !== undefined) {
-        byVendor.delete(pending.vendorId);
+      const index = pending.findIndex((item) => item.requestId === requestId);
+      if (index >= 0) {
+        pending.splice(index, 1);
       }
     },
   };

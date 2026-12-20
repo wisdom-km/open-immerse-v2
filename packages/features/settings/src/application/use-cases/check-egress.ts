@@ -13,7 +13,7 @@ import {
 } from "../../domain/egress-consent.js";
 import {
   classifyDestinationHost,
-  hostAllowed,
+  sameHost,
 } from "../../domain/egress-destination.js";
 import type { EgressSession } from "../egress-session.js";
 import type { EgressCatalog } from "../ports/egress-catalog.js";
@@ -40,6 +40,17 @@ function runCheck(
   deps: CheckEgressDeps,
   input: EgressCheckInput,
 ): EgressDecision {
+  try {
+    return decideFromStore(deps, input);
+  } catch {
+    return "ask";
+  }
+}
+
+function decideFromStore(
+  deps: CheckEgressDeps,
+  input: EgressCheckInput,
+): EgressDecision {
   const prompt = deps.store.promptEnabled();
   const trusted = deps.store.trustedHosts();
   const records = deps.store.listConsents();
@@ -52,16 +63,16 @@ function runCheck(
   );
   const sends =
     listed?.sends ?? capabilitySendProfile(input.capability)?.sends ?? [];
-  const allowed = vendor?.allowedHosts ?? [];
   const decision = decideEgress({
     hostClass: classifyDestinationHost(input.host, trusted.value),
     promptEnabled: prompt.value,
-    hostAllowed: hostAllowed(input.host, allowed),
     host: input.host,
     sends,
     record: records.value.find(
       (row) =>
-        row.vendorId === input.vendorId && row.capability === input.capability,
+        row.vendorId === input.vendorId &&
+        row.capability === input.capability &&
+        sameHost(row.host, input.host),
     ),
   });
   if (decision === "ask") {
@@ -81,7 +92,7 @@ function maybeEmit(
   providerName: string,
   records: readonly ConsentRecord[],
 ): void {
-  if (deps.session.pendingFor(input.vendorId) !== undefined) {
+  if (deps.session.pendingFor(input.vendorId, input.host) !== undefined) {
     return;
   }
   const vendor = deps.catalog.vendor(input.vendorId);

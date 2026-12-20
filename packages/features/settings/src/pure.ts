@@ -23,6 +23,7 @@ export {
   sendsForCapability,
 } from "./domain/capability-sends.js";
 export {
+  acceptServiceBaseUrl,
   classifyDestinationHost,
   hostAllowed,
   hostFromBaseUrl,

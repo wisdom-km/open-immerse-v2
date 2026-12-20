@@ -16,7 +16,7 @@ const UPSERT_PROMPT =
 const SELECT_CONSENTS =
   "SELECT vendor_id, capability, decision, host, sends, answered_at FROM set_egress_consents";
 const UPSERT_CONSENT =
-  "INSERT INTO set_egress_consents (vendor_id, capability, decision, host, sends, answered_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(vendor_id, capability) DO UPDATE SET decision = excluded.decision, host = excluded.host, sends = excluded.sends, answered_at = excluded.answered_at";
+  "INSERT INTO set_egress_consents (vendor_id, capability, decision, host, sends, answered_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(vendor_id, capability, host) DO UPDATE SET decision = excluded.decision, sends = excluded.sends, answered_at = excluded.answered_at";
 const DELETE_GRANTS =
   "DELETE FROM set_egress_consents WHERE vendor_id = ? AND decision = 'granted'";
 const SELECT_TRUSTED = "SELECT host FROM set_egress_trusted_hosts";
@@ -35,17 +35,21 @@ export function createSqliteEgressStore(storage: AppStorage): EgressStore {
 function readPrompt(
   storage: AppStorage,
 ): ReturnType<EgressStore["promptEnabled"]> {
-  const row = storage.query(SELECT_PROMPT);
-  if (row === undefined) {
-    return { ok: true, value: EGRESS_PROMPT_DEFAULT };
+  try {
+    const row = storage.query(SELECT_PROMPT);
+    if (row === undefined) {
+      return { ok: true, value: EGRESS_PROMPT_DEFAULT };
+    }
+    if (row.enabled === 1) {
+      return { ok: true, value: true };
+    }
+    if (row.enabled === 0) {
+      return { ok: true, value: false };
+    }
+    return { ok: false, error: parseRecordFailure("storage_corrupt") };
+  } catch {
+    return { ok: false, error: parseRecordFailure("storage_corrupt") };
   }
-  if (row.enabled === 1) {
-    return { ok: true, value: true };
-  }
-  if (row.enabled === 0) {
-    return { ok: true, value: false };
-  }
-  return { ok: false, error: parseRecordFailure("storage_corrupt") };
 }
 
 function writePrompt(
@@ -63,16 +67,20 @@ function writePrompt(
 function readConsents(
   storage: AppStorage,
 ): ReturnType<EgressStore["listConsents"]> {
-  const rows = storage.queryAll(SELECT_CONSENTS);
-  const parsed: ConsentRecord[] = [];
-  for (const row of rows) {
-    const item = parseConsent(row);
-    if (item === undefined) {
-      return { ok: false, error: parseRecordFailure("storage_corrupt") };
+  try {
+    const rows = storage.queryAll(SELECT_CONSENTS);
+    const parsed: ConsentRecord[] = [];
+    for (const row of rows) {
+      const item = parseConsent(row);
+      if (item === undefined) {
+        return { ok: false, error: parseRecordFailure("storage_corrupt") };
+      }
+      parsed.push(item);
     }
-    parsed.push(item);
+    return { ok: true, value: parsed };
+  } catch {
+    return { ok: false, error: parseRecordFailure("storage_corrupt") };
   }
-  return { ok: true, value: parsed };
 }
 
 function writeConsents(
@@ -113,15 +121,19 @@ function clearGrants(
 function readTrusted(
   storage: AppStorage,
 ): ReturnType<EgressStore["trustedHosts"]> {
-  const rows = storage.queryAll(SELECT_TRUSTED);
-  const hosts: string[] = [];
-  for (const row of rows) {
-    if (typeof row.host !== "string" || row.host.length === 0) {
-      return { ok: false, error: parseRecordFailure("storage_corrupt") };
+  try {
+    const rows = storage.queryAll(SELECT_TRUSTED);
+    const hosts: string[] = [];
+    for (const row of rows) {
+      if (typeof row.host !== "string" || row.host.length === 0) {
+        return { ok: false, error: parseRecordFailure("storage_corrupt") };
+      }
+      hosts.push(row.host);
     }
-    hosts.push(row.host);
+    return { ok: true, value: hosts };
+  } catch {
+    return { ok: false, error: parseRecordFailure("storage_corrupt") };
   }
-  return { ok: true, value: hosts };
 }
 
 function parseConsent(row: Record<string, unknown>): ConsentRecord | undefined {

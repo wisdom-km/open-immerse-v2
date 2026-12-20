@@ -6,6 +6,7 @@ import type {
 } from "@oi/contracts";
 import type { Result } from "@oi/kernel";
 
+import { acceptServiceBaseUrl, hostAllowed } from "./egress-destination.js";
 import { credentialSlotFor } from "./provider-config-validate.js";
 import {
   parseRecordFailure,
@@ -60,10 +61,13 @@ export function aiServiceStatus(
 }
 
 export function validAiRow(row: AiServiceMetadata): boolean {
+  const accepted = acceptServiceBaseUrl(row.baseUrl);
   return (
     filled(row.vendorId) &&
     filled(row.baseUrl) &&
     filled(row.modelId) &&
+    accepted !== undefined &&
+    hostAllowed(accepted.hostname, row.allowedHosts) &&
     row.credentialSlot === credentialSlotFor(row.capability) &&
     row.allowedHosts.length > 0 &&
     row.allowedHosts.every(filled) &&
