@@ -12,11 +12,11 @@
 
 | 步骤 | 计划 | 实际 | 证据 |
 | --- | --- | --- | --- |
-| 1 | 领域：上限、计价、账本、事前 `checkBudget`、窗口汇总 |  |  |
-| 2 | 用例与 `LedgerStore` 端口；内存实现给 core 测试 |  |  |
-| 3 | SQLite 适配器与 `0001_bud_ledger.sql` |  |  |
-| 4 | 单测：零上限 / 未设限、刚好触达、超限、跨文档跨日、幂等、迁移回放 |  |  |
-| 5 | 定向 vitest、typecheck、lint、check:format、check-arch-graph |  |  |
+| 1 | 领域：上限、计价、账本、事前 `checkBudget`、窗口汇总 | 已完成 | `packages/features/budget/src/domain/` |
+| 2 | 用例与 `LedgerStore` 端口；内存实现给 core 测试 | 已完成 | `src/application/`、`src/testing/memory-ledger-store.ts` |
+| 3 | SQLite 适配器与 `0001_bud_ledger.sql` | 已完成 | `migrations/0001_bud_ledger.sql`、`src/adapters/` |
+| 4 | 单测：零上限 / 未设限、刚好触达、超限、跨文档跨日、幂等、迁移回放 | 已完成 | `test/core/`、`test/adapters/` |
+| 5 | 定向 vitest、typecheck、lint、check:format、check-arch-graph | 已完成，退出码均为 0 | `docs/evidence/291/commands.md` |
 
 ## 决策记录（Decision Log）
 
@@ -29,8 +29,8 @@
 
 ## 证据链接
 
-- `docs/evidence/<PR号>/`：
+- `docs/evidence/291/`：`commands.md`
 
 ## 自检
 
-- [ ] 影响 arch / prd 吗？影响就在同一个 PR 里更新。
+- [x] 影响 arch / prd 吗？这次不改规格。
