@@ -17,3 +17,35 @@ export type {
   SaveParseCode,
   SaveParseFailure,
 } from "./domain/save-parse-failure.js";
+export {
+  capabilitySendProfile,
+  sameSends,
+  sendsForCapability,
+} from "./domain/capability-sends.js";
+export {
+  acceptServiceBaseUrl,
+  classifyDestinationHost,
+  hostAllowed,
+  hostFromBaseUrl,
+  isLoopbackHost,
+} from "./domain/egress-destination.js";
+export {
+  decideEgress,
+  destinationBadge,
+  EGRESS_PROMPT_DEFAULT,
+  listedCapabilities,
+} from "./domain/egress-consent.js";
+export type { ConsentRecord } from "./domain/egress-consent.js";
+export {
+  acceptAiServiceDraft,
+  credentialSlotFor,
+} from "./domain/provider-config-validate.js";
+export type {
+  AcceptedAiService,
+  AiServiceDraft,
+} from "./domain/provider-config-validate.js";
+export {
+  bindingFromMetadata,
+  classifyAiRecord,
+} from "./domain/ai-service-record.js";
+export type { AiServiceMetadata } from "./domain/ai-service-record.js";
