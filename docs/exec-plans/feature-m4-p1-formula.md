@@ -14,7 +14,7 @@
 | --- | --- | --- | --- |
 | 1 | 建立 formula 包与 domain 校验 | 已新增分隔符、花括号、控制字符、损坏 LaTeX、占位符与数量核对 | `packages/features/formula/` |
 | 2 | 第一版降级链：通过则 `format-checked-latex`，失败则保留原文并回退 `FormulaCropRef` / `check_failed` | 已实现；不产生 `verified-latex` | `display-fallback.ts`、`translation-formula-check.ts` |
-| 3 | 针对性单测与 typecheck / lint / format / arch-graph | 26 tests 通过；typecheck、lint、check:format、check-arch-graph 退出码 0 | 开 PR 后写入证据目录 |
+| 3 | 针对性单测与 typecheck / lint / format / arch-graph | 26 tests 通过；typecheck、lint、check:format、check-arch-graph 退出码 0 | `docs/evidence/290/commands.md` |
 
 ## 决策记录（Decision Log）
 
@@ -27,7 +27,7 @@
 
 ## 证据链接
 
-- 开 PR 后写入 `docs/evidence/<PR号>/`
+- [`docs/evidence/290/commands.md`](../evidence/290/commands.md)
 
 ## 自检
 
