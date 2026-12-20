@@ -1,6 +1,6 @@
 # PR #289 命令记录
 
-日期：2026-12-20（Asia/Shanghai）。契约与门禁先在 `13a2d2bec5ed495545c8c495662a96671a5fd111` 上跑过。其后 CI `node` 在 `59125226c287990778c99ffcc7a0604f136777c3` 失败：全量 vitest 跑到 `tools/compare-spec-bytes/compare.test.ts`，因为 arch 切片已改、manifest 未追加唯一替换。补记后的命令见下表后半。
+日期：2026-12-20（Asia/Shanghai）。契约与门禁先在 `13a2d2bec5ed495545c8c495662a96671a5fd111` 上跑过。其后 CI `node` 在 `59125226c287990778c99ffcc7a0604f136777c3` 失败：全量 vitest 跑到 `tools/compare-spec-bytes/compare.test.ts`，因为 arch 切片已改、manifest 未追加唯一替换。补记提交是 `4a05ceb3057ed51425546370bfb4019f11c09bc4`。补记后的命令见下表后半，并在该提交上重跑了 `check`。
 Node：`/home/ubuntu/.nvm/versions/node/v22.23.4/bin` 在 PATH 前面。未跑全量 `vitest`。
 
 | 命令 | 退出码 | 摘要 |
