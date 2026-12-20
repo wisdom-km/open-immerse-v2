@@ -1,7 +1,11 @@
 import { expect, it } from "vitest";
 
-import { extractTextSpans } from "./extract-text-spans.js";
-import { fakePage, fakeViewport, textItem } from "./pdf-extract-fixtures.js";
+import { extractTextSpans } from "../../src/renderer/pdf-extract/extract-text-spans.js";
+import {
+  fakePage,
+  fakeViewport,
+  textItem,
+} from "../../src/renderer/pdf-extract/pdf-extract-fixtures.js";
 
 it("maps a pdf baseline box onto a top-left normalized bbox at 0 degrees", async () => {
   const result = await extractTextSpans(

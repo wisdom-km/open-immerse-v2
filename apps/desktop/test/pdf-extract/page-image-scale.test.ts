@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { pageImageScale } from "./page-image-scale.js";
+import { pageImageScale } from "../../src/renderer/pdf-extract/page-image-scale.js";
 
 it("scales by dpi over 72 when the long edge stays within the cap", () => {
   const sized = pageImageScale({
