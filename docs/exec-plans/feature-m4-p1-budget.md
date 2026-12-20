@@ -26,6 +26,7 @@
 | `checkBudget` 只返回 `BudgetRefusal`，不写 `failureKind` | DESIGN 译文栏：`budget_exhausted` 不进译文块 `failureKind` | 2026-12-20 | 规格 |
 | 单篇 / 日 / 月上限作为金额窗口，未设为 `null` | 任务说明与 DESIGN §4.8.4a；日 / 月按 UTC | 2026-12-20 | 任务说明 |
 | 契约 `ReserveRequest` 没有 `documentId`，单篇窗口只在带 `documentId` 的 `checkBudget` / 切片预留入口生效 | 本 PR 不改 `packages/contracts` | 2026-12-20 | 任务边界 |
+| 估算金额为 `"unknown"` 时一律按单价未知走次数类上限；没有次数上限则 `budget_cap_unset` | §7.8 第 3、4 条。部分填写单价不能让金额上限被跳过 | 2026-12-20 | 审查阻塞项 |
 
 ## 证据链接
 

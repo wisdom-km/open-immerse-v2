@@ -16,7 +16,6 @@ import type { LedgerEntry } from "./budget-ledger.js";
 import {
   estimateAmount,
   findUnitPrice,
-  priceKnown,
   type BillableUsage,
   type PriceBook,
 } from "./price-book.js";
@@ -64,7 +63,7 @@ export function checkBudget(
     request.vendorId,
     request.capability,
   );
-  if (!priceKnown(price) && !hasCountCap(caps)) {
+  if (estimatedAmount === "unknown" && !hasCountCap(caps)) {
     return capUnset(request);
   }
   const refusal = firstExceeded(

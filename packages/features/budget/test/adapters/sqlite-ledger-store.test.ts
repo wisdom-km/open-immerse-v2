@@ -64,6 +64,49 @@ it("replays the budget migration and keeps a settled entry after reopen", () => 
   }
 });
 
+it("refuses reserve when a used unit price is missing and no count cap is set", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "oitest-budget-"));
+  try {
+    const storage = openBudget(root);
+    const main = createBudgetMain(storage, CLOCK, sequentialIds());
+    main.setBudgetLimits({
+      limits: {
+        ...defaultBudgetLimits(),
+        windows: { document: null, day: null, month: 1 },
+      },
+      prices: [
+        {
+          vendorId: "openai",
+          capability: "translation",
+          perRequest: 1,
+          perPage: null,
+          perToken: null,
+        },
+      ],
+    });
+    const reserved = main.reserve({
+      vendorId: "openai",
+      capability: "translation",
+      jobId: "job-1",
+      documentId: "doc-a",
+      requests: 1,
+      pages: 0,
+      tokens: 100000,
+    });
+    expect(reserved).toEqual({
+      ok: false,
+      error: {
+        code: "budget_cap_unset",
+        account: { vendorId: "openai", capability: "translation" },
+      },
+    });
+    expect(main.store.listEntries()).toHaveLength(0);
+    storage.close();
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 it("serializes two reservations so the second sees the first one's hold", () => {
   const root = mkdtempSync(path.join(tmpdir(), "oitest-budget-"));
   try {
