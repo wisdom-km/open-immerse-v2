@@ -167,6 +167,60 @@ it("normalizes the same pdf point through 90 180 and 270 degree viewports", asyn
   }
 });
 
+it("places a ttb column below the origin at 0 degrees", async () => {
+  const item = verticalItem();
+  const result = await extractTextSpans(
+    fakePage({
+      width: 200,
+      height: 300,
+      rotation: 0,
+      items: [item],
+    }),
+    1,
+  );
+  expect(result.ok).toBe(true);
+  if (!result.ok) {
+    return;
+  }
+  const bbox = result.value.spans[0]?.bbox;
+  expect(result.value.spans[0]?.dir).toBe("ttb");
+  expect(bbox?.x).toBeCloseTo(90 / 200);
+  expect(bbox?.y).toBeCloseTo((300 - 250) / 300);
+  expect(bbox?.width).toBeCloseTo(20 / 200);
+  expect(bbox?.height).toBeCloseTo(80 / 300);
+  expect(bbox?.y ?? 0).toBeGreaterThanOrEqual((300 - 250) / 300 - 1e-9);
+  expect((bbox?.y ?? 0) + (bbox?.height ?? 0)).toBeGreaterThan(
+    (300 - 250) / 300,
+  );
+  expect(bboxInUnitSquare(bbox)).toBe(true);
+});
+
+it("keeps a ttb column on the origin-down region after 90 degree rotation", async () => {
+  const item = verticalItem();
+  const result = await extractTextSpans(
+    fakePage({
+      width: 200,
+      height: 300,
+      rotation: 90,
+      items: [item],
+    }),
+    1,
+  );
+  expect(result.ok).toBe(true);
+  if (!result.ok) {
+    return;
+  }
+  const viewport = fakeViewport(200, 300, 90, 1);
+  const expected = expectedVerticalNormalized(item, viewport);
+  const bbox = result.value.spans[0]?.bbox;
+  expect(bbox?.x).toBeCloseTo(expected.x);
+  expect(bbox?.y).toBeCloseTo(expected.y);
+  expect(bbox?.width).toBeCloseTo(expected.width);
+  expect(bbox?.height).toBeCloseTo(expected.height);
+  expect(coversVerticalColumn(item, viewport, bbox)).toBe(true);
+  expect(bboxInUnitSquare(bbox)).toBe(true);
+});
+
 it("returns text_extract_failed when getTextContent rejects", async () => {
   const result = await extractTextSpans(
     fakePage({
@@ -182,6 +236,88 @@ it("returns text_extract_failed when getTextContent rejects", async () => {
     error: { code: "text_extract_failed" },
   });
 });
+
+function verticalItem(): Record<string, unknown> {
+  return textItem({
+    str: "中文BC",
+    x: 100,
+    y: 250,
+    width: 20,
+    height: 80,
+    dir: "ttb",
+    fontName: "STSong-Light",
+    transform: [20, 0, 0, 20, 100, 250],
+  });
+}
+
+function expectedVerticalNormalized(
+  item: Record<string, unknown>,
+  viewport: ReturnType<typeof fakeViewport>,
+): { x: number; y: number; width: number; height: number } {
+  const transform = item.transform;
+  if (!Array.isArray(transform)) {
+    throw new Error("transform");
+  }
+  const originX = Number(transform[4]);
+  const originY = Number(transform[5]);
+  const half = Number(item.width) / 2;
+  const height = Number(item.height);
+  const corners = [
+    viewport.convertToViewportPoint(originX - half, originY),
+    viewport.convertToViewportPoint(originX + half, originY),
+    viewport.convertToViewportPoint(originX - half, originY - height),
+    viewport.convertToViewportPoint(originX + half, originY - height),
+  ];
+  const xs = corners.map((point) => point[0] ?? 0);
+  const ys = corners.map((point) => point[1] ?? 0);
+  const left = Math.min(...xs) / viewport.width;
+  const right = Math.max(...xs) / viewport.width;
+  const top = Math.min(...ys) / viewport.height;
+  const bottom = Math.max(...ys) / viewport.height;
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+function coversVerticalColumn(
+  item: Record<string, unknown>,
+  viewport: ReturnType<typeof fakeViewport>,
+  bbox: { x: number; y: number; width: number; height: number } | undefined,
+): boolean {
+  if (bbox === undefined) {
+    return false;
+  }
+  const transform = item.transform;
+  if (!Array.isArray(transform)) {
+    return false;
+  }
+  const origin = viewport.convertToViewportPoint(
+    Number(transform[4]),
+    Number(transform[5]),
+  );
+  const below = viewport.convertToViewportPoint(
+    Number(transform[4]),
+    Number(transform[5]) - Number(item.height),
+  );
+  const originX = (origin[0] ?? 0) / viewport.width;
+  const originY = (origin[1] ?? 0) / viewport.height;
+  const belowX = (below[0] ?? 0) / viewport.width;
+  const belowY = (below[1] ?? 0) / viewport.height;
+  return (
+    pointInBBox(originX, originY, bbox) && pointInBBox(belowX, belowY, bbox)
+  );
+}
+
+function pointInBBox(
+  x: number,
+  y: number,
+  bbox: { x: number; y: number; width: number; height: number },
+): boolean {
+  return (
+    x >= bbox.x - 1e-9 &&
+    y >= bbox.y - 1e-9 &&
+    x <= bbox.x + bbox.width + 1e-9 &&
+    y <= bbox.y + bbox.height + 1e-9
+  );
+}
 
 function expectedNormalized(
   item: Record<string, unknown>,

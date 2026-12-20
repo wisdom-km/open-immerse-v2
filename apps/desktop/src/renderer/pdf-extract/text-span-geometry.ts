@@ -67,14 +67,17 @@ function pdfCorners(
   if (originX === undefined || originY === undefined) {
     return undefined;
   }
-  const width = item.width;
-  const height = textHeight(item);
-  if (!Number.isFinite(width) || !Number.isFinite(height) || height <= 0) {
-    return undefined;
-  }
   const baseline = unitVector(matrix[0], matrix[1]);
   const up = unitVector(matrix[2], matrix[3]);
   if (baseline === undefined || up === undefined) {
+    return undefined;
+  }
+  if (item.dir === "ttb") {
+    return verticalCorners(item, originX, originY, baseline, up);
+  }
+  const width = item.width;
+  const height = textHeight(item);
+  if (!Number.isFinite(width) || !Number.isFinite(height) || height <= 0) {
     return undefined;
   }
   return [
@@ -86,6 +89,46 @@ function pdfCorners(
       y: originY + baseline.y * width + up.y * height,
     },
   ];
+}
+
+function verticalCorners(
+  item: PdfTextItemPort,
+  originX: number,
+  originY: number,
+  across: { readonly x: number; readonly y: number },
+  along: { readonly x: number; readonly y: number },
+): readonly { readonly x: number; readonly y: number }[] | undefined {
+  const width = item.width;
+  const height = item.height;
+  if (
+    !Number.isFinite(width) ||
+    width <= 0 ||
+    !Number.isFinite(height) ||
+    height <= 0
+  ) {
+    return undefined;
+  }
+  const half = width / 2;
+  return [
+    localPoint(originX, originY, across, along, -half, 0),
+    localPoint(originX, originY, across, along, half, 0),
+    localPoint(originX, originY, across, along, -half, -height),
+    localPoint(originX, originY, across, along, half, -height),
+  ];
+}
+
+function localPoint(
+  originX: number,
+  originY: number,
+  across: { readonly x: number; readonly y: number },
+  along: { readonly x: number; readonly y: number },
+  localX: number,
+  localY: number,
+): { readonly x: number; readonly y: number } {
+  return {
+    x: originX + across.x * localX + along.x * localY,
+    y: originY + across.y * localX + along.y * localY,
+  };
 }
 
 function textHeight(item: PdfTextItemPort): number {
