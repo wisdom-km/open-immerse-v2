@@ -27,6 +27,7 @@ Wisdom 2026-12-20 19:31 批准的是阶段 0，见 [docs/approvals.md](../approv
 | Q-M4-1/2/3 全部选 A，并启动 C0 | 「按推荐全部批准：Q-M4-1/2/3 全部选 A，同步规格漂移并创建 M4 追踪 Issue，立即启动阶段 0（C0 规格与契约 PR）。」 | 2026-12-20 19:31 | Wisdom，卡 `t4126s22447` |
 | 本切片不改根 vitest include、不改 contracts、不改 platform-node | 任务目录边界；并行切片零重叠。针对性测试用包内 vitest 配置跑 `packages/providers/test` | 2026-12-20 | 任务说明 |
 | `providers-boundary` 允许 `packages/providers/` 内部互相 import | 空包只有 `index.ts` 时，规则把包内 import 也判成越界。实现 §7.9.2 目录后 G5 失败 92 条。修正后仍禁止 adapters / main 以外的包导入 providers | 2026-12-20 | CI `node` 与 `worker-health-windows` |
+| fetch 使用 `redirect: "error"`；根 vitest 收集 `packages/providers/test`；流式中途超时/取消记 `timeout` | 防止重定向逃出主机白名单；CI 要实际跑这批测试；`ProviderFailure` 无 `cancelled`，取消与超时同记 `timeout` | 2026-12-20 | PR #295 后续批准 |
 | HTTP 经可注入 `fetch`，不在本包重做 platform-node HTTP 客户端 | `platform-node/src/http/http-client.ts` 仍是计划路径；本切片不能改该包 | 2026-12-20 | 仓库现状 |
 | 图片字节由注入的 `ChatImageSource` 按 `assetId` 读取 | `ChatRequest` 的图片部分只有 `assetId`，契约本切片不能改 | 2026-12-20 | `packages/contracts/src/provider.ts` |
 | `anthropic-version` 锁定 `2026-10-21` | 2026-12-20 查阅官方 versioning 页，现行版本即此值；差异清单 §2.10 原「未核实」在实现时按当时文档锁定 | 2026-12-20 | ARCHITECTURE §7.9.6 |

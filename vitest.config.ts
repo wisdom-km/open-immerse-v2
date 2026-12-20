@@ -29,6 +29,7 @@ export default defineConfig({
       "packages/contracts/**/*.test.ts",
       "packages/kernel/**/*.test.ts",
       "packages/platform-node/test/**/*.test.ts",
+      "packages/providers/test/**/*.test.ts",
       "apps/desktop/test/**/*.test.ts",
       "packages/ui-kit/test/**/*.ts",
       "packages/ui-kit/test/**/*.tsx",

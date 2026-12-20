@@ -121,6 +121,7 @@ export type RecordedCall = {
   url: string;
   headers: Record<string, string>;
   body: string;
+  redirect: "error";
 };
 
 export function mockFetch(
@@ -128,7 +129,12 @@ export function mockFetch(
 ): { fetch: FetchLike; calls: RecordedCall[] } {
   const calls: RecordedCall[] = [];
   const fetchImpl: FetchLike = async (url, init) => {
-    const call = { url, headers: init.headers, body: init.body };
+    const call = {
+      url,
+      headers: init.headers,
+      body: init.body,
+      redirect: init.redirect,
+    };
     calls.push(call);
     if (init.signal.aborted) {
       throw abortError();
@@ -167,6 +173,25 @@ export function hangingFetch(): FetchLike {
         reject(abortError());
       });
     });
+}
+
+export function hangingSseFetch(): FetchLike {
+  return () => {
+    const encoder = new TextEncoder();
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(
+          encoder.encode('data: {"choices":[{"delta":{"content":"你"}}]}\n\n'),
+        );
+      },
+    });
+    return Promise.resolve(
+      new Response(body, {
+        status: 200,
+        headers: { "content-type": "text/event-stream" },
+      }),
+    );
+  };
 }
 
 export function memoryBudget(): BudgetGate & {

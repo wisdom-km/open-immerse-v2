@@ -7,6 +7,7 @@ import {
   assetId,
   denyEgress,
   hangingFetch,
+  hangingSseFetch,
   headerAuthorizer,
   jsonResponse,
   memoryBudget,
@@ -124,6 +125,77 @@ it("maps a timeout to timeout and does not retry", async () => {
   }
   expect(chunks[0]).toMatchObject({ ok: false, error: { kind: "timeout" } });
   expect(budget.settled).toEqual(["res_test"]);
+});
+
+it("sets redirect to error when posting a chat request", async () => {
+  const mocked = mockFetch(() =>
+    jsonResponse(200, { choices: [{ message: { content: "x" } }] }),
+  );
+  const chat = createChatTransport({
+    record: openaiRecord(),
+    authorizer: headerAuthorizer({ authorization: `Bearer ${TEST_KEY}` }),
+    egress: allowEgress(),
+    budget: memoryBudget(),
+    images: memoryImages(),
+    timeoutMs: 1000,
+    capability: "translation",
+    fetch: mocked.fetch,
+  });
+  for await (const chunk of chat.send(textRequest(), reservation())) {
+    expect(chunk.ok).toBe(true);
+  }
+  expect(mocked.calls[0]?.redirect).toBe("error");
+});
+
+it("maps a mid-stream timeout to timeout", async () => {
+  const chat = createChatTransport({
+    record: openaiRecord(),
+    authorizer: headerAuthorizer({ authorization: `Bearer ${TEST_KEY}` }),
+    egress: allowEgress(),
+    budget: memoryBudget(),
+    images: memoryImages(),
+    timeoutMs: 30,
+    capability: "translation",
+    fetch: hangingSseFetch(),
+  });
+  const chunks = [];
+  for await (const chunk of chat.send(textRequest(true), reservation())) {
+    chunks.push(chunk);
+  }
+  expect(chunks[0]).toMatchObject({ ok: true, value: { textDelta: "你" } });
+  expect(chunks.at(-1)).toMatchObject({
+    ok: false,
+    error: { kind: "timeout" },
+  });
+});
+
+it("maps mid-stream AbortSignal cancellation to timeout", async () => {
+  const controller = new AbortController();
+  const chat = createChatTransport({
+    record: openaiRecord(),
+    authorizer: headerAuthorizer({ authorization: `Bearer ${TEST_KEY}` }),
+    egress: allowEgress(),
+    budget: memoryBudget(),
+    images: memoryImages(),
+    timeoutMs: 5000,
+    capability: "translation",
+    fetch: hangingSseFetch(),
+  });
+  const chunks = [];
+  for await (const chunk of chat.send(
+    textRequest(true),
+    reservation(),
+    controller.signal,
+  )) {
+    chunks.push(chunk);
+    if (chunk.ok && chunk.value.textDelta === "你") {
+      controller.abort();
+    }
+  }
+  expect(chunks.at(-1)).toMatchObject({
+    ok: false,
+    error: { kind: "timeout" },
+  });
 });
 
 it("maps AbortSignal cancellation to timeout", async () => {

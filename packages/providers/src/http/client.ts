@@ -10,6 +10,7 @@ export type FetchLike = (
     headers: Record<string, string>;
     body: string;
     signal: AbortSignal;
+    redirect: "error";
   },
 ) => Promise<Response>;
 
@@ -45,6 +46,7 @@ export async function postJson(input: {
       headers: input.headers,
       body: JSON.stringify(input.body),
       signal,
+      redirect: "error",
     });
     if (input.stream && response.ok) {
       return {

@@ -23,6 +23,7 @@ import {
   readFormatStreamLine,
   sseEventName,
 } from "./formats/dispatch.js";
+import { combineSignals, isAbortError } from "./http/abort.js";
 import { hostAllowed, hostnameOf, urlContainsSecret } from "./http/host.js";
 import { postJson, type FetchLike } from "./http/client.js";
 import { readSseLines } from "./http/sse.js";
@@ -153,6 +154,7 @@ async function* sendChat(
     prepared.value.format,
     response.body,
     response.text,
+    signal,
   );
 }
 
@@ -240,12 +242,14 @@ async function* emitStream(
   format: ChatApiFormat,
   body: ReadableStream<Uint8Array> | null,
   fallbackText: string,
+  signal?: AbortSignal,
 ): AsyncIterable<Result<ChatChunk, ProviderFailure>> {
   let usage: UsageReport = chatUsage("unknown");
   let eventName = "";
   let sawDone = format === "gemini-generate-content";
+  const streamSignal = combineSignals(deps.timeoutMs, signal);
   try {
-    for await (const line of readSseLines(body, fallbackText)) {
+    for await (const line of readSseLines(body, fallbackText, streamSignal)) {
       eventName = sseEventName(line, eventName);
       if (line.trim() === "") {
         eventName = "";
@@ -263,9 +267,13 @@ async function* emitStream(
         sawDone = true;
       }
     }
-  } catch {
+  } catch (error) {
     await deps.budget.settle(reservation.id, usage);
-    yield fail("service_failed");
+    yield fail(
+      isAbortError(error) || streamSignal.aborted
+        ? "timeout"
+        : "service_failed",
+    );
     return;
   }
   if (!sawDone) {

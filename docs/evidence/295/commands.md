@@ -27,3 +27,16 @@ CI `766696d`：`node` 与 `worker-health-windows` 在 `check:deps` 失败，92 �
 | `corepack pnpm run lint` | 0 | 通过 |
 | `corepack pnpm run check:format` | 0 | 通过 |
 | `node tools/check-arch-graph/check.mjs` | 0 | undocumented 0，unmapped 0 |
+
+后续批准：`redirect: "error"`、根 vitest 收集 providers 测试、流式中途超时/取消记 `timeout`。契约 `ProviderFailure` 没有 `cancelled`，取消与超时都映射为 `timeout`。
+
+本轮命令（提交前工作区；lint 首次因夹具未使用参数失败，去掉参数后重跑）：
+
+| 命令 | 退出码 | 摘要 |
+| --- | --- | --- |
+| `corepack pnpm run check:deps` | 0 | 无依赖违规 |
+| `corepack pnpm exec vitest run packages/providers` | 0 | 6 files / 32 tests 通过 |
+| `corepack pnpm exec vitest run tools/check-deps` | 0 | 8 files / 14 tests 通过 |
+| `corepack pnpm run typecheck` | 0 | 通过 |
+| `corepack pnpm run lint` | 0 | 首次失败 2 个 unused vars，去掉后重跑通过 |
+| `corepack pnpm run check:format` | 0 | 通过 |
