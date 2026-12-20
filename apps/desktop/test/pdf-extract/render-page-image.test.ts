@@ -1,9 +1,6 @@
 import { expect, it } from "vitest";
 
-import {
-  createFakeCanvasFactory,
-  fakePage,
-} from "../../src/renderer/pdf-extract/pdf-extract-fixtures.js";
+import { createFakeCanvasFactory, fakePage } from "./pdf-extract-fixtures.js";
 import { renderPageImage } from "../../src/renderer/pdf-extract/render-page-image.js";
 
 it("renders a png page image and releases the canvas", async () => {

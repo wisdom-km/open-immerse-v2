@@ -4,7 +4,7 @@ import type {
   PdfPagePort,
   PdfTextContentPort,
   PdfViewportPort,
-} from "./pdf-extract-port.js";
+} from "../../src/renderer/pdf-extract/pdf-extract-port.js";
 
 const PNG_DATA_URL =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
