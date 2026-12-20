@@ -40,3 +40,18 @@ CI `766696d`：`node` 与 `worker-health-windows` 在 `check:deps` 失败，92 �
 | `corepack pnpm run typecheck` | 0 | 通过 |
 | `corepack pnpm run lint` | 0 | 首次失败 2 个 unused vars，去掉后重跑通过 |
 | `corepack pnpm run check:format` | 0 | 通过 |
+
+CI `6d038c7`：`node` 的全量 vitest 失败于 `tools/check-arch-graph/check.test.ts`，期望 `planned 11`，实际 `planned 9`。`main@b4bf57e` 仍是 `planned 11`，其中含尚未落地的 `PV→C` 与 `PV→K`。本切片实现后这两条边已出现，金样改为 9。其余 planned 边仍是 `ADP→PV`、`MAIN→PV`、`PV→PN` 等未接线项。已 merge `origin/main`（`#293`），planned 仍为 9。
+
+本轮命令（merge 之后、提交前工作区；按任务要求未跑全量 vitest）：
+
+| 命令 | 退出码 | 摘要 |
+| --- | --- | --- |
+| `corepack pnpm exec vitest run tools/check-arch-graph/check.test.ts` | 0 | 1 file / 8 tests 通过 |
+| `corepack pnpm run check:deps` | 0 | 无依赖违规（680 modules, 2144 dependencies） |
+| `corepack pnpm exec vitest run packages/providers` | 0 | 6 files / 32 tests 通过 |
+| `corepack pnpm exec vitest run tools/check-deps` | 0 | 8 files / 14 tests 通过 |
+| `corepack pnpm run typecheck` | 0 | 通过 |
+| `corepack pnpm run lint` | 0 | 通过 |
+| `corepack pnpm run check:format` | 0 | 通过 |
+| `node tools/check-arch-graph/check.mjs` | 0 | undocumented 0，planned 9，unmapped 0 |

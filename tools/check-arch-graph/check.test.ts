@@ -170,7 +170,8 @@ it("exits 0 against the repository graph and prints the four counts", () => {
   // desktop wiring realizes MAIN→ADP and MAIN→APP.
   // reader UI realizes UI→DOM through src/pure.ts.
   // markdown UI realizes UI→C through contracts types.
-  expect(text).toContain("arch-graph: planned 11\n");
+  // providers realizes PV→C and PV→K through contracts and kernel types.
+  expect(text).toContain("arch-graph: planned 9\n");
   expect(text).toContain("arch-graph: unmapped 0\n");
   expect(text).toContain("arch-graph: index 0\n");
 });
