@@ -9,8 +9,11 @@ import {
   type BudgetRefusal,
   type BudgetStatus,
   type Reservation,
+  type ReserveRequest,
   type UsageReport,
 } from "../src/budget.js";
+import type { JobId } from "../src/ids.js";
+import type { ReserveRequest as ExportedReserveRequest } from "../src/index.js";
 import type { Result } from "../src/result.js";
 
 it("types reserve, settle, and release on BudgetGate", () => {
@@ -36,6 +39,49 @@ it("covers both budget refusal codes and leaves caps unset in the envelope", () 
   expectTypeOf<BudgetEnvelope["maxRequests"]>().toEqualTypeOf<number>();
   expectTypeOf<BudgetEnvelope["maxTokens"]>().toEqualTypeOf<
     number | undefined
+  >();
+});
+
+const reserveBase = {
+  vendorId: "openai",
+  capability: "translation",
+  jobId: "job-1" as JobId,
+  requests: 1,
+  pages: 0,
+  tokens: 0,
+} as const;
+
+it("keeps ReserveRequest valid when documentId is omitted", () => {
+  const request: ReserveRequest = reserveBase;
+  expectTypeOf(request).toExtend<ReserveRequest>();
+  expectTypeOf<ReserveRequest["documentId"]>().toEqualTypeOf<
+    string | null | undefined
+  >();
+  expect("documentId" in request).toBe(false);
+  expectTypeOf<Omit<ReserveRequest, "jobId">>().not.toExtend<ReserveRequest>();
+});
+
+it("accepts ReserveRequest when documentId is a string or null", () => {
+  const withDocument: ReserveRequest = {
+    ...reserveBase,
+    documentId: "doc-a",
+  };
+  const withNull: ReserveRequest = {
+    ...reserveBase,
+    documentId: null,
+  };
+  expect(withDocument.documentId).toBe("doc-a");
+  expect(withNull.documentId).toBeNull();
+  expectTypeOf(withDocument.documentId).toEqualTypeOf<
+    string | null | undefined
+  >();
+  expectTypeOf(withNull.documentId).toEqualTypeOf<string | null | undefined>();
+});
+
+it("re-exports ReserveRequest from the contracts package entry", () => {
+  expectTypeOf<ExportedReserveRequest>().toEqualTypeOf<ReserveRequest>();
+  expectTypeOf<BudgetGate["reserve"]>().parameters.toEqualTypeOf<
+    [ReserveRequest]
   >();
 });
 
