@@ -1,0 +1,15 @@
+# PR #295 命令记录
+
+日期：2026-12-20（Asia/Shanghai）。提交 `8ddc8722cfe4d6f862acde6a44fa2021230564f8`。
+Node：`/home/ubuntu/.nvm/versions/node/v22.23.4/bin` 在 PATH 前面。按任务要求未跑全量 `vitest`。
+
+| 命令 | 退出码 | 摘要 |
+| --- | --- | --- |
+| `corepack pnpm exec vitest run --config packages/providers/vitest.config.ts` | 0 | 6 files / 29 tests 通过 |
+| `corepack pnpm run typecheck` | 0 | `node tools/typecheck.mjs` |
+| `corepack pnpm run lint` | 0 | G2，`--max-warnings 0` |
+| `corepack pnpm run check:format` | 0 | G1。首次失败 17 个文件，`prettier --write` 后重跑通过 |
+| `node tools/check-arch-graph/check.mjs` | 0 | undocumented 0，unmapped 0 |
+
+针对性 vitest 第一次失败原因：包内配置的 `include` 相对仓库根，找不到 `packages/providers/test`。把 `root` 设为包目录后通过。
+AbortSignal 取消用例第一次超时：夹具在已 abort 的 signal 上未立即拒绝。补上 `aborted` 检查后通过。

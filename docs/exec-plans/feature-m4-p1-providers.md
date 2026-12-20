@@ -34,7 +34,7 @@ Wisdom 2026-12-20 19:31 批准的是阶段 0，见 [docs/approvals.md](../approv
 
 ## 证据链接
 
-- `docs/evidence/<PR号>/`：开 PR 后补
+- `docs/evidence/295/`：针对性命令记录
 
 ## 自检
 
