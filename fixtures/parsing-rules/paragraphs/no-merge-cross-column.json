@@ -1,0 +1,38 @@
+{
+  "input": {
+    "columnWidth": 400,
+    "columnLeft": 72,
+    "lines": [
+      {
+        "text": "The left column ends with a trans-",
+        "x": 72,
+        "y": 100,
+        "width": 392,
+        "height": 12,
+        "page": 1,
+        "column": 0
+      },
+      {
+        "text": "former line that belongs to the next column.",
+        "x": 500,
+        "y": 100,
+        "width": 392,
+        "height": 12,
+        "page": 1,
+        "column": 1
+      }
+    ]
+  },
+  "expected": {
+    "paragraphs": [
+      {
+        "lineIndexes": [0],
+        "text": "The left column ends with a trans-"
+      },
+      {
+        "lineIndexes": [1],
+        "text": "former line that belongs to the next column."
+      }
+    ]
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "input": {
+    "columnWidth": 400,
+    "columnLeft": 72,
+    "lines": [
+      {
+        "text": "The first page ends with a trans-",
+        "x": 72,
+        "y": 700,
+        "width": 392,
+        "height": 12,
+        "page": 1,
+        "column": 0
+      },
+      {
+        "text": "former line that belongs to the next page.",
+        "x": 72,
+        "y": 100,
+        "width": 392,
+        "height": 12,
+        "page": 2,
+        "column": 0
+      }
+    ]
+  },
+  "expected": {
+    "paragraphs": [
+      {
+        "lineIndexes": [0],
+        "text": "The first page ends with a trans-"
+      },
+      {
+        "lineIndexes": [1],
+        "text": "former line that belongs to the next page."
+      }
+    ]
+  }
+}

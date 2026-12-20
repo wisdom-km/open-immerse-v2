@@ -125,9 +125,11 @@ describe("scan-detect oi-rules/1", () => {
 
   it("AC-70 lists every scan-detect fixture in the manifest", () => {
     expect(fixtureNames.length).toBeGreaterThan(0);
-    expect(Object.keys(manifest.expectedSha256).sort()).toEqual(
-      fixtureNames.map((name) => `scan-detect/${name}`),
-    );
+    expect(
+      Object.keys(manifest.expectedSha256)
+        .filter((key) => key.startsWith("scan-detect/"))
+        .sort(),
+    ).toEqual(fixtureNames.map((name) => `scan-detect/${name}`));
   });
 
   for (const name of fixtureNames) {
