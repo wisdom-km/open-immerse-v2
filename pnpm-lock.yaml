@@ -237,7 +237,17 @@ importers:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
 
-  packages/features/parsing: {}
+  packages/features/parsing:
+    dependencies:
+      '@oi/contracts':
+        specifier: workspace:*
+        version: link:../../contracts
+      '@oi/kernel':
+        specifier: workspace:*
+        version: link:../../kernel
+      '@oi/providers':
+        specifier: workspace:*
+        version: link:../../providers
 
   packages/features/reader:
     dependencies:

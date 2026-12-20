@@ -2,5 +2,17 @@
   "name": "@oi/feature-parsing",
   "private": true,
   "license": "Apache-2.0",
-  "type": "module"
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.js",
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@oi/contracts": "workspace:*",
+    "@oi/kernel": "workspace:*",
+    "@oi/providers": "workspace:*"
+  }
 }

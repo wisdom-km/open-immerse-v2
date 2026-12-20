@@ -1,0 +1,210 @@
+import { describe, expect, it } from "vitest";
+
+import type {
+  BudgetGate,
+  ChatChunk,
+  ChatRequest,
+  ProviderFailure,
+  Reservation,
+} from "@oi/contracts";
+import { parseAssetId, parseJobId, parseReservationId } from "@oi/contracts";
+import type { Result } from "@oi/kernel";
+
+import {
+  createLlmMultimodalProvider,
+  type LlmMultimodalProviderDeps,
+} from "../../src/adapters/llm-multimodal-provider.js";
+import type { PageImage } from "../../src/pure.js";
+
+describe("llm multimodal provider", () => {
+  it("sends the page image and parses the model JSON", async () => {
+    const sent: ChatRequest[] = [];
+    const provider = createLlmMultimodalProvider({
+      transport: fakeTransport(sent, '{"page":1,"blocks":[]}'),
+      images: { put: () => assetId() },
+      budget: fakeBudget(),
+      vendorId: "openai",
+      capability: "multimodal",
+      jobId: jobId(),
+    });
+    const result = await provider.recognize({ pageImage: pageImage() });
+    expect(result).toEqual({ ok: true, value: { page: 1, blocks: [] } });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.messages[1]?.parts[1]).toEqual({
+      type: "image",
+      assetId: assetId(),
+      mediaType: "image/png",
+    });
+  });
+
+  it("maps a transport failure to provider_failed", async () => {
+    const provider = createLlmMultimodalProvider({
+      transport: failingTransport(),
+      images: { put: () => assetId() },
+      budget: fakeBudget(),
+      vendorId: "openai",
+      capability: "multimodal",
+      jobId: jobId(),
+    });
+    const result = await provider.recognize({ pageImage: pageImage() });
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      return;
+    }
+    expect(result.error.code).toBe("provider_failed");
+  });
+
+  it("returns cancelled when the abort signal is already set", async () => {
+    const sent: ChatRequest[] = [];
+    const budget = fakeBudget();
+    const provider = createLlmMultimodalProvider({
+      transport: fakeTransport(sent, '{"blocks":[]}'),
+      images: { put: () => assetId() },
+      budget,
+      vendorId: "openai",
+      capability: "multimodal",
+      jobId: jobId(),
+    });
+    const result = await provider.recognize(
+      { pageImage: pageImage() },
+      { aborted: true },
+    );
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "cancelled", retryable: false },
+    });
+    expect(sent).toHaveLength(0);
+    expect(budget.reserved).toBe(0);
+  });
+
+  it("returns budget_exhausted and does not send when reserve is refused", async () => {
+    const sent: ChatRequest[] = [];
+    const provider = createLlmMultimodalProvider({
+      transport: fakeTransport(sent, '{"blocks":[]}'),
+      images: { put: () => assetId() },
+      budget: refusingBudget(),
+      vendorId: "openai",
+      capability: "multimodal",
+      jobId: jobId(),
+    });
+    const result = await provider.recognize({ pageImage: pageImage() });
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "budget_exhausted", retryable: false },
+    });
+    expect(sent).toHaveLength(0);
+  });
+
+  it("returns invalid_response when the model text is not JSON", async () => {
+    const provider = createLlmMultimodalProvider({
+      transport: fakeTransport([], "not json"),
+      images: { put: () => assetId() },
+      budget: fakeBudget(),
+      vendorId: "openai",
+      capability: "multimodal",
+      jobId: jobId(),
+    });
+    const result = await provider.recognize({ pageImage: pageImage() });
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      return;
+    }
+    expect(result.error.code).toBe("invalid_response");
+  });
+});
+
+function pageImage(): PageImage {
+  return {
+    page: 1,
+    mimeType: "image/png",
+    bytes: new Uint8Array([9, 8, 7]),
+  };
+}
+
+function fakeTransport(
+  sent: ChatRequest[],
+  text: string,
+): LlmMultimodalProviderDeps["transport"] {
+  return {
+    async *send(request) {
+      await Promise.resolve();
+      sent.push(request);
+      const chunk: ChatChunk = { textDelta: text, done: true };
+      yield { ok: true, value: chunk };
+    },
+  };
+}
+
+function failingTransport(): LlmMultimodalProviderDeps["transport"] {
+  return {
+    async *send() {
+      await Promise.resolve();
+      const error: ProviderFailure = {
+        kind: "service_failed",
+        retryable: true,
+        retryAfterMs: null,
+        httpStatus: 500,
+        vendorCode: null,
+        requestId: null,
+      };
+      yield { ok: false, error };
+    },
+  };
+}
+
+function fakeBudget(): BudgetGate & { reserved: number } {
+  const gate = {
+    reserved: 0,
+    reserve() {
+      gate.reserved += 1;
+      return Promise.resolve({ ok: true as const, value: reservation() });
+    },
+    settle() {
+      return Promise.resolve();
+    },
+    release() {
+      return Promise.resolve();
+    },
+  };
+  return gate;
+}
+
+function refusingBudget(): BudgetGate {
+  return {
+    reserve() {
+      return Promise.resolve({
+        ok: false as const,
+        error: {
+          code: "budget_exhausted" as const,
+          account: { vendorId: "openai", capability: "multimodal" },
+          limitKind: "requests" as const,
+        },
+      });
+    },
+    settle() {
+      return Promise.resolve();
+    },
+    release() {
+      return Promise.resolve();
+    },
+  };
+}
+
+function assetId() {
+  return unwrap(parseAssetId("asset-page-1"));
+}
+
+function jobId() {
+  return unwrap(parseJobId("job-1"));
+}
+
+function reservation(): Reservation {
+  return { id: unwrap(parseReservationId("res-1")) };
+}
+
+function unwrap<T>(result: Result<T, unknown>): T {
+  if (!result.ok) {
+    throw new Error("id");
+  }
+  return result.value;
+}
