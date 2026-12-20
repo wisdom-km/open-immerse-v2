@@ -12,7 +12,6 @@
   },
   "dependencies": {
     "@oi/contracts": "workspace:*",
-    "@oi/kernel": "workspace:*",
-    "@oi/providers": "workspace:*"
+    "@oi/kernel": "workspace:*"
   }
 }

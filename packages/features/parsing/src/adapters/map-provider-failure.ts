@@ -1,4 +1,7 @@
-import type { BudgetRefusal, ProviderFailure } from "@oi/contracts";
+import type {
+  BudgetRefusal,
+  ProviderFailure,
+} from "../application/ports/provider-call.js";
 
 import {
   parsingFailure,

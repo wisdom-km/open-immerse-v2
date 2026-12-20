@@ -245,9 +245,6 @@ importers:
       '@oi/kernel':
         specifier: workspace:*
         version: link:../../kernel
-      '@oi/providers':
-        specifier: workspace:*
-        version: link:../../providers
 
   packages/features/reader:
     dependencies:

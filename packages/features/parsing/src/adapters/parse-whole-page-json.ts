@@ -1,4 +1,4 @@
-import type { Result } from "@oi/kernel";
+import type { Result } from "../application/ports/provider-call.js";
 
 import {
   parsingFailure,

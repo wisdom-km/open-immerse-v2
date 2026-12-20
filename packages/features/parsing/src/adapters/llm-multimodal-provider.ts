@@ -1,18 +1,18 @@
-import type {
-  AssetId,
-  BudgetGate,
-  ChatRequest,
-  JobId,
-  Reservation,
-} from "@oi/contracts";
-import type { ChatTransport } from "@oi/providers";
-import type { Result } from "@oi/kernel";
-
 import type { MultimodalProvider } from "../application/ports/multimodal-provider.js";
 import {
   parseCancelled,
   type ParseCancel,
 } from "../application/ports/parse-cancel.js";
+import type {
+  AssetId,
+  BudgetGate,
+  ChatChunk,
+  ChatRequest,
+  JobId,
+  ProviderFailure,
+  Reservation,
+  Result,
+} from "../application/ports/provider-call.js";
 import type { PageImage } from "../domain/page-image.js";
 import type { ParsingFailure } from "../domain/parsing-failure.js";
 import { parsingFailure } from "../domain/parsing-failure.js";
@@ -30,8 +30,17 @@ export type PageImageSink = {
   put(image: PageImage): AssetId;
 };
 
+/** 与 `@oi/providers` 的 `ChatTransport.send` 同形，由装配根注入真实 transport。 */
+export type WholePageChatTransport = {
+  send(
+    request: ChatRequest,
+    reservation: Reservation,
+    signal?: AbortSignal,
+  ): AsyncIterable<Result<ChatChunk, ProviderFailure>>;
+};
+
 export type LlmMultimodalProviderDeps = Readonly<{
-  transport: ChatTransport;
+  transport: WholePageChatTransport;
   images: PageImageSink;
   budget: BudgetGate;
   vendorId: string;
