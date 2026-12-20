@@ -10,7 +10,7 @@ import {
 
 export function mapProviderFailure(failure: ProviderFailure): ParsingFailure {
   if (failure.kind === "timeout") {
-    return parsingFailure("cancelled", false);
+    return parsingFailure("network", true);
   }
   return parsingFailure("provider_failed", failure.retryable);
 }

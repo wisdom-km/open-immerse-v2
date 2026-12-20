@@ -3,6 +3,7 @@ export type ParsingCode =
   | "invalid_input"
   | "page_mismatch"
   | "provider_failed"
+  | "network"
   | "invalid_response"
   | "budget_exhausted";
 
@@ -16,6 +17,7 @@ const RETRYABLE: Record<ParsingCode, boolean> = {
   invalid_input: false,
   page_mismatch: false,
   provider_failed: true,
+  network: true,
   invalid_response: false,
   budget_exhausted: false,
 };

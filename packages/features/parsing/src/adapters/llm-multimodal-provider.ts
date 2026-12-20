@@ -17,6 +17,7 @@ import type { PageImage } from "../domain/page-image.js";
 import type { ParsingFailure } from "../domain/parsing-failure.js";
 import { parsingFailure } from "../domain/parsing-failure.js";
 import { buildWholePagePrompt } from "../domain/prompts/recognize-whole-page.js";
+import { wholePagePayloadValid } from "../domain/whole-page-payload.js";
 import {
   abortedFailure,
   mapBudgetRefusal,
@@ -35,7 +36,7 @@ export type WholePageChatTransport = {
   send(
     request: ChatRequest,
     reservation: Reservation,
-    signal?: AbortSignal,
+    signal?: ParseCancel,
   ): AsyncIterable<Result<ChatChunk, ProviderFailure>>;
 };
 
@@ -102,7 +103,14 @@ async function sendAndParse(
   if (parseCancelled(signal)) {
     return { ok: false, error: abortedFailure() };
   }
-  return parseWholePageJson(text.value);
+  const parsed = parseWholePageJson(text.value);
+  if (!parsed.ok) {
+    return parsed;
+  }
+  if (!wholePagePayloadValid(parsed.value)) {
+    return { ok: false, error: parsingFailure("invalid_response") };
+  }
+  return parsed;
 }
 
 async function collectChatText(
@@ -116,7 +124,7 @@ async function collectChatText(
     for await (const chunk of deps.transport.send(
       request,
       reservation,
-      abortSignalOf(signal),
+      signal,
     )) {
       if (!chunk.ok) {
         if (parseCancelled(signal)) {
@@ -158,13 +166,4 @@ function chatRequest(assetId: AssetId, pageImage: PageImage): ChatRequest {
     maxOutputTokens: MAX_OUTPUT_TOKENS,
     stream: false,
   };
-}
-
-function abortSignalOf(
-  signal: ParseCancel | undefined,
-): AbortSignal | undefined {
-  if (signal === undefined) {
-    return undefined;
-  }
-  return signal as AbortSignal;
 }

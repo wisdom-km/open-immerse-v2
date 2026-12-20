@@ -19,6 +19,7 @@ it("exports scan-detect, paragraph, and formula-span rules from both seams", () 
     "RULESET_VERSION",
     "WHOLE_PAGE_PROMPT_VERSION",
     "buildWholePagePrompt",
+    "createLlmMultimodalProvider",
     "createRecognizeWholePage",
     "detectScan",
     "extractFormulaSpans",

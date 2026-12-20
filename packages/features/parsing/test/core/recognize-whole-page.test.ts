@@ -78,6 +78,27 @@ describe("recognize whole page", () => {
     expect(provider.calls).toHaveLength(0);
   });
 
+  it("returns invalid_response when the provider JSON is not a whole-page object", async () => {
+    const shapes: unknown[] = [
+      null,
+      42,
+      "blocks",
+      { error: "nope" },
+      { blocks: "none" },
+    ];
+    for (const value of shapes) {
+      const provider = createFakeMultimodalProvider({ ok: true, value });
+      const result = await createRecognizeWholePage(provider)({
+        pageImage: pageImage(1),
+        textLayer: layer(1),
+      });
+      expect(result).toEqual({
+        ok: false,
+        error: { code: "invalid_response", retryable: false },
+      });
+    }
+  });
+
   it("rejects a page image whose page does not match the text layer", async () => {
     const provider = createFakeMultimodalProvider({
       ok: true,

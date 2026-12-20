@@ -6,7 +6,7 @@ import type {
 
 import { extractFormulaSpans } from "./formula-spans/formula-spans.js";
 import { normalizeWholePageBlock } from "./whole-page-block.js";
-import { sortWholePageBlocks } from "./whole-page-order.js";
+import { keepWholePageOrder } from "./whole-page-order.js";
 import { readWholePageTextLayer } from "./whole-page-text-layer.js";
 
 export function normalizeWholePageRecognition(
@@ -20,7 +20,7 @@ export function normalizeWholePageRecognition(
   );
   return {
     page,
-    blocks: sortWholePageBlocks(blocks),
+    blocks: keepWholePageOrder(blocks),
   };
 }
 

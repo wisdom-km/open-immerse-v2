@@ -8,6 +8,12 @@ export { buildWholePagePrompt } from "./domain/prompts/recognize-whole-page.js";
 export { WHOLE_PAGE_PROMPT_VERSION } from "./domain/prompts/recognize-whole-page.js";
 export { normalizeWholePageRecognition } from "./domain/whole-page-recognition.js";
 export { createRecognizeWholePage } from "./application/use-cases/recognize-whole-page.js";
+export { createLlmMultimodalProvider } from "./adapters/llm-multimodal-provider.js";
+export type {
+  LlmMultimodalProviderDeps,
+  PageImageSink,
+  WholePageChatTransport,
+} from "./adapters/llm-multimodal-provider.js";
 export type {
   PageTextLayer,
   ScanDetectFeatures,

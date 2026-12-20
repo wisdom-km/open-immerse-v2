@@ -37,6 +37,41 @@ describe("llm multimodal provider", () => {
     });
   });
 
+  it("maps a real timeout to retryable network and not cancelled", async () => {
+    const provider = createLlmMultimodalProvider({
+      transport: timeoutTransport(),
+      images: { put: () => assetId() },
+      budget: fakeBudget(),
+      vendorId: "openai",
+      capability: "multimodal",
+      jobId: jobId(),
+    });
+    const result = await provider.recognize({ pageImage: pageImage() });
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "network", retryable: true },
+    });
+  });
+
+  it("returns cancelled when the caller abort signal is set during a timeout", async () => {
+    const signal = { aborted: false };
+    const provider = createLlmMultimodalProvider({
+      transport: timeoutTransport(() => {
+        signal.aborted = true;
+      }),
+      images: { put: () => assetId() },
+      budget: fakeBudget(),
+      vendorId: "openai",
+      capability: "multimodal",
+      jobId: jobId(),
+    });
+    const result = await provider.recognize({ pageImage: pageImage() }, signal);
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "cancelled", retryable: false },
+    });
+  });
+
   it("maps a transport failure to provider_failed", async () => {
     const provider = createLlmMultimodalProvider({
       transport: failingTransport(),
@@ -95,6 +130,31 @@ describe("llm multimodal provider", () => {
     expect(sent).toHaveLength(0);
   });
 
+  it("returns invalid_response when JSON is valid but not a whole-page object", async () => {
+    const payloads = [
+      "null",
+      "42",
+      '"blocks"',
+      '{"error":"nope"}',
+      '{"blocks":"none"}',
+    ];
+    for (const text of payloads) {
+      const provider = createLlmMultimodalProvider({
+        transport: fakeTransport([], text),
+        images: { put: () => assetId() },
+        budget: fakeBudget(),
+        vendorId: "openai",
+        capability: "multimodal",
+        jobId: jobId(),
+      });
+      const result = await provider.recognize({ pageImage: pageImage() });
+      expect(result).toEqual({
+        ok: false,
+        error: { code: "invalid_response", retryable: false },
+      });
+    }
+  });
+
   it("returns invalid_response when the model text is not JSON", async () => {
     const provider = createLlmMultimodalProvider({
       transport: fakeTransport([], "not json"),
@@ -131,6 +191,26 @@ function fakeTransport(
       sent.push(request);
       const chunk: ChatChunk = { textDelta: text, done: true };
       yield { ok: true, value: chunk };
+    },
+  };
+}
+
+function timeoutTransport(
+  onSend?: () => void,
+): LlmMultimodalProviderDeps["transport"] {
+  return {
+    async *send() {
+      await Promise.resolve();
+      onSend?.();
+      const error: ProviderFailure = {
+        kind: "timeout",
+        retryable: true,
+        retryAfterMs: null,
+        httpStatus: null,
+        vendorCode: null,
+        requestId: null,
+      };
+      yield { ok: false, error };
     },
   };
 }

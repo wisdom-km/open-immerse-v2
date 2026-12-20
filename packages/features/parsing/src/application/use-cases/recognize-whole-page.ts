@@ -6,6 +6,7 @@ import {
   parsingFailure,
   type ParsingFailure,
 } from "../../domain/parsing-failure.js";
+import { wholePagePayloadValid } from "../../domain/whole-page-payload.js";
 import { normalizeWholePageRecognition } from "../../domain/whole-page-recognition.js";
 import type { MultimodalProvider } from "../ports/multimodal-provider.js";
 import { parseCancelled, type ParseCancel } from "../ports/parse-cancel.js";
@@ -48,6 +49,9 @@ async function recognizeWholePage(
   }
   if (parseCancelled(input.signal)) {
     return { ok: false, error: parsingFailure("cancelled") };
+  }
+  if (!wholePagePayloadValid(recognized.value)) {
+    return { ok: false, error: parsingFailure("invalid_response") };
   }
   return {
     ok: true,

@@ -40,7 +40,7 @@ describe("whole-page recognition", () => {
     expect(result.blocks.map((block) => block.kind)).toEqual(["figure"]);
   });
 
-  it("sorts blocks by reading order and places missing boxes last", () => {
+  it("keeps the model reading order and does not move missing boxes", () => {
     const result = normalizeWholePageRecognition(
       {
         blocks: [
@@ -68,9 +68,55 @@ describe("whole-page recognition", () => {
       trustedLayer(),
     );
     expect(result.blocks.map((block) => block.text)).toEqual([
-      "first",
       "second",
       "no-box",
+      "first",
+    ]);
+  });
+
+  it("AC-93 keeps two-column reading order instead of interleaving by y then x", () => {
+    const result = normalizeWholePageRecognition(
+      {
+        blocks: [
+          heading("Title", 0.08, 0.04),
+          paragraph("L1", 0.08, 0.2),
+          paragraph("L2", 0.08, 0.4),
+          paragraph("R1", 0.55, 0.2),
+          paragraph("R2", 0.55, 0.4),
+        ],
+      },
+      1,
+      trustedLayer(),
+    );
+    expect(result.blocks.map((block) => block.text)).toEqual([
+      "Title",
+      "L1",
+      "L2",
+      "R1",
+      "R2",
+    ]);
+  });
+
+  it("keeps model order when the right column starts above the left column", () => {
+    const result = normalizeWholePageRecognition(
+      {
+        blocks: [
+          heading("Title", 0.08, 0.04),
+          paragraph("L1", 0.08, 0.28),
+          paragraph("L2", 0.08, 0.48),
+          paragraph("R1", 0.55, 0.16),
+          paragraph("R2", 0.55, 0.36),
+        ],
+      },
+      1,
+      trustedLayer(),
+    );
+    expect(result.blocks.map((block) => block.text)).toEqual([
+      "Title",
+      "L1",
+      "L2",
+      "R1",
+      "R2",
     ]);
   });
 
@@ -133,4 +179,12 @@ function noneLayer(page: number): PageTextLayerExtract {
 
 function box(x: number, y: number) {
   return { x, y, width: 0.3, height: 0.05 };
+}
+
+function heading(text: string, x: number, y: number) {
+  return { kind: "heading", text, latex: null, bbox: box(x, y) };
+}
+
+function paragraph(text: string, x: number, y: number) {
+  return { kind: "paragraph", text, latex: null, bbox: box(x, y) };
 }
