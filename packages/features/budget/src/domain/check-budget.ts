@@ -7,7 +7,6 @@ import type {
 
 import {
   findAccountCaps,
-  hasCountCap,
   type AccountCaps,
   type BudgetLimits,
   type CapValue,
@@ -18,6 +17,7 @@ import {
   findUnitPrice,
   type BillableUsage,
   type PriceBook,
+  type UnitPrice,
 } from "./price-book.js";
 import { summarizeUsage } from "./usage-stats.js";
 
@@ -63,7 +63,10 @@ export function checkBudget(
     request.vendorId,
     request.capability,
   );
-  if (estimatedAmount === "unknown" && !hasCountCap(caps)) {
+  if (
+    estimatedAmount === "unknown" &&
+    !unpricedUsageCovered(price, usage, caps)
+  ) {
     return capUnset(request);
   }
   const refusal = firstExceeded(
@@ -91,6 +94,33 @@ function requestUsage(request: CheckBudgetRequest): BillableUsage {
     pages: request.pages,
     tokens: request.tokens,
   };
+}
+
+function unpricedUsageCovered(
+  price: UnitPrice | undefined,
+  usage: BillableUsage,
+  caps: AccountCaps,
+): boolean {
+  return (
+    dimensionCovered(
+      usage.requests,
+      price?.perRequest ?? null,
+      caps.requests,
+    ) &&
+    dimensionCovered(usage.pages, price?.perPage ?? null, caps.pages) &&
+    dimensionCovered(usage.tokens, price?.perToken ?? null, caps.tokens)
+  );
+}
+
+function dimensionCovered(
+  quantity: number,
+  unit: number | null,
+  cap: CapValue,
+): boolean {
+  if (quantity === 0 || unit !== null) {
+    return true;
+  }
+  return cap !== null;
 }
 
 function firstExceeded(

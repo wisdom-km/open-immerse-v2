@@ -62,10 +62,6 @@ export function findAccountCaps(
   return UNSET_ACCOUNT_CAPS;
 }
 
-export function hasCountCap(caps: AccountCaps): boolean {
-  return caps.requests !== null || caps.pages !== null || caps.tokens !== null;
-}
-
 export function parseCapValue(value: unknown): CapValue | undefined {
   if (value === null) {
     return null;

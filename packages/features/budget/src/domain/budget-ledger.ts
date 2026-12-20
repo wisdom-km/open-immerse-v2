@@ -84,9 +84,19 @@ export function settleEntry(
     ...entry,
     status: "settled",
     settled: usage,
-    settledAmount: amount,
+    settledAmount: keptSettledAmount(entry.reservedAmount, amount),
     closedAtMs,
   };
+}
+
+function keptSettledAmount(
+  reservedAmount: UsageAmount,
+  settledAmount: UsageAmount,
+): UsageAmount {
+  if (settledAmount === "unknown" && reservedAmount !== "unknown") {
+    return reservedAmount;
+  }
+  return settledAmount;
 }
 
 export function releaseEntry(

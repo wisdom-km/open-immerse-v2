@@ -25,4 +25,14 @@
 | `corepack pnpm run typecheck` | 0 | `node tools/typecheck.mjs` |
 | `corepack pnpm run check:deps` | 0 | no dependency violations found（658 modules，2128 dependencies cruised） |
 
+## 结算未知金额与未定价维度次数上限
+
+在 `9e20b3de` 之后的工作区跑下面三条。未跑全量 vitest。
+
+| 命令 | 退出码 | 摘要 |
+| --- | --- | --- |
+| `corepack pnpm exec vitest run packages/features/budget` | 0 | 4 files / 20 tests 通过。新增结算保留已知预留金额、请求数上限不覆盖未定价 token 的 domain / core / SQLite 回归。Type Errors 无 |
+| `corepack pnpm run typecheck` | 0 | `node tools/typecheck.mjs` |
+| `corepack pnpm run check:deps` | 0 | no dependency violations found（658 modules，2128 dependencies cruised） |
+
 `.log` 被仓库忽略，不入库。

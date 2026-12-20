@@ -96,6 +96,40 @@ it("refuses with budget_cap_unset when a used unit price is missing and no count
   });
 });
 
+it("refuses with budget_cap_unset when a request cap does not cover unpriced tokens", () => {
+  const result = checkBudget(
+    snapshot({
+      limits: limits({
+        accounts: [
+          {
+            vendorId: ACCOUNT.vendorId,
+            capability: ACCOUNT.capability,
+            caps: {
+              amount: null,
+              requests: 5,
+              pages: null,
+              tokens: null,
+              windows: { document: null, day: null, month: null },
+            },
+          },
+        ],
+      }),
+    }),
+    {
+      vendorId: ACCOUNT.vendorId,
+      capability: ACCOUNT.capability,
+      documentId: "doc-a",
+      requests: 1,
+      pages: 0,
+      tokens: 100000,
+    },
+  );
+  expect(result).toEqual({
+    code: "budget_cap_unset",
+    account: ACCOUNT,
+  });
+});
+
 it("refuses any paid request when the amount cap is zero", () => {
   const result = checkBudget(
     snapshot({
