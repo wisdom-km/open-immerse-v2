@@ -23,7 +23,7 @@ export function createBudgetGate(deps: BudgetGateDeps): BudgetGate {
           vendorId: req.vendorId,
           capability: req.capability,
           jobId: req.jobId,
-          documentId: null,
+          documentId: req.documentId ?? null,
           requests: req.requests,
           pages: req.pages,
           tokens: req.tokens,
