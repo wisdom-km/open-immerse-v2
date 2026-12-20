@@ -55,3 +55,12 @@ CI `6d038c7`：`node` 的全量 vitest 失败于 `tools/check-arch-graph/check.t
 | `corepack pnpm run lint` | 0 | 通过 |
 | `corepack pnpm run check:format` | 0 | 通过 |
 | `node tools/check-arch-graph/check.mjs` | 0 | undocumented 0，planned 9，unmapped 0 |
+
+本轮按审查意见在 `e20bfbd6ae85f05dca4d1dc336d8f714af099237` 复跑针对性命令。根 `package.json` 没有 `check-arch-graph` 脚本；CI 与既有证据使用的入口是 `node tools/check-arch-graph/check.mjs`。未跑全量 vitest。
+
+| 命令 | 退出码 | 摘要 |
+| --- | --- | --- |
+| `corepack pnpm exec vitest run tools/check-arch-graph/check.test.ts` | 0 | 1 file / 8 tests 通过 |
+| `corepack pnpm run check-arch-graph` | 1 | `ERR_PNPM_NO_SCRIPT`，仓库没有该脚本 |
+| `node tools/check-arch-graph/check.mjs` | 0 | undocumented 0，planned 9，unmapped 0 |
+| `corepack pnpm run check:deps` | 0 | 无依赖违规（680 modules, 2144 dependencies） |
