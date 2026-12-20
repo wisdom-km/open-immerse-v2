@@ -1,12 +1,14 @@
 import type { UsageReport } from "@oi/contracts";
 
-import { chatUsage } from "../../failure.js";
-import { isRecord, readNumber, readString } from "../../json.js";
+import { isRecord, readString } from "../../json.js";
+import { readAnthropicUsage } from "./usage.js";
 
 export type AnthropicResult = Readonly<{
   text: string;
   usage: UsageReport;
 }>;
+
+export { readAnthropicUsage } from "./usage.js";
 
 export function readAnthropicResponse(body: unknown): AnthropicResult | null {
   if (!isRecord(body)) {
@@ -26,16 +28,4 @@ export function readAnthropicResponse(body: unknown): AnthropicResult | null {
     }
   }
   return { text: texts.join(""), usage: readAnthropicUsage(body["usage"]) };
-}
-
-export function readAnthropicUsage(usage: unknown): UsageReport {
-  if (!isRecord(usage)) {
-    return chatUsage("unknown");
-  }
-  const input = readNumber(usage, "input_tokens");
-  const output = readNumber(usage, "output_tokens");
-  if (input !== null && output !== null) {
-    return chatUsage(input + output);
-  }
-  return chatUsage("unknown");
 }

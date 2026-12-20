@@ -15,6 +15,7 @@ import {
   sseResponse,
   textRequest,
 } from "../src/testing/fixtures.js";
+import { readFixtureText } from "../src/testing/load-fixture.js";
 
 function transport(fetchImpl: ReturnType<typeof mockFetch>["fetch"]) {
   return createChatTransport({
@@ -84,27 +85,65 @@ it("maps 413 request_too_large to too_large", async () => {
   });
 });
 
-it("streams anthropic content_block_delta events", async () => {
+it("AC-64 ⑦ accumulates anthropic stream usage from message_start and message_delta", async () => {
+  const budget = memoryBudget();
   const mocked = mockFetch(() =>
-    sseResponse(
-      [
-        "event: content_block_delta",
-        'data: {"delta":{"type":"text_delta","text":"Hi"}}',
-        "",
-        "event: message_delta",
-        'data: {"usage":{"output_tokens":1}}',
-        "",
-        "event: message_stop",
-        "data: {}",
-        "",
-      ].join("\n"),
-    ),
+    sseResponse(readFixtureText("anthropic", "messages-stream.sse")),
   );
-  const chat = transport(mocked.fetch);
+  const chat = createChatTransport({
+    record: anthropicRecord(),
+    authorizer: headerAuthorizer({ authorization: `Bearer ${TEST_KEY}` }),
+    egress: allowEgress(),
+    budget,
+    images: memoryImages(),
+    timeoutMs: 1000,
+    capability: "translation",
+    fetch: mocked.fetch,
+  });
   const chunks = [];
   for await (const chunk of chat.send(textRequest(true), reservation())) {
     chunks.push(chunk);
   }
   expect(chunks[0]).toMatchObject({ ok: true, value: { textDelta: "Hi" } });
-  expect(chunks.at(-1)).toMatchObject({ ok: true, value: { done: true } });
+  expect(chunks.at(-1)).toMatchObject({
+    ok: true,
+    value: {
+      done: true,
+      usage: { requests: 1, pages: "unknown", tokens: 16 },
+    },
+  });
+  expect(budget.settledUsage).toEqual([
+    { requests: 1, pages: "unknown", tokens: 16 },
+  ]);
+});
+
+it("AC-64 ⑦ records unknown usage when anthropic stream omits token fields", async () => {
+  const budget = memoryBudget();
+  const mocked = mockFetch(() =>
+    sseResponse(
+      readFixtureText("anthropic", "messages-stream-missing-usage.sse"),
+    ),
+  );
+  const chat = createChatTransport({
+    record: anthropicRecord(),
+    authorizer: headerAuthorizer({ authorization: `Bearer ${TEST_KEY}` }),
+    egress: allowEgress(),
+    budget,
+    images: memoryImages(),
+    timeoutMs: 1000,
+    capability: "translation",
+    fetch: mocked.fetch,
+  });
+  const chunks = [];
+  for await (const chunk of chat.send(textRequest(true), reservation())) {
+    chunks.push(chunk);
+  }
+  expect(chunks.at(-1)).toMatchObject({
+    ok: true,
+    value: {
+      done: true,
+      usage: { requests: 1, pages: "unknown", tokens: "unknown" },
+    },
+  });
+  expect(budget.settledUsage[0]?.tokens).toBe("unknown");
 });

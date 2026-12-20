@@ -199,6 +199,35 @@ it("maps mid-stream AbortSignal cancellation to timeout", async () => {
   });
 });
 
+it("releases the reservation when AbortSignal is already aborted", async () => {
+  const controller = new AbortController();
+  controller.abort();
+  const mocked = mockFetch(() => jsonResponse(200, {}));
+  const budget = memoryBudget();
+  const chat = createChatTransport({
+    record: openaiRecord(),
+    authorizer: headerAuthorizer({ authorization: `Bearer ${TEST_KEY}` }),
+    egress: allowEgress(),
+    budget,
+    images: memoryImages(),
+    timeoutMs: 1000,
+    capability: "translation",
+    fetch: mocked.fetch,
+  });
+  const chunks = [];
+  for await (const chunk of chat.send(
+    textRequest(),
+    reservation(),
+    controller.signal,
+  )) {
+    chunks.push(chunk);
+  }
+  expect(mocked.calls).toHaveLength(0);
+  expect(budget.released).toEqual(["res_test"]);
+  expect(budget.settled).toEqual([]);
+  expect(chunks[0]).toMatchObject({ ok: false, error: { kind: "timeout" } });
+});
+
 it("maps AbortSignal cancellation to timeout", async () => {
   const controller = new AbortController();
   const chat = createChatTransport({

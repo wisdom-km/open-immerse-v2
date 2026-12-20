@@ -12,6 +12,7 @@ import {
 } from "./anthropic-messages/request.js";
 import { readAnthropicResponse } from "./anthropic-messages/response.js";
 import { readAnthropicSseBlock } from "./anthropic-messages/stream.js";
+import type { AnthropicUsageParts } from "./anthropic-messages/usage.js";
 import { mapGeminiError } from "./gemini-generate-content/errors.js";
 import {
   buildGeminiBody,
@@ -36,8 +37,17 @@ export type ParsedChat = Readonly<{
 }>;
 
 export type StreamPiece =
-  | Readonly<{ type: "delta"; text: string; usage?: UsageReport }>
-  | Readonly<{ type: "usage"; usage: UsageReport }>
+  | Readonly<{
+      type: "delta";
+      text: string;
+      usage?: UsageReport;
+      anthropicUsage?: AnthropicUsageParts;
+    }>
+  | Readonly<{
+      type: "usage";
+      usage: UsageReport;
+      anthropicUsage?: AnthropicUsageParts;
+    }>
   | Readonly<{ type: "done" }>
   | Readonly<{ type: "ignore" }>;
 

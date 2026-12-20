@@ -1,6 +1,13 @@
 const COMMON_SECRET =
   /(?:Bearer\s+)?(?:sk-[A-Za-z0-9_-]{8,}|oitest_[A-Za-z0-9_-]+|AIza[0-9A-Za-z_-]{8,}|bce-v3\/[A-Za-z0-9/_+-]+)/g;
 
+const NON_SECRET_HEADERS = new Set([
+  "accept",
+  "anthropic-version",
+  "content-type",
+  "user-agent",
+]);
+
 export function secretsFromHeaders(
   headers: Readonly<Record<string, string>>,
 ): readonly string[] {
@@ -9,12 +16,7 @@ export function secretsFromHeaders(
     if (value === "") {
       continue;
     }
-    const key = name.toLowerCase();
-    if (
-      key !== "authorization" &&
-      key !== "x-api-key" &&
-      key !== "x-goog-api-key"
-    ) {
+    if (NON_SECRET_HEADERS.has(name.toLowerCase())) {
       continue;
     }
     secrets.push(value);

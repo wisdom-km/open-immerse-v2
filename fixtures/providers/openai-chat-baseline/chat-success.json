@@ -1,0 +1,4 @@
+{
+  "choices": [{ "message": { "content": "你好" } }],
+  "usage": { "total_tokens": 9 }
+}

@@ -1,0 +1,6 @@
+{
+  "format": "openai-chat",
+  "baseUrl": "https://open.bigmodel.cn/api/paas/v4",
+  "path": "/chat/completions",
+  "authHeader": "authorization"
+}

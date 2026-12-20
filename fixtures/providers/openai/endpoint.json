@@ -1,0 +1,6 @@
+{
+  "format": "openai-chat",
+  "baseUrl": "https://api.openai.com/v1",
+  "path": "/chat/completions",
+  "authHeader": "authorization"
+}
