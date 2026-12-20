@@ -96,6 +96,12 @@ export type ReserveRequest = Readonly<{
   vendorId: string;
   capability: string;
   jobId: JobId;
+  /**
+   * 单篇文档预算上限（PRD AC-06、ARCHITECTURE §7.8）。
+   * 有值时预留计入该文档的金额窗口；省略或 `null` 时不按单篇窗口记账。
+   * 可选，现有调用方不传该字段仍合法。
+   */
+  documentId?: string | null;
   requests: number;
   pages: number;
   tokens: number;
