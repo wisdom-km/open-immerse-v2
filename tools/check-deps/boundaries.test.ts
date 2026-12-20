@@ -119,6 +119,34 @@ it("allows a matrix edge and rejects the other four M1 examples", () => {
   });
 }, 30_000);
 
+it("allows providers internals to import each other and rejects other packages", () => {
+  withRoot((root) => {
+    write(
+      root,
+      "packages/providers/src/index.ts",
+      'export { id } from "./transports.ts";\n',
+    );
+    write(
+      root,
+      "packages/providers/src/transports.ts",
+      "export const id = 1;\n",
+    );
+    const internal = cruise(root);
+    expect(internal.status).toBe(0);
+    expect(internal.output).not.toContain("providers-boundary");
+
+    write(
+      root,
+      "packages/features/library/src/domain/calls-providers.ts",
+      'import { id } from "../../../../providers/src/index.ts";\nexport const used = id;\n',
+    );
+    const leaked = cruise(root);
+    expect(leaked.status).not.toBe(0);
+    expect(leaked.output).toContain("providers-boundary");
+    expect(leaked.output).toContain(remediationBlock("G5"));
+  });
+}, 30_000);
+
 it("rejects electron outside the desktop app and node builtins in the renderer", () => {
   withRoot((root) => {
     write(

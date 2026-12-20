@@ -13,3 +13,5 @@ Node：`/home/ubuntu/.nvm/versions/node/v22.23.4/bin` 在 PATH 前面。按任�
 
 针对性 vitest 第一次失败原因：包内配置的 `include` 相对仓库根，找不到 `packages/providers/test`。把 `root` 设为包目录后通过。
 AbortSignal 取消用例第一次超时：夹具在已 abort 的 signal 上未立即拒绝。补上 `aborted` 检查后通过。
+
+CI `766696d`：`node` 与 `worker-health-windows` 在 `check:deps` 失败，92 条 `providers-boundary`。原因是规则的 `pathNot` 未包含 `packages/providers/`，包内 import 被当成越界。修正 `tools/check-deps/build-rules.mjs` 后，工作区 `corepack pnpm run check:deps` 退出码 0。
