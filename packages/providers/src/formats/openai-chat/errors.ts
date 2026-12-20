@@ -8,11 +8,19 @@ export function mapOpenAiChatError(
   headers: { get(name: string): string | null },
   bodyText: string,
   nowMs: number,
+  secrets: readonly string[] = [],
 ): ProviderFailure {
   const parsed = parseJson(bodyText);
   const vendorCode = vendorCodeOf(parsed);
   const requestId = requestIdFrom(headers, ["x-request-id", "request-id"]);
-  const mapped = mapHttpStatus(status, headers, nowMs, requestId, vendorCode);
+  const mapped = mapHttpStatus(
+    status,
+    headers,
+    nowMs,
+    requestId,
+    vendorCode,
+    secrets,
+  );
   if (vendorCode === "insufficient_quota") {
     return { ...mapped, kind: "quota", retryable: false };
   }

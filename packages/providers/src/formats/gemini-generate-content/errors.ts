@@ -8,11 +8,19 @@ export function mapGeminiError(
   headers: { get(name: string): string | null },
   bodyText: string,
   nowMs: number,
+  secrets: readonly string[] = [],
 ): ProviderFailure {
   const parsed = parseJson(bodyText);
   const vendorCode = vendorCodeOf(parsed);
   const requestId = requestIdFrom(headers, ["x-request-id"]);
-  const mapped = mapHttpStatus(status, headers, nowMs, requestId, vendorCode);
+  const mapped = mapHttpStatus(
+    status,
+    headers,
+    nowMs,
+    requestId,
+    vendorCode,
+    secrets,
+  );
   if (vendorCode === "RESOURCE_EXHAUSTED") {
     return { ...mapped, kind: "rate_limited", retryable: true };
   }

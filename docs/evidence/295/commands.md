@@ -64,3 +64,13 @@ CI `6d038c7`：`node` 的全量 vitest 失败于 `tools/check-arch-graph/check.t
 | `corepack pnpm run check-arch-graph` | 1 | `ERR_PNPM_NO_SCRIPT`，仓库没有该脚本 |
 | `node tools/check-arch-graph/check.mjs` | 0 | undocumented 0，planned 9，unmapped 0 |
 | `corepack pnpm run check:deps` | 0 | 无依赖违规（680 modules, 2144 dependencies） |
+
+独立审查阻塞项：远端回显密钥进入 `vendorCode` / `requestId`；流式调用方 `break` 后预留与响应体未清理。已 merge `origin/main`（`#290`）。未改 `packages/contracts/`。merge 带入了 main 上 `#290` 的 `pnpm-lock.yaml`，本轮没有手改锁文件。未跑全量 vitest。
+
+| 命令 | 退出码 | 摘要 |
+| --- | --- | --- |
+| `corepack pnpm exec vitest run packages/providers` | 0 | 7 files / 36 tests 通过 |
+| `corepack pnpm run typecheck` | 0 | 通过 |
+| `corepack pnpm run lint` | 0 | 通过 |
+| `corepack pnpm run check:deps` | 0 | 无依赖违规（699 modules, 2194 dependencies） |
+| `node tools/check-arch-graph/check.mjs --strict` | 0 | undocumented 0，planned 9，unmapped 0 |

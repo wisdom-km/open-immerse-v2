@@ -47,6 +47,11 @@ export async function* readSseLines(
     throw error;
   } finally {
     signal?.removeEventListener("abort", onAbort);
+    try {
+      await reader.cancel();
+    } catch {
+      // The stream may already be closed or cancelled by abort.
+    }
   }
 }
 

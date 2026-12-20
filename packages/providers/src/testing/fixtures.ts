@@ -175,6 +175,36 @@ export function hangingFetch(): FetchLike {
     });
 }
 
+export function cancellableHangingSseFetch(): {
+  fetch: FetchLike;
+  cancelled: () => boolean;
+} {
+  let cancelled = false;
+  const fetchImpl: FetchLike = () => {
+    const encoder = new TextEncoder();
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(
+          encoder.encode('data: {"choices":[{"delta":{"content":"你"}}]}\n\n'),
+        );
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    return Promise.resolve(
+      new Response(body, {
+        status: 200,
+        headers: { "content-type": "text/event-stream" },
+      }),
+    );
+  };
+  return {
+    fetch: fetchImpl,
+    cancelled: () => cancelled,
+  };
+}
+
 export function hangingSseFetch(): FetchLike {
   return () => {
     const encoder = new TextEncoder();

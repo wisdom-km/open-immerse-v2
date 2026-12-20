@@ -5,6 +5,7 @@ import {
   TEST_KEY,
   allowEgress,
   assetId,
+  cancellableHangingSseFetch,
   denyEgress,
   hangingFetch,
   hangingSseFetch,
@@ -224,6 +225,28 @@ it("maps AbortSignal cancellation to timeout", async () => {
   controller.abort();
   const chunks = await pending;
   expect(chunks[0]).toMatchObject({ ok: false, error: { kind: "timeout" } });
+});
+
+it("settles the reservation and cancels the body when the caller breaks a stream", async () => {
+  const budget = memoryBudget();
+  const stream = cancellableHangingSseFetch();
+  const chat = createChatTransport({
+    record: openaiRecord(),
+    authorizer: headerAuthorizer({ authorization: `Bearer ${TEST_KEY}` }),
+    egress: allowEgress(),
+    budget,
+    images: memoryImages(),
+    timeoutMs: 5000,
+    capability: "translation",
+    fetch: stream.fetch,
+  });
+  for await (const chunk of chat.send(textRequest(true), reservation())) {
+    expect(chunk).toMatchObject({ ok: true, value: { textDelta: "你" } });
+    break;
+  }
+  expect(budget.settled).toEqual(["res_test"]);
+  expect(budget.released).toEqual([]);
+  expect(stream.cancelled()).toBe(true);
 });
 
 it("records unknown usage when the vendor omits usage", async () => {

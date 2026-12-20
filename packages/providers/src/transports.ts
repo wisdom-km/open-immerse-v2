@@ -29,6 +29,7 @@ import { postJson, type FetchLike } from "./http/client.js";
 import { readSseLines } from "./http/sse.js";
 import type { ChatImageSource } from "./images.js";
 import { isChatApiFormat } from "./registry/registry.js";
+import { secretsFromHeaders } from "./redact.js";
 import { requestHasImage, resolveChatRequest } from "./resolve-chat.js";
 
 export type ChatTransportDeps = Readonly<{
@@ -134,6 +135,7 @@ async function* sendChat(
             response.headers,
             response.text,
             now(deps),
+            secretsFromHeaders(prepared.value.headers),
           );
     await settleOrRelease(deps, reservation, failure, stream);
     yield { ok: false, error: failure };
@@ -247,7 +249,15 @@ async function* emitStream(
   let usage: UsageReport = chatUsage("unknown");
   let eventName = "";
   let sawDone = format === "gemini-generate-content";
+  let closed = false;
   const streamSignal = combineSignals(deps.timeoutMs, signal);
+  const closeReservation = async (): Promise<void> => {
+    if (closed) {
+      return;
+    }
+    closed = true;
+    await deps.budget.settle(reservation.id, usage);
+  };
   try {
     for await (const line of readSseLines(body, fallbackText, streamSignal)) {
       eventName = sseEventName(line, eventName);
@@ -267,22 +277,23 @@ async function* emitStream(
         sawDone = true;
       }
     }
+    if (!sawDone) {
+      await closeReservation();
+      yield fail("service_failed");
+      return;
+    }
+    await closeReservation();
+    yield { ok: true, value: { textDelta: "", done: true, usage } };
   } catch (error) {
-    await deps.budget.settle(reservation.id, usage);
+    await closeReservation();
     yield fail(
       isAbortError(error) || streamSignal.aborted
         ? "timeout"
         : "service_failed",
     );
-    return;
+  } finally {
+    await closeReservation();
   }
-  if (!sawDone) {
-    await deps.budget.settle(reservation.id, usage);
-    yield fail("service_failed");
-    return;
-  }
-  await deps.budget.settle(reservation.id, usage);
-  yield { ok: true, value: { textDelta: "", done: true, usage } };
 }
 
 async function settleOrRelease(

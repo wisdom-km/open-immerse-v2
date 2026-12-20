@@ -81,14 +81,15 @@ export function mapFormatError(
   headers: { get(name: string): string | null },
   bodyText: string,
   nowMs: number,
+  secrets: readonly string[] = [],
 ): ProviderFailure {
   if (format === "anthropic-messages") {
-    return mapAnthropicError(status, headers, bodyText, nowMs);
+    return mapAnthropicError(status, headers, bodyText, nowMs, secrets);
   }
   if (format === "gemini-generate-content") {
-    return mapGeminiError(status, headers, bodyText, nowMs);
+    return mapGeminiError(status, headers, bodyText, nowMs, secrets);
   }
-  return mapOpenAiChatError(status, headers, bodyText, nowMs);
+  return mapOpenAiChatError(status, headers, bodyText, nowMs, secrets);
 }
 
 export function readFormatStreamLine(

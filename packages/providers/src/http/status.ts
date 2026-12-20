@@ -1,6 +1,7 @@
 import type { ProviderFailure } from "@oi/contracts";
 
 import { providerFailure } from "../failure.js";
+import { redactRemote } from "../redact.js";
 import { retryAfterMs } from "./retry-after.js";
 
 export function mapHttpStatus(
@@ -9,45 +10,48 @@ export function mapHttpStatus(
   nowMs: number,
   requestId: string | null,
   vendorCode: string | null,
+  secrets: readonly string[] = [],
 ): ProviderFailure {
+  const safeRequestId = redactRemote(requestId, secrets);
+  const safeVendorCode = redactRemote(vendorCode, secrets);
   if (status === 401 || status === 403) {
     return providerFailure({
       kind: "auth",
       httpStatus: status,
-      requestId,
-      vendorCode,
+      requestId: safeRequestId,
+      vendorCode: safeVendorCode,
     });
   }
   if (status === 402) {
     return providerFailure({
       kind: "quota",
       httpStatus: status,
-      requestId,
-      vendorCode,
+      requestId: safeRequestId,
+      vendorCode: safeVendorCode,
     });
   }
   if (status === 408) {
     return providerFailure({
       kind: "timeout",
       httpStatus: status,
-      requestId,
-      vendorCode,
+      requestId: safeRequestId,
+      vendorCode: safeVendorCode,
     });
   }
   if (status === 413) {
     return providerFailure({
       kind: "too_large",
       httpStatus: status,
-      requestId,
-      vendorCode,
+      requestId: safeRequestId,
+      vendorCode: safeVendorCode,
     });
   }
   if (status === 429) {
     return providerFailure({
       kind: "rate_limited",
       httpStatus: status,
-      requestId,
-      vendorCode,
+      requestId: safeRequestId,
+      vendorCode: safeVendorCode,
       retryAfterMs: retryAfterMs(headers.get("retry-after"), nowMs),
     });
   }
@@ -55,23 +59,23 @@ export function mapHttpStatus(
     return providerFailure({
       kind: "invalid_request",
       httpStatus: status,
-      requestId,
-      vendorCode,
+      requestId: safeRequestId,
+      vendorCode: safeVendorCode,
     });
   }
   if (status >= 500) {
     return providerFailure({
       kind: "service_failed",
       httpStatus: status,
-      requestId,
-      vendorCode,
+      requestId: safeRequestId,
+      vendorCode: safeVendorCode,
     });
   }
   return providerFailure({
     kind: "service_failed",
     httpStatus: status,
-    requestId,
-    vendorCode,
+    requestId: safeRequestId,
+    vendorCode: safeVendorCode,
   });
 }
 
