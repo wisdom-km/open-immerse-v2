@@ -744,6 +744,16 @@
       "source": "PRD.md",
       "old": "过渡默认预设是否随之改变：待 Wisdom 确认。",
       "new": "第一版的默认预设 id 是 `multimodal-only`（Wisdom 2026-12-19 02:48），见 §8.2。"
+    },
+    {
+      "source": "ARCHITECTURE.md",
+      "old": "│     ├─ src/renderer/                # 当前有 index.html、oi-api.d.ts、main.tsx、slots.ts、library.css、reader-client.ts、reader.css、shell-events.ts、shell.tsx、settings-client.ts、settings.css；路由、全局 Provider 为计划中。slots.ts 现为文献库贡献数组（非正式布局系统）\n",
+      "new": "│     ├─ src/renderer/                # 当前有 index.html、oi-api.d.ts、main.tsx、slots.ts、library.css、reader-client.ts、reader.css、shell-events.ts、shell.tsx、settings-client.ts、settings.css、css-modules.d.ts、library-scene.ts、markdown-client.ts、markdown-shell.css、markdown-shell.tsx、markdown-view-model.ts、reader-view-report.ts、use-markdown-reader.ts、use-markdown-recent.ts；路由、全局 Provider 为计划中。slots.ts 现为文献库贡献数组（非正式布局系统）\n"
+    },
+    {
+      "source": "ARCHITECTURE.md",
+      "old": "│     ├─ document/  parsing/  formula/  translation/  # 计划中\n",
+      "new": "│     ├─ parsing/                     # 已建（骨架，#279）\n│     ├─ document/  formula/  translation/  # 计划中\n"
     }
   ]
 }
