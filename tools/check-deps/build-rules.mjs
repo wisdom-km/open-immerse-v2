@@ -152,8 +152,10 @@ function boundaryRules() {
     rule(
       "providers-boundary",
       {
+        // Internal files of packages/providers must import each other.
+        // ARCHITECTURE §13: only adapters and desktop main may import the package.
         pathNot:
-          "^packages/features/[^/]+/src/adapters/|^apps/desktop/src/main/",
+          "^packages/features/[^/]+/src/adapters/|^apps/desktop/src/main/|^packages/providers/",
       },
       { path: `^packages/providers/|${pkg("@oi/providers")}` },
     ),
