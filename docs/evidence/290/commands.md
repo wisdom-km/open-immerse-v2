@@ -11,4 +11,4 @@
 | `node tools/check-arch-graph/check.mjs` | 0 | undocumented 0，unmapped 0 |
 | `corepack pnpm run typecheck:core` | 0 | G14。任务清单未要求，合入前门禁会跑，故补记 |
 
-完整输出见 [`commands.log`](./commands.log)。
+完整输出见 [`commands-output.txt`](./commands-output.txt)。
