@@ -1,0 +1,8 @@
+{
+  "input": {
+    "text": "the synthetic sentence has no relation"
+  },
+  "expected": {
+    "spans": []
+  }
+}

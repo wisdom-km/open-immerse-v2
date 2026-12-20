@@ -1,0 +1,14 @@
+{
+  "input": {
+    "text": "ratio 10.5 = n"
+  },
+  "expected": {
+    "spans": [
+      {
+        "start": 6,
+        "end": 14,
+        "text": "10.5 = n"
+      }
+    ]
+  }
+}
