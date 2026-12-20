@@ -29,7 +29,7 @@
 
 ## 证据链接
 
-- `docs/evidence/<PR号>/`：
+- `docs/evidence/296/`：
 
 ## 自检
 
