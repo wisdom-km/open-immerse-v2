@@ -1,0 +1,18 @@
+{
+  "rulesetVersion": "oi-rules/1",
+  "expectedSha256": {
+    "scan-detect/none-zero-chars-full-page-image.json": "dc7a48b6848770d24bff82201e4170defde40308a0e908c4af6926399444e434",
+    "scan-detect/none-zero-chars.json": "dc7a48b6848770d24bff82201e4170defde40308a0e908c4af6926399444e434",
+    "scan-detect/trusted-char-in-image-just-below.json": "fb20f1713a18ffe2c000c341a41c1c658621b6ac8b8af034eb2126fe7d4a8574",
+    "scan-detect/trusted-image-coverage-just-below.json": "fb20f1713a18ffe2c000c341a41c1c658621b6ac8b8af034eb2126fe7d4a8574",
+    "scan-detect/trusted-invisible-just-below.json": "fb20f1713a18ffe2c000c341a41c1c658621b6ac8b8af034eb2126fe7d4a8574",
+    "scan-detect/trusted-visible-at-threshold.json": "fb20f1713a18ffe2c000c341a41c1c658621b6ac8b8af034eb2126fe7d4a8574",
+    "scan-detect/trusted-visible-text.json": "fb20f1713a18ffe2c000c341a41c1c658621b6ac8b8af034eb2126fe7d4a8574",
+    "scan-detect/untrusted-chars-on-full-page-image.json": "774f1239f29a1e0cbd8d5e070b42f58df24c120b92ec6dc739b10aec78cb8e4f",
+    "scan-detect/untrusted-image-at-threshold.json": "774f1239f29a1e0cbd8d5e070b42f58df24c120b92ec6dc739b10aec78cb8e4f",
+    "scan-detect/untrusted-invisible-at-threshold.json": "774f1239f29a1e0cbd8d5e070b42f58df24c120b92ec6dc739b10aec78cb8e4f",
+    "scan-detect/untrusted-invisible-overlay.json": "774f1239f29a1e0cbd8d5e070b42f58df24c120b92ec6dc739b10aec78cb8e4f",
+    "scan-detect/untrusted-low-visible-ratio.json": "774f1239f29a1e0cbd8d5e070b42f58df24c120b92ec6dc739b10aec78cb8e4f",
+    "scan-detect/untrusted-visible-just-below.json": "774f1239f29a1e0cbd8d5e070b42f58df24c120b92ec6dc739b10aec78cb8e4f"
+  }
+}
