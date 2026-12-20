@@ -32,6 +32,7 @@ await esbuild.build({
 });
 
 copyPdfWorker();
+copyKatexAssets();
 
 function copyPdfWorker() {
   const script = path.join(
@@ -41,6 +42,17 @@ function copyPdfWorker() {
   const result = spawnSync(execPath, [script], { encoding: "utf8" });
   if (result.status !== 0) {
     throw new Error(result.stderr || "copy pdf.worker.js failed");
+  }
+}
+
+function copyKatexAssets() {
+  const script = path.join(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "copy-katex-assets.mjs",
+  );
+  const result = spawnSync(execPath, [script], { encoding: "utf8" });
+  if (result.status !== 0) {
+    throw new Error(result.stderr || "copy katex assets failed");
   }
 }
 

@@ -121,7 +121,7 @@ it("returns 200 when GET reads html with an uppercase extension", async () => {
   }
 });
 
-it("returns 404 when the extension is not html, javascript, or css", async () => {
+it("returns 404 when the extension is not html, javascript, css, or font", async () => {
   await withPage((root) => {
     writeFileSync(path.join(root, "a.mjs"), "export {}\n");
     writeFileSync(path.join(root, "a.exe"), "x");
@@ -135,6 +135,23 @@ it("returns 404 when the extension is not html, javascript, or css", async () =>
       );
       expect(response.headers.get("x-content-type-options")).toBe("nosniff");
     }
+  });
+});
+
+it("returns 200 when GET reads a katex font inside the root", async () => {
+  await withPage((root) => {
+    writeFileSync(path.join(root, "KaTeX_Main-Regular.woff2"), "woff2-bytes");
+    const response = respond(
+      root,
+      "oi-app://app/KaTeX_Main-Regular.woff2",
+      "GET",
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("font/woff2");
+    expect(response.headers.get("content-security-policy")).toBe(
+      CONTENT_SECURITY_POLICY,
+    );
+    expect(CONTENT_SECURITY_POLICY.includes("font-src 'self'")).toBe(true);
   });
 });
 

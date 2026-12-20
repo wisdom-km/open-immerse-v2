@@ -52,6 +52,34 @@ it("returns decode_failed when the bytes are not UTF-8", async () => {
   });
 });
 
+it("returns too_large when the file exceeds the injected hard limit", async () => {
+  await withRoot(async (root) => {
+    const filePath = path.join(root, "note.md");
+    await writeFile(filePath, "HELLO-HARD-LIMIT");
+    const reader = createNodeMdFileReader({ maxBytes: 8, hardMaxBytes: 8 });
+    const result = await reader.readText(filePath, LIVE);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.code).toBe("too_large");
+      expect(result.error.message).not.toContain(root);
+    }
+  });
+});
+
+it("still returns a prefix when the file is over maxBytes but within the hard limit", async () => {
+  await withRoot(async (root) => {
+    const filePath = path.join(root, "note.md");
+    await writeFile(filePath, "HELLO-TAIL");
+    const reader = createNodeMdFileReader({ maxBytes: 4, hardMaxBytes: 32 });
+    const result = await reader.readText(filePath, LIVE);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.value.text).toBe("HELL");
+      expect(result.value.byteLength).toBe(10);
+    }
+  });
+});
+
 it("returns a prefix and the full byte length when the injected limit is smaller", async () => {
   await withRoot(async (root) => {
     const filePath = path.join(root, "note.md");

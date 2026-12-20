@@ -8,6 +8,7 @@ it("exports the source-span seam and not the parser", () => {
     "calloutType",
     "createClose",
     "createGetCapabilities",
+    "createHeadingSlugState",
     "createListRecent",
     "createOpenFile",
     "createOpenSessions",

@@ -30,6 +30,9 @@ function withRoot(run: (root: string) => void): void {
     writeFileSync(path.join(root, "app.css"), "body{}\n");
     writeFileSync(path.join(root, "icon.svg"), "<svg></svg>\n");
     writeFileSync(path.join(root, "icon.png"), "png");
+    writeFileSync(path.join(root, "KaTeX_Main-Regular.woff2"), "woff2");
+    writeFileSync(path.join(root, "KaTeX_Main-Regular.woff"), "woff");
+    writeFileSync(path.join(root, "KaTeX_Main-Regular.ttf"), "ttf");
     writeFileSync(path.join(outside, "secret.html"), "secret");
     writeFileSync(path.join(outside, "secret.js"), "secret");
     writeFileSync(path.join(outside, "secret.css"), "secret");
@@ -148,6 +151,28 @@ it("serves javascript and css when the extension is uppercase", () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+it("serves katex fonts inside the renderer root", () => {
+  withRoot((root) => {
+    for (const name of [
+      "KaTeX_Main-Regular.woff2",
+      "KaTeX_Main-Regular.woff",
+      "KaTeX_Main-Regular.ttf",
+    ]) {
+      const served = resolveStaticFile(root, `oi-app://app/${name}`, "GET");
+      expect(served.kind).toBe("file");
+    }
+    const woff2 = resolveStaticFile(
+      root,
+      "oi-app://app/KaTeX_Main-Regular.woff2",
+      "GET",
+    );
+    expect(woff2.kind).toBe("file");
+    if (woff2.kind === "file") {
+      expect(woff2.contentType).toBe("font/woff2");
+    }
+  });
 });
 
 it("rejects a directory that is not an html file", () => {
