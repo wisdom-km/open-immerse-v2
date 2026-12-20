@@ -88,6 +88,44 @@ describe("bbox-align AC-95", () => {
     expect(result.blocks[0]?.alignment).toBe("page_level");
     expect(result.blocks[0]?.confidence).toBe(0);
   });
+
+  it("AC-95 fuzzy match keeps a spanning box on the left column glyphs", () => {
+    const recognition: WholePageRecognition = {
+      page: 1,
+      blocks: [paragraph("Left colunm text", 0.05, 0.2, 0.9, 0.08)],
+    };
+    const result = bboxAlign(recognition, twoColumnLayer());
+    const box = result.blocks[0]?.alignedBBox;
+    expect(result.blocks[0]?.alignment).toBe("aligned");
+    expect(box).not.toBeNull();
+    expect(box?.x).toBeLessThan(0.5);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThan(0.5);
+    expect(box?.width).toBeLessThan(0.5);
+  });
+
+  it("AC-95 fuzzy match does not widen the box to an extra unused glyph", () => {
+    const extract: PageTextLayerExtract = {
+      page: 1,
+      textLayer: "trusted",
+      glyphs: [
+        glyph("Hello", 0.12, 0.21, 0.08, 0.03),
+        glyph("world", 0.21, 0.21, 0.11, 0.03),
+        glyph("99", 0.34, 0.21, 0.04, 0.03),
+      ],
+    };
+    const recognition: WholePageRecognition = {
+      page: 1,
+      blocks: [paragraph("Hello wor1d", 0.1, 0.2, 0.3, 0.06)],
+    };
+    const result = bboxAlign(recognition, extract);
+    expect(result.blocks[0]?.alignment).toBe("aligned");
+    expect(result.blocks[0]?.alignedBBox).toEqual({
+      x: 0.12,
+      y: 0.21,
+      width: 0.2,
+      height: 0.03,
+    });
+  });
 });
 
 function singleColumnPage(): WholePageRecognition {

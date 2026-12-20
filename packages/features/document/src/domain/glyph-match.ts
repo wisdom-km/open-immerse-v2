@@ -3,6 +3,7 @@ import type { TextLayerGlyph, WholePageBlock } from "@oi/contracts";
 import { sortGlyphsReadingOrder } from "./bbox-geometry.js";
 
 export const MATCH_THRESHOLD = 0.75;
+const RUN_GAP = 0.05;
 
 export type GlyphMatch = {
   readonly glyphs: readonly TextLayerGlyph[];
@@ -36,11 +37,57 @@ export function matchGlyphs(
     return null;
   }
   const ordered = sortGlyphsReadingOrder(candidates);
+  let best: GlyphMatch | null = null;
+  for (const run of splitRuns(ordered)) {
+    const matched = matchRun(needle, run);
+    if (matched !== null && betterMatch(matched, best)) {
+      best = matched;
+    }
+  }
+  return best;
+}
+
+function matchRun(
+  needle: string,
+  ordered: readonly TextLayerGlyph[],
+): GlyphMatch | null {
   const contained = matchContained(needle, ordered);
   if (contained !== null) {
     return contained;
   }
   return matchByCoverage(needle, ordered);
+}
+
+function betterMatch(next: GlyphMatch, best: GlyphMatch | null): boolean {
+  if (best === null) {
+    return true;
+  }
+  if (next.confidence !== best.confidence) {
+    return next.confidence > best.confidence;
+  }
+  return next.glyphs.length < best.glyphs.length;
+}
+
+function splitRuns(ordered: readonly TextLayerGlyph[]): TextLayerGlyph[][] {
+  const runs: TextLayerGlyph[][] = [];
+  let current: TextLayerGlyph[] = [];
+  for (const glyph of ordered) {
+    const previous = current[current.length - 1];
+    if (previous !== undefined && columnGap(previous, glyph)) {
+      runs.push(current);
+      current = [];
+    }
+    current.push(glyph);
+  }
+  if (current.length > 0) {
+    runs.push(current);
+  }
+  return runs;
+}
+
+function columnGap(previous: TextLayerGlyph, next: TextLayerGlyph): boolean {
+  const previousRight = previous.bbox.x + previous.bbox.width;
+  return next.bbox.x - previousRight > RUN_GAP;
 }
 
 function matchContained(
@@ -67,49 +114,90 @@ function matchByCoverage(
   needle: string,
   ordered: readonly TextLayerGlyph[],
 ): GlyphMatch | null {
-  const haystack = ordered
-    .map((glyph) => normalizeMatchText(glyph.text))
-    .join("");
-  const confidence = coverageScore(haystack, needle);
+  const spans = glyphSpans(ordered);
+  const haystack = spans.map((span) => span.text).join("");
+  const matched = lcsHaystackIndexes(haystack, needle);
+  const confidence = needle.length === 0 ? 0 : matched.length / needle.length;
   if (confidence < MATCH_THRESHOLD) {
     return null;
   }
-  return { glyphs: ordered, confidence };
-}
-
-function coverageScore(haystack: string, needle: string): number {
-  if (needle.length === 0) {
-    return 0;
+  const glyphs = glyphsForIndexes(spans, matched);
+  if (glyphs.length === 0) {
+    return null;
   }
-  return lcsLength(haystack, needle) / needle.length;
+  return { glyphs, confidence };
 }
 
-function lcsLength(left: string, right: string): number {
+function lcsHaystackIndexes(haystack: string, needle: string): number[] {
+  const table = lcsTable(haystack, needle);
+  const indexes: number[] = [];
+  let hay = haystack.length;
+  let need = needle.length;
+  while (hay > 0 && need > 0) {
+    const current = table[hay]?.[need] ?? 0;
+    if ((table[hay - 1]?.[need] ?? 0) === current) {
+      hay -= 1;
+      continue;
+    }
+    if ((table[hay]?.[need - 1] ?? 0) === current) {
+      need -= 1;
+      continue;
+    }
+    indexes.push(hay - 1);
+    hay -= 1;
+    need -= 1;
+  }
+  return indexes.reverse();
+}
+
+function lcsTable(left: string, right: string): number[][] {
   const rows = left.length;
   const cols = right.length;
-  let previous = Array.from({ length: cols + 1 }, () => 0);
+  const table = Array.from({ length: rows + 1 }, () =>
+    Array.from({ length: cols + 1 }, () => 0),
+  );
   for (let i = 1; i <= rows; i += 1) {
-    const current = Array.from({ length: cols + 1 }, () => 0);
     for (let j = 1; j <= cols; j += 1) {
-      current[j] = lcsCell(left, right, previous, current, i, j);
+      const cell = table[i];
+      if (cell === undefined) {
+        continue;
+      }
+      cell[j] = lcsCell(left, right, table, i, j);
     }
-    previous = current;
   }
-  return previous[cols] ?? 0;
+  return table;
 }
 
 function lcsCell(
   left: string,
   right: string,
-  previous: readonly number[],
-  current: readonly number[],
+  table: readonly (readonly number[])[],
   i: number,
   j: number,
 ): number {
   if (left[i - 1] === right[j - 1]) {
-    return (previous[j - 1] ?? 0) + 1;
+    return (table[i - 1]?.[j - 1] ?? 0) + 1;
   }
-  return Math.max(previous[j] ?? 0, current[j - 1] ?? 0);
+  return Math.max(table[i - 1]?.[j] ?? 0, table[i]?.[j - 1] ?? 0);
+}
+
+function glyphsForIndexes(
+  spans: readonly GlyphSpan[],
+  indexes: readonly number[],
+): TextLayerGlyph[] {
+  const picked: TextLayerGlyph[] = [];
+  const seen = new Set<TextLayerGlyph>();
+  for (const index of indexes) {
+    const span = spans.find(
+      (candidate) => index >= candidate.start && index < candidate.end,
+    );
+    if (span === undefined || span.text.length === 0 || seen.has(span.glyph)) {
+      continue;
+    }
+    seen.add(span.glyph);
+    picked.push(span.glyph);
+  }
+  return picked;
 }
 
 type GlyphSpan = {
