@@ -14,11 +14,11 @@ Wisdom 2026-12-20 19:31 批准的是阶段 0，见 [docs/approvals.md](../approv
 
 | 步骤 | 计划 | 实际 | 证据 |
 | --- | --- | --- | --- |
-| 1 | 按 §7.9.2 建目录：registry、formats、auth、http、transports、testing |  |  |
-| 2 | 注册表登记对话类服务商，默认端点与 `provider-config.ts` 对齐；Gemini 默认 `gemini-generate-content` |  |  |
-| 3 | 实现 `openai-chat`、`anthropic-messages`、`gemini-generate-content`：文本与图片、usage、错误映射、超时与 AbortSignal、主机白名单 |  |  |
-| 4 | ChatTransport：Reservation、EgressCheck、能力闸门、密钥只在请求头 |  |  |
-| 5 | 合成 mock fetch 夹具与单测；针对性 vitest、typecheck、lint、check:format、check-arch-graph |  |  |
+| 1 | 按 §7.9.2 建目录：registry、formats、auth、http、transports、testing | 已按该树落地；另拆 `json.ts`、`failure.ts`、`images.ts`、`resolve-chat.ts`、`formats/dispatch.ts` | `packages/providers/src/` |
+| 2 | 注册表登记对话类服务商，默认端点与 `provider-config.ts` 对齐；Gemini 默认 `gemini-generate-content` | openai / anthropic / gemini / zhipu / qianfan / ollama；Gemini 备选 `openai-chat`；`listPresets` 产出 `ProviderRegistryRecord` | `packages/providers/test/registry.test.ts` |
+| 3 | 实现 `openai-chat`、`anthropic-messages`、`gemini-generate-content`：文本与图片、usage、错误映射、超时与 AbortSignal、主机白名单 | 三格式 request/response/stream/errors 已实现；Gemini JSON 用 `inlineData`/`mimeType`（2026-12-20 官方 REST） | 三份格式单测 |
+| 4 | ChatTransport：Reservation、EgressCheck、能力闸门、密钥只在请求头 | `send` 要求 Reservation；`ask`/`refused`/主机不在白名单时请求为 0 并释放预留；`vision: false` 带图请求为 0；`streaming: false` 改非流式 | `packages/providers/test/transport-gates.test.ts` |
+| 5 | 合成 mock fetch 夹具与单测；针对性 vitest、typecheck、lint、check:format、check-arch-graph | 夹具在 `src/testing/`；29 条单测通过；上述命令退出码均为 0。未跑全量 vitest | 开 PR 后写入 `docs/evidence/<PR号>/` |
 
 ## 决策记录（Decision Log）
 
@@ -38,4 +38,4 @@ Wisdom 2026-12-20 19:31 批准的是阶段 0，见 [docs/approvals.md](../approv
 
 ## 自检
 
-- [ ] 影响 arch / prd 吗？影响就在同一个 PR 里更新。本切片不改规格。
+- [x] 影响 arch / prd 吗？影响就在同一个 PR 里更新。本切片不改规格。
