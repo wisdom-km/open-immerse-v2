@@ -1,6 +1,6 @@
 # PR 292 commands
 
-tip: fcbf406f91620094aaf13c5f5224667e39600f4a
+tip: c535478b6968b2f7ea53595aa8ba53b87243a710
 node: v22.23.4 (/home/ubuntu/.nvm/versions/node/v22.23.4/bin/node)
 
 ## vitest
@@ -11,8 +11,8 @@ node: v22.23.4 (/home/ubuntu/.nvm/versions/node/v22.23.4/bin/node)
 
  Test Files  3 passed (3)
       Tests  17 passed (17)
-   Start at  12:54:04
-   Duration  136ms (import 36%, transform 30%, tests 21%, worker 12%)
+   Start at  13:00:02
+   Duration  134ms (import 38%, transform 27%, tests 21%, worker 13%)
 
 exit=0
 ```
@@ -46,6 +46,18 @@ All matched files use Prettier code style!
 exit=0
 ```
 
+## check:deps
+```
+
+> open-immerse-v2@ check:deps /agent/repos/open-immerse-v2
+> node tools/check-deps/check.mjs
+
+
+✔ no dependency violations found (619 modules, 1962 dependencies cruised)
+
+exit=0
+```
+
 ## check-arch-graph
 ```
 arch-graph: undocumented 0
@@ -65,3 +77,7 @@ arch-edge-planned	UI	UK
 arch-edge-planned	WC	C
 exit=0
 ```
+
+## CI 重跑记录
+
+提交 `933cdc869c3dcc3769514c961948661f19d0b83a` 的 `node` 与 `worker-health-windows` 在 Check / Check deps 失败：`vitest.pdf-extract.config.mjs` 从 renderer 目录 import 了 `node:path`。改为 `import.meta.dirname` 后，上表命令在 `c535478b6968b2f7ea53595aa8ba53b87243a710` 上重跑通过。
