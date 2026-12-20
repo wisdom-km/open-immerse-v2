@@ -76,3 +76,75 @@ export type {
   RetranslateInput,
   RetranslateLatest,
 } from "./domain/retranslate.js";
+export {
+  extractPlaceholders,
+  isIdentityPlaceholderText,
+} from "./domain/placeholder.js";
+export type {
+  ExtractPlaceholdersInput,
+  ExtractPlaceholdersResult,
+  FormulaProtectInput,
+  ProtectedFragment,
+} from "./domain/placeholder.js";
+export { checkTranslationIntegrity } from "./domain/integrity-check.js";
+export type {
+  IntegrityCode,
+  IntegrityResult,
+} from "./domain/integrity-check.js";
+export { escapeModelText, restoreMarkdown } from "./domain/markdown-restore.js";
+export type {
+  RestoreMarkdownResult,
+  RestoredCrop,
+} from "./domain/markdown-restore.js";
+export {
+  IDENTITY_MODEL_ID,
+  IDENTITY_PROVIDER_ID,
+  isIdentityBlock,
+} from "./domain/identity-block.js";
+export { transitionBlockStatus } from "./domain/block-status.js";
+export type {
+  StatusTransition,
+  TranslationBlockStatus,
+} from "./domain/block-status.js";
+export {
+  displayForVersions,
+  pickAdoptedVersion,
+} from "./domain/adopted-version.js";
+export type {
+  AdoptedDisplay,
+  VersionedBlock,
+} from "./domain/adopted-version.js";
+export { digestFragmentsFromProtected } from "./domain/digest-fragments.js";
+export { createTranslateBlock } from "./application/use-cases/translate-block.js";
+export type {
+  TranslateBlock,
+  TranslateBlockDeps,
+  TranslateBlockError,
+  TranslateBlockInput,
+  TranslateBlockSuccess,
+} from "./application/use-cases/translate-block.js";
+export { createTranslatePage } from "./application/use-cases/translate-page.js";
+export type {
+  TranslatePage,
+  TranslatePageInput,
+  TranslatePageSuccess,
+} from "./application/use-cases/translate-page.js";
+export { createRetranslateBlock } from "./application/use-cases/retranslate-block.js";
+export type {
+  RetranslateBlock,
+  RetranslateBlockDeps,
+  RetranslateBlockError,
+  RetranslateBlockInput,
+} from "./application/use-cases/retranslate-block.js";
+export type { TranslationStore } from "./application/ports/translation-store.js";
+export type { TranslationCacheEntry } from "./application/ports/translation-store.js";
+export type {
+  TranslationCancel,
+  TranslationProvider,
+  TranslationProviderFailure,
+  TranslationProviderRequest,
+  TranslationProviderSuccess,
+} from "./application/ports/translation-provider.js";
+export type { TranslationClock } from "./application/ports/translation-clock.js";
+export type { TranslationDelay } from "./application/ports/translation-delay.js";
+export type { GlossaryProvider } from "./application/ports/glossary-provider.js";

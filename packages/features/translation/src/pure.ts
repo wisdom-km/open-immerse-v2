@@ -76,3 +76,42 @@ export type {
   RetranslateInput,
   RetranslateLatest,
 } from "./domain/retranslate.js";
+export {
+  extractPlaceholders,
+  isIdentityPlaceholderText,
+} from "./domain/placeholder.js";
+export type {
+  ExtractPlaceholdersInput,
+  ExtractPlaceholdersResult,
+  FormulaProtectInput,
+  ProtectedFragment,
+} from "./domain/placeholder.js";
+export { checkTranslationIntegrity } from "./domain/integrity-check.js";
+export type {
+  IntegrityCode,
+  IntegrityResult,
+} from "./domain/integrity-check.js";
+export { escapeModelText, restoreMarkdown } from "./domain/markdown-restore.js";
+export type {
+  RestoreMarkdownResult,
+  RestoredCrop,
+} from "./domain/markdown-restore.js";
+export {
+  IDENTITY_MODEL_ID,
+  IDENTITY_PROVIDER_ID,
+  isIdentityBlock,
+} from "./domain/identity-block.js";
+export { transitionBlockStatus } from "./domain/block-status.js";
+export type {
+  StatusTransition,
+  TranslationBlockStatus,
+} from "./domain/block-status.js";
+export {
+  displayForVersions,
+  pickAdoptedVersion,
+} from "./domain/adopted-version.js";
+export type {
+  AdoptedDisplay,
+  VersionedBlock,
+} from "./domain/adopted-version.js";
+export { digestFragmentsFromProtected } from "./domain/digest-fragments.js";

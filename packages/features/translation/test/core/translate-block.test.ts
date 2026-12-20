@@ -1,55 +1,169 @@
 import { expect, it } from "vitest";
 
-import { PROMPT_VERSION, buildTranslatePrompt } from "../../src/index.js";
+import { createTranslateBlock } from "../../src/index.js";
+import {
+  createEmptyGlossary,
+  createFakeBudgetGate,
+  createFakeTranslationProvider,
+  createFixedClock,
+  createImmediateDelay,
+  createMemoryTranslationStore,
+  refusingBudget,
+} from "../../src/testing/index.js";
 
-const base = {
-  placeholderText: "The loss ⟦f1⟧ decreases.",
-  blockKind: "paragraph" as const,
-  targetLang: "zh-CN",
-  glossaryHits: [],
-  contextBefore: "",
-  contextAfter: "",
-};
-
-it("builds a prompt that keeps placeholders and asks for clean Markdown", () => {
-  const prompt = buildTranslatePrompt(base);
-  expect(prompt.promptVersion).toBe(PROMPT_VERSION);
-  expect(prompt.system).toContain("zh-CN");
-  expect(prompt.system).toContain("⟦f1⟧");
-  expect(prompt.system).toContain("clean Markdown");
-  expect(prompt.user).toContain("The loss ⟦f1⟧ decreases.");
-  expect(prompt.user).not.toContain("Glossary");
-});
-
-it("omits the glossary section when no terms hit", () => {
-  const empty = buildTranslatePrompt(base);
-  const again = buildTranslatePrompt({ ...base, glossaryHits: [] });
-  expect(empty.user).toBe(again.user);
-  expect(empty.user.includes("Glossary")).toBe(false);
-});
-
-it("includes only the hits passed in and uses the custom target language", () => {
-  const prompt = buildTranslatePrompt({
-    ...base,
-    targetLang: "zh-TW",
-    glossaryHits: [{ source: "loss", target: "損失" }],
+it("translates a block, reserves with documentId, and settles usage", async () => {
+  const env = setup({
+    text: "损失 ⟦f1⟧ 下降。",
   });
-  expect(prompt.system).toContain("zh-TW");
-  expect(prompt.user).toContain("loss → 損失");
+  const result = await env.translate(baseInput("The loss $x$ decreases."));
+  expect(result.ok).toBe(true);
+  if (!result.ok) {
+    return;
+  }
+  expect(result.value.block.status).toBe("success");
+  expect(result.value.block.markdown).toContain("$x$");
+  expect(env.budget.reserves[0]?.documentId).toBe("doc-1");
+  expect(env.budget.settled).toHaveLength(1);
+  expect(env.provider.calls).toHaveLength(1);
 });
 
-it("adds surrounding context without treating it as the source block", () => {
-  const prompt = buildTranslatePrompt({
-    ...base,
-    contextBefore: "Previous sentence.",
-    contextAfter: "Next sentence.",
+it("AC-02 reuses cache and does not reserve budget", async () => {
+  const env = setup({ text: "损失 ⟦f1⟧ 下降。" });
+  const first = await env.translate(baseInput("The loss $x$ decreases."));
+  expect(first.ok).toBe(true);
+  const second = await env.translate({
+    ...baseInput("The loss $x$ decreases."),
+    sourceBlockId: "b-2",
   });
-  expect(prompt.user).toContain("Previous sentence.");
-  expect(prompt.user).toContain("Next sentence.");
-  expect(prompt.user).toContain("Do not translate it into the answer.");
-  expect(prompt.user).toContain("Source block:\nThe loss ⟦f1⟧ decreases.");
+  expect(second.ok && second.value.reusedCache).toBe(true);
+  expect(env.provider.calls).toHaveLength(1);
+  expect(env.budget.reserves).toHaveLength(1);
 });
 
-it("returns the same prompt when the same input is built twice", () => {
-  expect(buildTranslatePrompt(base)).toEqual(buildTranslatePrompt(base));
+it("AC-06 returns budget_exhausted and sends zero requests", async () => {
+  const env = setup({
+    text: "unused",
+    refuse: true,
+  });
+  const result = await env.translate(baseInput("Hello 3."));
+  expect(result).toEqual({ ok: false, error: { code: "budget_exhausted" } });
+  expect(env.provider.calls).toHaveLength(0);
 });
+
+it("AC-72 identity blocks skip provider and budget", async () => {
+  const env = setup({ text: "unused" });
+  const result = await env.translate(baseInput("$$a+b$$"));
+  expect(result.ok && result.value.block.status).toBe("success");
+  expect(result.ok && result.value.block.model.providerId).toBe("identity");
+  expect(env.provider.calls).toHaveLength(0);
+  expect(env.budget.reserves).toHaveLength(0);
+});
+
+it("releases budget when the caller cancels", async () => {
+  const env = setup({
+    text: "unused",
+    fail: { kind: "cancelled", retryable: false, retryAfterMs: null },
+  });
+  const result = await env.translate({
+    ...baseInput("Hello world."),
+    signal: { aborted: false },
+  });
+  expect(result).toEqual({ ok: false, error: { code: "cancelled" } });
+  expect(env.budget.released.length).toBeGreaterThan(0);
+  expect(env.store.listRevisionBlocks("doc-1", "rev-1")).toHaveLength(0);
+});
+
+it("marks integrity failure as check_failed and does not retry", async () => {
+  const env = setup({ text: "译文丢掉了公式。" });
+  const result = await env.translate(baseInput("The loss $x$ decreases."));
+  expect(result.ok && result.value.block.status).toBe("failed");
+  expect(result.ok && result.value.block.failureKind).toBe("check_failed");
+  expect(result.ok && result.value.block.markdown).toBeNull();
+  expect(env.provider.calls).toHaveLength(1);
+  expect(
+    env.store.readCache(result.ok ? result.value.block.cacheKey : ""),
+  ).toBe(undefined);
+});
+
+it("retries timeout and then succeeds", async () => {
+  let calls = 0;
+  const env = setup({
+    script: () => {
+      calls += 1;
+      if (calls === 1) {
+        return {
+          ok: false as const,
+          error: {
+            kind: "timeout" as const,
+            retryable: true,
+            retryAfterMs: null,
+          },
+        };
+      }
+      return { ok: true as const, text: "你好。" };
+    },
+  });
+  const result = await env.translate(baseInput("Hello."));
+  expect(result.ok && result.value.block.status).toBe("success");
+  expect(env.provider.calls).toHaveLength(2);
+  expect(env.delay.waits).toEqual([1000]);
+});
+
+function setup(options: {
+  text?: string;
+  refuse?: boolean;
+  fail?: {
+    kind: "cancelled";
+    retryable: false;
+    retryAfterMs: null;
+  };
+  script?: Parameters<typeof createFakeTranslationProvider>[0];
+}) {
+  const store = createMemoryTranslationStore();
+  const budget = createFakeBudgetGate(
+    options.refuse === true ? { refuse: refusingBudget() } : undefined,
+  );
+  const provider = createFakeTranslationProvider(
+    options.script ??
+      (options.fail === undefined
+        ? { ok: true, text: options.text ?? "你好。" }
+        : { ok: false, error: options.fail }),
+  );
+  const delay = createImmediateDelay();
+  return {
+    store,
+    budget,
+    provider,
+    delay,
+    translate: createTranslateBlock({
+      store,
+      provider,
+      budget,
+      glossary: createEmptyGlossary(),
+      clock: createFixedClock(),
+      delay,
+    }),
+  };
+}
+
+function baseInput(sourceText: string) {
+  return {
+    documentId: "doc-1",
+    revisionId: "rev-1",
+    currentRevisionId: "rev-1",
+    sourceBlockId: "b-1",
+    blockKind: "paragraph" as const,
+    sourceText,
+    version: 1,
+    jobId: "job-1",
+    vendorId: "openai",
+    capability: "translation",
+    providerId: "openai",
+    modelId: "gpt-6.3-astra",
+    targetLang: "zh-CN" as const,
+    polish: false,
+    contextBefore: "",
+    contextAfter: "",
+    mode: "translatePage" as const,
+  };
+}
