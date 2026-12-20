@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, statSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
@@ -15,7 +15,6 @@ vi.mock("node:fs", async (importOriginal) => {
   };
 });
 
-const lockDir = path.join(tmpdir(), "oi-real-tree-lock");
 const mkdirMock = vi.mocked(mkdirSync);
 const rmMock = vi.mocked(rmSync);
 const statMock = vi.mocked(statSync);
@@ -34,6 +33,16 @@ function staleStat(): ReturnType<typeof statSync> {
   >;
 }
 
+function createIsolatedLock(): { lockDir: string; tempRoot: string } {
+  const tempRoot = mkdtempSync(path.join(tmpdir(), "oi-real-tree-lock-test-"));
+  return { lockDir: path.join(tempRoot, "lock"), tempRoot };
+}
+
+async function removeTempRoot(tempRoot: string): Promise<void> {
+  const actual = await vi.importActual<typeof import("node:fs")>("node:fs");
+  actual.rmSync(tempRoot, { recursive: true, force: true });
+}
+
 afterEach(async () => {
   const actual = await vi.importActual<typeof import("node:fs")>("node:fs");
   vi.restoreAllMocks();
@@ -43,78 +52,97 @@ afterEach(async () => {
   mkdirMock.mockImplementation(actual.mkdirSync);
   rmMock.mockImplementation(actual.rmSync);
   statMock.mockImplementation(actual.statSync);
-  actual.rmSync(lockDir, { recursive: true, force: true });
 });
 
-it("runs the callback when mkdirSync returns transient EPERM then succeeds", () => {
-  mkdirMock.mockImplementationOnce(() => {
-    throw errno("EPERM");
-  });
-  statMock.mockReturnValue(freshStat());
-  let ran = false;
-  withRealTreeLock(() => {
-    ran = true;
-  });
-  expect(ran).toBe(true);
-  expect(mkdirMock.mock.calls.length).toBeGreaterThanOrEqual(2);
-});
-
-it("throws with timeout context when mkdirSync keeps returning EPERM", () => {
-  let now = 1_000_000;
-  vi.spyOn(Date, "now").mockImplementation(() => now);
-  vi.spyOn(Atomics, "wait").mockImplementation(() => {
-    now += 120_001;
-    return "timed-out";
-  });
-  mkdirMock.mockImplementation(() => {
-    throw errno("EPERM");
-  });
-  statMock.mockReturnValue(freshStat());
-  expect(() => {
-    withRealTreeLock(() => undefined);
-  }).toThrow(/real-tree lock timed out \(EPERM\)/);
+it("runs the callback when mkdirSync returns transient EPERM then succeeds", async () => {
+  const isolated = createIsolatedLock();
   try {
-    withRealTreeLock(() => undefined);
-  } catch (error) {
-    expect(error).toBeInstanceOf(Error);
-    if (error instanceof Error) {
-      expect(error.cause).toBeInstanceOf(Error);
-      if (error.cause instanceof Error && "code" in error.cause) {
-        expect(error.cause.code).toBe("EPERM");
+    mkdirMock.mockImplementationOnce(() => {
+      throw errno("EPERM");
+    });
+    statMock.mockReturnValue(freshStat());
+    let ran = false;
+    withRealTreeLock(() => {
+      ran = true;
+    }, isolated.lockDir);
+    expect(ran).toBe(true);
+    expect(mkdirMock.mock.calls.length).toBeGreaterThanOrEqual(2);
+  } finally {
+    await removeTempRoot(isolated.tempRoot);
+  }
+});
+
+it("throws with timeout context when mkdirSync keeps returning EPERM", async () => {
+  const isolated = createIsolatedLock();
+  try {
+    let now = 1_000_000;
+    vi.spyOn(Date, "now").mockImplementation(() => now);
+    vi.spyOn(Atomics, "wait").mockImplementation(() => {
+      now += 120_001;
+      return "timed-out";
+    });
+    mkdirMock.mockImplementation(() => {
+      throw errno("EPERM");
+    });
+    statMock.mockReturnValue(freshStat());
+    expect(() => {
+      withRealTreeLock(() => undefined, isolated.lockDir);
+    }).toThrow(/real-tree lock timed out \(EPERM\)/);
+    try {
+      withRealTreeLock(() => undefined, isolated.lockDir);
+    } catch (error) {
+      expect(error).toBeInstanceOf(Error);
+      if (error instanceof Error) {
+        expect(error.cause).toBeInstanceOf(Error);
+        if (error.cause instanceof Error && "code" in error.cause) {
+          expect(error.cause.code).toBe("EPERM");
+        }
       }
     }
+  } finally {
+    await removeTempRoot(isolated.tempRoot);
   }
 });
 
 it("does not throw when finally rmSync hits transient ENOENT, EPERM, or EBUSY", async () => {
+  const isolated = createIsolatedLock();
   const actual = await vi.importActual<typeof import("node:fs")>("node:fs");
-  vi.spyOn(Atomics, "wait").mockReturnValue("timed-out");
-  for (const code of ["ENOENT", "EPERM", "EBUSY"]) {
-    rmMock.mockImplementation(() => {
-      throw errno(code);
-    });
-    expect(() => {
-      withRealTreeLock(() => undefined);
-    }).not.toThrow();
-    rmMock.mockImplementation(actual.rmSync);
-    actual.rmSync(lockDir, { recursive: true, force: true });
+  try {
+    vi.spyOn(Atomics, "wait").mockReturnValue("timed-out");
+    for (const code of ["ENOENT", "EPERM", "EBUSY"]) {
+      rmMock.mockImplementation(() => {
+        throw errno(code);
+      });
+      expect(() => {
+        withRealTreeLock(() => undefined, isolated.lockDir);
+      }).not.toThrow();
+      rmMock.mockImplementation(actual.rmSync);
+      actual.rmSync(isolated.lockDir, { recursive: true, force: true });
+    }
+  } finally {
+    await removeTempRoot(isolated.tempRoot);
   }
 });
 
-it("retries stale lock cleanup when rmSync hits transient EPERM", () => {
-  mkdirMock
-    .mockImplementationOnce(() => {
-      throw errno("EEXIST");
-    })
-    .mockImplementationOnce(() => undefined);
-  statMock.mockReturnValue(staleStat());
-  rmMock.mockImplementationOnce(() => {
-    throw errno("EPERM");
-  });
-  let ran = false;
-  withRealTreeLock(() => {
-    ran = true;
-  });
-  expect(ran).toBe(true);
-  expect(rmMock.mock.calls.length).toBeGreaterThanOrEqual(2);
+it("retries stale lock cleanup when rmSync hits transient EPERM", async () => {
+  const isolated = createIsolatedLock();
+  try {
+    mkdirMock
+      .mockImplementationOnce(() => {
+        throw errno("EEXIST");
+      })
+      .mockImplementationOnce(() => undefined);
+    statMock.mockReturnValue(staleStat());
+    rmMock.mockImplementationOnce(() => {
+      throw errno("EPERM");
+    });
+    let ran = false;
+    withRealTreeLock(() => {
+      ran = true;
+    }, isolated.lockDir);
+    expect(ran).toBe(true);
+    expect(rmMock.mock.calls.length).toBeGreaterThanOrEqual(2);
+  } finally {
+    await removeTempRoot(isolated.tempRoot);
+  }
 });

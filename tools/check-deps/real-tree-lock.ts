@@ -2,7 +2,7 @@ import { mkdirSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-const lockDir = path.join(tmpdir(), "oi-real-tree-lock");
+const defaultLockDir = path.join(tmpdir(), "oi-real-tree-lock");
 const staleMs = 10 * 60 * 1000;
 const acquireWaitMs = 120_000;
 const retrySleepMs = 50;
@@ -27,7 +27,7 @@ function isTransientRemove(code: string): boolean {
   return code === "ENOENT" || code === "EPERM" || code === "EBUSY";
 }
 
-function lockIsStale(): boolean {
+function lockIsStale(lockDir: string): boolean {
   try {
     return Date.now() - statSync(lockDir).mtimeMs > staleMs;
   } catch (error) {
@@ -35,7 +35,7 @@ function lockIsStale(): boolean {
   }
 }
 
-function removeLockDir(): void {
+function removeLockDir(lockDir: string): void {
   for (let attempt = 1; attempt <= removeAttempts; attempt += 1) {
     try {
       rmSync(lockDir, { recursive: true, force: true });
@@ -56,7 +56,7 @@ function removeLockDir(): void {
   }
 }
 
-function acquireLock(): void {
+function acquireLock(lockDir: string): void {
   const deadline = Date.now() + acquireWaitMs;
   for (;;) {
     try {
@@ -72,8 +72,8 @@ function acquireLock(): void {
           cause: error,
         });
       }
-      if (lockIsStale()) {
-        removeLockDir();
+      if (lockIsStale(lockDir)) {
+        removeLockDir(lockDir);
       }
       sleep(retrySleepMs);
     }
@@ -81,11 +81,14 @@ function acquireLock(): void {
 }
 
 /** Serializes temp worktree add and remove on this repo. */
-export function withRealTreeLock(run: () => void): void {
-  acquireLock();
+export function withRealTreeLock(
+  run: () => void,
+  lockDir: string = defaultLockDir,
+): void {
+  acquireLock(lockDir);
   try {
     run();
   } finally {
-    removeLockDir();
+    removeLockDir(lockDir);
   }
 }
