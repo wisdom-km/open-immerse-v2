@@ -27,7 +27,7 @@
 
 ## 证据链接
 
-- `docs/evidence/<PR号>/`：开 PR 后补
+- `docs/evidence/292/`：本 PR 命令日志
 
 ## 自检
 
