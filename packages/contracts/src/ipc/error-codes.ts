@@ -28,6 +28,12 @@ export const EXPORT_FAILED = "export_failed" as const;
  * 本常量不查代际，不写库。
  */
 export const REJECTED = "rejected" as const;
+export const PROVIDER_NOT_CONFIGURED = "provider_not_configured" as const;
+export const BUDGET_EXHAUSTED = "budget_exhausted" as const;
+export const REVISION_STALE = "revision_stale" as const;
+export const BLOCK_NOT_TRANSLATABLE = "block_not_translatable" as const;
+export const ALREADY_RETRANSLATING = "already_retranslating" as const;
+export const CONSENT_REQUIRED = "consent_required" as const;
 
 /** Transport failures. No `detail`, no `message`. */
 export const ipcTransportErrors = [

@@ -1,9 +1,11 @@
-import { expectTypeOf, it } from "vitest";
+import { Value } from "@sinclair/typebox/value";
+import { expect, expectTypeOf, it } from "vitest";
 
-import type {
-  EgressCheck,
-  EgressDecision,
-  EgressSendKind,
+import {
+  egressSendKindSchema,
+  type EgressCheck,
+  type EgressDecision,
+  type EgressSendKind,
 } from "../src/egress.js";
 
 it("exhausts the egress decision", () => {
@@ -25,4 +27,7 @@ it("lists the four send kinds and no others", () => {
       | "qa_context"
     >
   >().toBeNever();
+  expect(Value.Check(egressSendKindSchema, "rendered_page_image")).toBe(true);
+  expect(Value.Check(egressSendKindSchema, "text_to_translate")).toBe(true);
+  expect(Value.Check(egressSendKindSchema, "original_pdf")).toBe(false);
 });
