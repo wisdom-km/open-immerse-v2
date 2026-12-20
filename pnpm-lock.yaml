@@ -124,6 +124,18 @@ importers:
         specifier: workspace:*
         version: link:../../platform-node
 
+  packages/features/document:
+    dependencies:
+      '@oi/contracts':
+        specifier: workspace:*
+        version: link:../../contracts
+      '@oi/kernel':
+        specifier: workspace:*
+        version: link:../../kernel
+      '@oi/platform-node':
+        specifier: workspace:*
+        version: link:../../platform-node
+
   packages/features/formula:
     dependencies:
       '@oi/contracts':
