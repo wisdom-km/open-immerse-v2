@@ -15,6 +15,8 @@ const nonEmpty = Type.String({ minLength: 1 });
  * 写入解析服务。secret 只在这条请求里。
  * 响应和错误都不带它，也不带 secretRef 或路径。
  * 不调用 provider-config-validate。
+ * format 仍是非空字符串，不收窄到 M4 三格式，以免破坏已合并通道。
+ * 多模态与翻译的三格式配置在 settings-ai.ts。
  */
 const saveParseServiceRequest = Type.Object(
   {

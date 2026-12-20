@@ -1,9 +1,19 @@
+import { Type } from "@sinclair/typebox";
+
 import type { UsageReport } from "./budget.js";
 import type { AssetId } from "./ids.js";
 import type { Result } from "./result.js";
 
 declare const apiFormatBrand: unique symbol;
 export type ApiFormat = string & { readonly [apiFormatBrand]: "ApiFormat" };
+
+export {
+  chatApiFormatSchema,
+  modelCapabilitiesSchema,
+} from "./provider-config.js";
+export type { ChatApiFormat } from "./provider-config.js";
+
+export const apiFormatSchema = Type.String({ minLength: 1 });
 
 export type ModelCapabilities = Readonly<{
   chat: boolean;

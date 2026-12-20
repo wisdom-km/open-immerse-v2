@@ -28,16 +28,56 @@ export type {
   BudgetGate,
   BudgetLimitKind,
   BudgetRefusal,
+  BudgetStatus,
   Reservation,
   ReserveRequest,
   UsageAmount,
   UsageReport,
 } from "./budget.js";
+export { budgetRefusalSchema, budgetStatusSchema } from "./budget.js";
 export type {
   FormulaCropRef,
+  FormulaMark,
   StoredTranslationBlock,
   TranslationBlockChanged,
+  TranslationBlockView,
+  TranslationDisplay,
 } from "./translation.js";
+export {
+  storedTranslationBlockSchema,
+  translationBlockViewSchema,
+  translationFailureKindSchema,
+} from "./translation.js";
+export type {
+  AlignedWholePageBlock,
+  BboxAlignKind,
+  BboxAlignResult,
+  NormalizedBBox,
+  PageTextLayerExtract,
+  RouteConfig,
+  RoutePresetId,
+  TextLayerGlyph,
+  WholePageBlock,
+  WholePageBlockKind,
+  WholePageRecognition,
+} from "./route.js";
+export {
+  FIRST_VERSION_DEFAULT_PRESET_ID,
+  multimodalOnlyRouteConfig,
+  routeConfigSchema,
+  wholePageRecognitionSchema,
+} from "./route.js";
+export type {
+  AiServiceBinding,
+  AiServiceCapability,
+  AiServiceStatus,
+  ChatApiFormat,
+  ProviderRegistryRecord,
+} from "./provider-config.js";
+export {
+  chatApiFormatSchema,
+  providerRegistryRecordSchema,
+} from "./provider-config.js";
 export type {
   FormulaCropDisplay,
   MdBlock,
@@ -80,6 +120,7 @@ export type {
   ProviderDescriptor,
   ProviderFailure,
 } from "./provider.js";
+export { apiFormatSchema, modelCapabilitiesSchema } from "./provider.js";
 export type {
   AnswerEgressConsentError,
   AnswerEgressConsentInput,
@@ -95,6 +136,7 @@ export type {
   WithdrawEgressConsentError,
   WithdrawEgressConsentInput,
 } from "./egress.js";
+export { egressSendKindSchema } from "./egress.js";
 export type {
   DefaultJevRoute,
   JevRoute,
@@ -186,6 +228,30 @@ export type {
   ParsingCapabilityCommands,
 } from "./ipc/parsing.js";
 export { getParseCapabilities, parsingIpc } from "./ipc/parsing.js";
+export type {
+  SettingsAiChannel,
+  SettingsAiCommands,
+} from "./ipc/settings-ai.js";
+export {
+  getAiServiceStatus,
+  saveAiService,
+  settingsAiIpc,
+} from "./ipc/settings-ai.js";
+export type {
+  TranslationChannel,
+  TranslationCommands,
+  TranslationStartDocumentRequest,
+  TranslationStartDocumentResponse,
+} from "./ipc/translation.js";
+export {
+  cancelDocument,
+  getBlocks,
+  onBlockChanged,
+  onProgress,
+  retranslateBlock,
+  startDocument,
+  translationIpc,
+} from "./ipc/translation.js";
 export type {
   ParseServiceConfigured,
   ParseServiceStatus,

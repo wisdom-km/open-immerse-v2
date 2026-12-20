@@ -16,8 +16,8 @@ const sessionIdSchema = libraryEntryIdSchema as typeof libraryEntryIdSchema & {
 
 /**
  * 中文栏位是「原文 / 对照 / 译文」。
- * ③ 临时默认 original（Wisdom 2026-11-05 21:01，批准 1A）。
- * DESIGN.md 正文仍写默认「对照」；本文件不改它。M4 恢复默认对照。
+ * 默认 original（Q-M4-1 = A，Wisdom 2026-12-20 19:31）。
+ * 打开 PDF 停在「原文」；切到「对照」或「译文」才按需触发识别与翻译。
  * schema 不填默认值，缺 viewMode 的对象不通过。
  */
 export const readerViewModeSchema = Type.Union([

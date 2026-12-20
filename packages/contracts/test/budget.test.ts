@@ -1,11 +1,15 @@
-import { expectTypeOf, it } from "vitest";
+import { Value } from "@sinclair/typebox/value";
+import { expect, expectTypeOf, it } from "vitest";
 
-import type {
-  BudgetEnvelope,
-  BudgetGate,
-  BudgetRefusal,
-  Reservation,
-  UsageReport,
+import {
+  budgetRefusalSchema,
+  budgetStatusSchema,
+  type BudgetEnvelope,
+  type BudgetGate,
+  type BudgetRefusal,
+  type BudgetStatus,
+  type Reservation,
+  type UsageReport,
 } from "../src/budget.js";
 import type { Result } from "../src/result.js";
 
@@ -33,4 +37,21 @@ it("covers both budget refusal codes and leaves caps unset in the envelope", () 
   expectTypeOf<BudgetEnvelope["maxTokens"]>().toEqualTypeOf<
     number | undefined
   >();
+});
+
+it("accepts a budget_exhausted refusal and a matching status payload", () => {
+  const refusal = {
+    code: "budget_exhausted" as const,
+    account: { vendorId: "openai", capability: "translation" },
+    limitKind: "amount" as const,
+  };
+  expect(Value.Check(budgetRefusalSchema, refusal)).toBe(true);
+  expect(
+    Value.Check(budgetStatusSchema, {
+      mode: "limited",
+      exhausted: true,
+      refusal,
+    }),
+  ).toBe(true);
+  expectTypeOf<BudgetStatus["exhausted"]>().toEqualTypeOf<boolean>();
 });
