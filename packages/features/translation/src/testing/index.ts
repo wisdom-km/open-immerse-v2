@@ -1,7 +1,11 @@
 export { createMemoryTranslationStore } from "./memory-translation-store.js";
 export { createFakeTranslationProvider } from "./fake-translation-provider.js";
 export type { FakeTranslationScript } from "./fake-translation-provider.js";
-export { createFakeBudgetGate, refusingBudget } from "./fake-budget-gate.js";
+export {
+  createDedupingBudgetGate,
+  createFakeBudgetGate,
+  refusingBudget,
+} from "./fake-budget-gate.js";
 export type { FakeBudgetGate } from "./fake-budget-gate.js";
 export {
   createEmptyGlossary,

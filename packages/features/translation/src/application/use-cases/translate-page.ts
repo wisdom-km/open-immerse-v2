@@ -7,7 +7,6 @@ import {
   aggregateBlockProgress,
   type TranslationProgress,
 } from "../../domain/progress.js";
-import { segmentBlocks } from "../../domain/segmenter.js";
 import type {
   TranslateBlock,
   TranslateBlockError,
@@ -30,6 +29,7 @@ export type TranslatePageBlock = Omit<
   | "mode"
   | "signal"
   | "version"
+  | "hardLimit"
 > &
   Readonly<{ version?: number }>;
 
@@ -77,19 +77,7 @@ async function translatePage(
   const scoped = input.blocks.filter((block) =>
     isTranslatableBlockKind(block.blockKind),
   );
-  const segmented = segmentBlocks(
-    scoped.map((block) => ({
-      id: block.sourceBlockId,
-      text: block.sourceText,
-    })),
-    {
-      batchLimit: input.batchLimit ?? 4000,
-      hardLimit: input.hardLimit ?? 12000,
-    },
-  );
-  const tooLong = new Set(segmented.tooLong.map((item) => item.id));
-  const work = scoped.filter((block) => !tooLong.has(block.sourceBlockId));
-  report(input, 0, work.length);
+  report(input, 0, scoped.length);
   const state = {
     reused: 0,
     failed: 0,
@@ -98,7 +86,7 @@ async function translatePage(
     results: [] as TranslateBlockSuccess[],
   };
   const error = await runPool(
-    work,
+    scoped,
     input.concurrency ?? 2,
     input.signal,
     async (block) => {
@@ -116,6 +104,7 @@ async function translatePage(
         polish: input.polish,
         version: block.version ?? 1,
         mode: "translatePage",
+        hardLimit: input.hardLimit ?? 12000,
         ...(input.signal === undefined ? {} : { signal: input.signal }),
       });
       return result;
@@ -139,7 +128,7 @@ async function translatePage(
         state.failed += 1;
       }
       state.done += 1;
-      report(input, state.done, work.length);
+      report(input, state.done, scoped.length);
       return "continue";
     },
   );
@@ -150,7 +139,7 @@ async function translatePage(
     ok: true,
     value: {
       reusedBlocks: state.reused,
-      queuedBlocks: work.length,
+      queuedBlocks: scoped.length,
       failedBlocks: state.failed,
       cancelled: state.cancelled || translationCancelled(input.signal),
       results: state.results,

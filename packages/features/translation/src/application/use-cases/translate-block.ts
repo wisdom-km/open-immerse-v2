@@ -59,6 +59,7 @@ export type TranslateBlockInput = Readonly<{
   contextBefore: string;
   contextAfter: string;
   mode: TranslateBlockMode;
+  hardLimit?: number;
   signal?: TranslationCancel;
 }>;
 
@@ -114,6 +115,9 @@ async function translateBlock(
     contextAfter: input.contextAfter,
     ...(input.formulas === undefined ? {} : { formulas: input.formulas }),
   });
+  if (input.sourceText.length > (input.hardLimit ?? 12000)) {
+    return writeTooLong(deps, input, prepared);
+  }
   if (isIdentityBlock(prepared.placeholderText)) {
     return writeIdentity(deps, input, prepared);
   }
@@ -146,6 +150,18 @@ function readCached(
   return {
     ok: true,
     value: { block, reusedCache: true, requested: false },
+  };
+}
+
+function writeTooLong(
+  deps: TranslateBlockDeps,
+  input: TranslateBlockInput,
+  prepared: PreparedBlock,
+): Result<TranslateBlockSuccess, TranslateBlockError> {
+  const block = persistFailure(deps, input, prepared, null, ["block_too_long"]);
+  return {
+    ok: true,
+    value: { block, reusedCache: false, requested: false },
   };
 }
 
@@ -194,7 +210,9 @@ async function requestAndWrite(
     const reserved = await deps.budget.reserve({
       vendorId: input.vendorId,
       capability: input.capability,
-      jobId: input.jobId as Parameters<BudgetGate["reserve"]>[0]["jobId"],
+      jobId: reservationJobId(input, attempt) as Parameters<
+        BudgetGate["reserve"]
+      >[0]["jobId"],
       documentId: input.documentId,
       requests: 1,
       pages: 0,
@@ -203,37 +221,16 @@ async function requestAndWrite(
     if (!reserved.ok) {
       return { ok: false, error: { code: "budget_exhausted" } };
     }
-    const outcome = await callProvider(deps, input, prepared, reserved.value);
-    if (outcome.kind === "cancelled") {
-      await deps.budget.release(reserved.value.id);
-      return { ok: false, error: { code: "cancelled" } };
-    }
-    if (outcome.kind === "success") {
-      await deps.budget.settle(reserved.value.id, outcome.usage);
-      return { ok: true, value: outcome.value };
-    }
-    await closeFailedReservation(deps, reserved.value, outcome.sent);
-    const retry = decideRetry({
+    const finished = await settleReservedAttempt(
+      deps,
+      input,
+      prepared,
+      reserved.value,
       attempt,
-      classified: outcome.classified,
-      providerKind: outcome.providerKind,
-      retryable: outcome.retryable,
-      retryAfterMs: outcome.retryAfterMs,
-    });
-    if (!retry.retry) {
-      const block = persistFailure(
-        deps,
-        input,
-        prepared,
-        outcome.failureKind,
-        outcome.codes,
-      );
-      return {
-        ok: true,
-        value: { block, reusedCache: false, requested: outcome.sent },
-      };
+    );
+    if (finished !== undefined) {
+      return finished;
     }
-    await deps.delay.wait(retry.delayMs, input.signal);
     attempt += 1;
   }
 }
@@ -417,11 +414,66 @@ function persistSuccess(
   return block;
 }
 
+async function settleReservedAttempt(
+  deps: TranslateBlockDeps,
+  input: TranslateBlockInput,
+  prepared: PreparedBlock,
+  reservation: Reservation,
+  attempt: number,
+): Promise<Result<TranslateBlockSuccess, TranslateBlockError> | undefined> {
+  let closed = false;
+  try {
+    const outcome = await callProvider(deps, input, prepared, reservation);
+    if (outcome.kind === "cancelled") {
+      await deps.budget.release(reservation.id);
+      closed = true;
+      return { ok: false, error: { code: "cancelled" } };
+    }
+    if (outcome.kind === "success") {
+      await deps.budget.settle(reservation.id, outcome.usage);
+      closed = true;
+      return { ok: true, value: outcome.value };
+    }
+    await closeFailedReservation(deps, reservation, outcome.sent);
+    closed = true;
+    const retry = decideRetry({
+      attempt,
+      classified: outcome.classified,
+      providerKind: outcome.providerKind,
+      retryable: outcome.retryable,
+      retryAfterMs: outcome.retryAfterMs,
+    });
+    if (!retry.retry) {
+      const block = persistFailure(
+        deps,
+        input,
+        prepared,
+        outcome.failureKind,
+        outcome.codes,
+      );
+      return {
+        ok: true,
+        value: { block, reusedCache: false, requested: outcome.sent },
+      };
+    }
+    await deps.delay.wait(retry.delayMs, input.signal);
+    return undefined;
+  } finally {
+    if (!closed) {
+      await deps.budget.release(reservation.id);
+    }
+  }
+}
+
+function reservationJobId(input: TranslateBlockInput, attempt: number): string {
+  return `${input.jobId}:${input.sourceBlockId}:v${String(input.version)}:a${String(attempt)}`;
+}
+
 function persistFailure(
   deps: TranslateBlockDeps,
   input: TranslateBlockInput,
   prepared: PreparedBlock,
-  failureKind: TranslationFailureKind,
+  failureKind: TranslationFailureKind | null,
   codes: readonly string[],
 ): StoredTranslationBlock {
   const block = buildBlockRecord({

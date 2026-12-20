@@ -66,6 +66,44 @@ it("AC-73 leaves cache unchanged when retranslate fails", async () => {
   expect(cached?.markdown).toContain("$x$");
 });
 
+it("starts a later retranslate after the caller cancels", async () => {
+  const env = setup(["旧译文。", "新译文。"]);
+  const first = await env.translate(blockInput());
+  expect(first.ok && first.value.block.status).toBe("success");
+  const cancelled = await env.retranslate({
+    ...retranslateInput(),
+    signal: { aborted: true },
+  });
+  expect(cancelled).toEqual({ ok: false, error: { code: "cancelled" } });
+  const versions = env.store.listBlockVersions("doc-1", "rev-1", "b-1");
+  expect(versions.some((item) => item.status === "retranslating")).toBe(false);
+  expect(versions.find((item) => item.version === 1)?.status).toBe("success");
+  const again = await env.retranslate(retranslateInput());
+  expect(again.ok && again.value.block.status).toBe("success");
+  expect(again.ok && again.value.block.markdown).toBe("新译文。");
+});
+
+it("starts a later retranslate after budget_exhausted", async () => {
+  const env = setup(["旧译文。", "新译文。"]);
+  const first = await env.translate(blockInput());
+  expect(first.ok && first.value.block.markdown).toBe("旧译文。");
+  env.budget.refuseNext = true;
+  const refused = await env.retranslate(retranslateInput());
+  expect(refused).toEqual({
+    ok: false,
+    error: { code: "budget_exhausted" },
+  });
+  const versions = env.store.listBlockVersions("doc-1", "rev-1", "b-1");
+  expect(versions.some((item) => item.status === "retranslating")).toBe(false);
+  expect(versions.find((item) => item.version === 1)?.markdown).toBe(
+    "旧译文。",
+  );
+  env.budget.refuseNext = false;
+  const again = await env.retranslate(retranslateInput());
+  expect(again.ok && again.value.block.status).toBe("success");
+  expect(again.ok && again.value.block.markdown).toBe("新译文。");
+});
+
 it("rejects a second retranslate while one is running", async () => {
   const env = setup(["你好。"]);
   env.store.writeBlock({

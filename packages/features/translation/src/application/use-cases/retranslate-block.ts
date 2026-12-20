@@ -71,11 +71,58 @@ async function retranslateBlock(
     return { ok: false, error: { code: "block_not_translatable" } };
   }
   writeRetranslating(deps, input, decision.nextVersion, latest);
-  return deps.translateBlock({
-    ...input,
-    version: decision.nextVersion,
-    mode: "retranslateBlock",
-  });
+  try {
+    const result = await deps.translateBlock({
+      ...input,
+      version: decision.nextVersion,
+      mode: "retranslateBlock",
+    });
+    if (!result.ok) {
+      abandonRetranslating(deps, input, decision.nextVersion);
+    }
+    return result;
+  } catch (error) {
+    abandonRetranslating(deps, input, decision.nextVersion);
+    throw error;
+  }
+}
+
+function abandonRetranslating(
+  deps: RetranslateBlockDeps,
+  input: RetranslateBlockInput,
+  version: number,
+): void {
+  if (input.currentRevisionId !== input.revisionId) {
+    return;
+  }
+  const current = deps.store.readBlock(
+    input.documentId,
+    input.revisionId,
+    input.sourceBlockId,
+    version,
+  );
+  if (current === undefined || current.status !== "retranslating") {
+    return;
+  }
+  deps.store.writeBlock(
+    buildBlockRecord({
+      documentId: input.documentId,
+      revisionId: input.revisionId,
+      sourceBlockId: input.sourceBlockId,
+      blockKind: input.blockKind as TranslationBlockKind,
+      version,
+      status: "failed",
+      failureKind: null,
+      markdown: null,
+      crops: [],
+      providerId: input.providerId,
+      modelId: input.modelId,
+      cacheKey: current.cacheKey,
+      formulaDigest: current.formulaDigest,
+      check: { result: "not_run", codes: [] },
+      updatedAt: deps.clock.nowIso(),
+    }),
+  );
 }
 
 function writeRetranslating(

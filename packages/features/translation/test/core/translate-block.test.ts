@@ -85,6 +85,19 @@ it("marks integrity failure as check_failed and does not retry", async () => {
   ).toBe(undefined);
 });
 
+it("releases a reservation when the provider throws", async () => {
+  const env = setup({
+    script: () => {
+      throw new Error("provider exploded");
+    },
+  });
+  await expect(env.translate(baseInput("Hello."))).rejects.toThrow(
+    "provider exploded",
+  );
+  expect(env.budget.released.length).toBeGreaterThan(0);
+  expect(env.budget.settled).toHaveLength(0);
+});
+
 it("retries timeout and then succeeds", async () => {
   let calls = 0;
   const env = setup({

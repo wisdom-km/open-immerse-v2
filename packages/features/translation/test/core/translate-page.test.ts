@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 
 import { createTranslateBlock, createTranslatePage } from "../../src/index.js";
 import {
+  createDedupingBudgetGate,
   createEmptyGlossary,
   createFakeBudgetGate,
   createFakeTranslationProvider,
@@ -29,6 +30,67 @@ it("skips non-translatable blocks and reports progress", async () => {
   expect(progress.at(-1)).toBe(2);
 });
 
+it("AC-06 concurrent blocks keep one settled reservation per paid request", async () => {
+  const pair = createPairGate();
+  const store = createMemoryTranslationStore();
+  const budget = createDedupingBudgetGate();
+  const provider = createFakeTranslationProvider(async () => {
+    await pair.arrive();
+    return { ok: true as const, text: "你好。" };
+  });
+  const page = createTranslatePage(
+    createTranslateBlock({
+      store,
+      provider,
+      budget,
+      glossary: createEmptyGlossary(),
+      clock: createFixedClock(),
+      delay: createImmediateDelay(),
+    }),
+  );
+  const result = await page({
+    ...pageInput(),
+    concurrency: 2,
+    blocks: [
+      block("b-1", "paragraph", "One."),
+      block("b-2", "paragraph", "Two."),
+      block("b-3", "paragraph", "Three."),
+      block("b-4", "paragraph", "Four."),
+    ],
+  });
+  expect(result.ok).toBe(true);
+  expect(provider.calls).toHaveLength(4);
+  expect(budget.reserves).toHaveLength(4);
+  expect(new Set(budget.reserves.map((item) => item.jobId)).size).toBe(4);
+  expect(budget.settled).toHaveLength(4);
+  expect(new Set(budget.settled.map((item) => item.id)).size).toBe(4);
+});
+
+it("AC-76 persists failed block_too_long without calling the provider", async () => {
+  const env = setup();
+  const progress: number[] = [];
+  const result = await env.page({
+    ...pageInput(),
+    onProgress: (item) => {
+      progress.push(item.done);
+    },
+    blocks: [
+      block("b-1", "paragraph", "Hello."),
+      block("b-2", "paragraph", "x".repeat(13000)),
+    ],
+  });
+  expect(result.ok && result.value.failedBlocks).toBe(1);
+  expect(result.ok && result.value.queuedBlocks).toBe(2);
+  expect(env.provider.calls).toHaveLength(1);
+  expect(progress.at(-1)).toBe(2);
+  const tooLong = env.store.readBlock("doc-1", "rev-1", "b-2", 1);
+  expect(tooLong?.status).toBe("failed");
+  expect(tooLong?.check.codes).toContain("block_too_long");
+  expect(env.store.readBlock("doc-1", "rev-1", "b-1", 1)?.status).toBe(
+    "success",
+  );
+});
+
 it("stops scheduling after cancel and does not treat cancel as failed", async () => {
   const signal = { aborted: false };
   const env = setup({
@@ -54,6 +116,24 @@ it("stops scheduling after cancel and does not treat cancel as failed", async ()
       .some((item) => item.status === "failed"),
   ).toBe(false);
 });
+
+function createPairGate() {
+  let waiting: Array<() => void> = [];
+  return {
+    arrive() {
+      return new Promise<void>((resolve) => {
+        waiting.push(resolve);
+        if (waiting.length === 2) {
+          const batch = waiting;
+          waiting = [];
+          for (const done of batch) {
+            done();
+          }
+        }
+      });
+    },
+  };
+}
 
 function setup(options?: {
   script?: Parameters<typeof createFakeTranslationProvider>[0];
