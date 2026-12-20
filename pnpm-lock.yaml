@@ -100,7 +100,17 @@ importers:
         specifier: 0.34.52
         version: 0.34.52
 
-  packages/features/budget: {}
+  packages/features/budget:
+    dependencies:
+      '@oi/contracts':
+        specifier: workspace:*
+        version: link:../../contracts
+      '@oi/kernel':
+        specifier: workspace:*
+        version: link:../../kernel
+      '@oi/platform-node':
+        specifier: workspace:*
+        version: link:../../platform-node
 
   packages/features/diagnostics:
     dependencies:

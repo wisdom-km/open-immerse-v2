@@ -2,5 +2,22 @@
   "name": "@oi/feature-budget",
   "private": true,
   "license": "Apache-2.0",
-  "type": "module"
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.js",
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./main": {
+      "types": "./src/adapters/budget-main.js",
+      "development": "./src/adapters/budget-main.ts",
+      "default": "./dist/adapters/budget-main.js"
+    }
+  },
+  "dependencies": {
+    "@oi/contracts": "workspace:*",
+    "@oi/kernel": "workspace:*",
+    "@oi/platform-node": "workspace:*"
+  }
 }

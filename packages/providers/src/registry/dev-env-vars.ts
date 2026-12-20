@@ -1,0 +1,12 @@
+/** ARCHITECTURE §15.4 已登记的开发用变量名。注册表只能引用这些名字。 */
+export const REGISTERED_DEV_ENV_VARS: ReadonlySet<string> = new Set([
+  "MODELBEST_API_KEY",
+  "PADDLEOCR_ACCESS_TOKEN",
+  "OPENAI_API_KEY",
+  "ANTHROPIC_API_KEY",
+  "GEMINI_API_KEY",
+  "QIANFAN_API_KEY",
+  "BAIDU_OCR_API_KEY",
+  "BAIDU_OCR_SECRET_KEY",
+  "ZHIPU_API_KEY",
+]);
