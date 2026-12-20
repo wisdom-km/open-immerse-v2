@@ -1,0 +1,10 @@
+{
+  "input": {
+    "columnWidth": 400,
+    "columnLeft": 72,
+    "lines": []
+  },
+  "expected": {
+    "paragraphs": []
+  }
+}

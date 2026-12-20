@@ -1,0 +1,34 @@
+{
+  "input": {
+    "columnWidth": 400,
+    "columnLeft": 72,
+    "lines": [
+      {
+        "text": "The synthetic note keeps the k-",
+        "x": 72,
+        "y": 100,
+        "width": 392,
+        "height": 12,
+        "page": 1,
+        "column": 0
+      },
+      {
+        "text": "dependent term inside one sentence.",
+        "x": 72,
+        "y": 116,
+        "width": 280,
+        "height": 12,
+        "page": 1,
+        "column": 0
+      }
+    ]
+  },
+  "expected": {
+    "paragraphs": [
+      {
+        "lineIndexes": [0, 1],
+        "text": "The synthetic note keeps the k-dependent term inside one sentence."
+      }
+    ]
+  }
+}

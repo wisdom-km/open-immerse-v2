@@ -1,0 +1,34 @@
+{
+  "input": {
+    "columnWidth": 400,
+    "columnLeft": 72,
+    "lines": [
+      {
+        "text": "The synthetic stack names a micro-",
+        "x": 72,
+        "y": 100,
+        "width": 392,
+        "height": 12,
+        "page": 1,
+        "column": 0
+      },
+      {
+        "text": "architecture with two residual paths.",
+        "x": 72,
+        "y": 116,
+        "width": 300,
+        "height": 12,
+        "page": 1,
+        "column": 0
+      }
+    ]
+  },
+  "expected": {
+    "paragraphs": [
+      {
+        "lineIndexes": [0, 1],
+        "text": "The synthetic stack names a microarchitecture with two residual paths."
+      }
+    ]
+  }
+}
