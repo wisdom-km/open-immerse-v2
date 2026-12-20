@@ -22,6 +22,7 @@ export type MarkdownHarnessOptions = {
   readonly fileId?: string;
   readonly fileError?: MdFileCode;
   readonly maxBytes?: number;
+  readonly maxHeadings?: number;
   readonly debounceMs?: number;
   readonly images?: Readonly<Record<string, FakeImageSpec>>;
   readonly signal?: { readonly aborted: boolean };
@@ -42,6 +43,9 @@ export function createMarkdownHarness(options?: MarkdownHarnessOptions) {
     assets,
     sessions: createOpenSessions(),
     maxBytes: options?.maxBytes ?? 1024,
+    ...(options?.maxHeadings === undefined
+      ? {}
+      : { maxHeadings: options.maxHeadings }),
     signal: options?.signal ?? NOT_CANCELLED,
     picker,
     recent,

@@ -90,7 +90,6 @@ function mapHeading(node: MdastNode, state: ReadState): MdBlock[] {
   const inline = phrasing(node, state).map(asInline);
   const text = inline.map((item) => inlineText(item)).join("");
   const id = headingSlug(text, state.used);
-  state.used.add(id);
   const src = nodeSpan(node, state.base);
   state.headings.push({ id, level, text, src });
   return [{ t: "heading", level, id, inline, src }];

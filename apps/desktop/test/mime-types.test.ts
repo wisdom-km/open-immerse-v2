@@ -29,6 +29,12 @@ it("returns image/png when the extension is png", () => {
   expect(contentTypeFor("ICON.PNG")).toBe("image/png");
 });
 
+it("returns font types when the extension is a katex font", () => {
+  expect(contentTypeFor("KaTeX_Main-Regular.woff2")).toBe("font/woff2");
+  expect(contentTypeFor("KaTeX_Main-Regular.WOFF")).toBe("font/woff");
+  expect(contentTypeFor("KaTeX_Main-Regular.ttf")).toBe("font/ttf");
+});
+
 it("returns octet-stream when the extension is unknown or missing", () => {
   expect(contentTypeFor("x.bin")).toBe("application/octet-stream");
   expect(contentTypeFor("README")).toBe("application/octet-stream");

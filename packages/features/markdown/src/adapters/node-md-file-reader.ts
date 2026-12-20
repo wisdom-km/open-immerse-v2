@@ -12,6 +12,7 @@ import type { MdReadSignal } from "../application/ports/md-read-signal.js";
 
 export type NodeMdFileReaderOptions = {
   readonly maxBytes: number;
+  readonly hardMaxBytes?: number;
 };
 
 /** 阈值由调用方传入。这里不写待定标的默认上限。 */
@@ -20,7 +21,7 @@ export function createNodeMdFileReader(
 ): MdFileReader {
   return {
     readText(filePath, signal) {
-      return readText(options.maxBytes, filePath, signal);
+      return readText(options.maxBytes, options.hardMaxBytes, filePath, signal);
     },
     resolveImage(root, relativePath, signal) {
       return resolveImage(root, relativePath, signal);
@@ -34,6 +35,7 @@ type Outcome<T> =
 
 async function readText(
   maxBytes: number,
+  hardMaxBytes: number | undefined,
   filePath: string,
   signal: MdReadSignal,
 ): ReturnType<MdFileReader["readText"]> {
@@ -44,6 +46,9 @@ async function readText(
   const sized = await fileSize(absolutePath);
   if (!sized.ok) {
     return sized;
+  }
+  if (overHardLimit(sized.value, hardMaxBytes)) {
+    return { ok: false, error: mdFileFailure("too_large") };
   }
   const limit = byteLimit(maxBytes);
   const cut = sized.value > limit;
@@ -198,6 +203,19 @@ function byteLimit(maxBytes: number): number {
     return 0;
   }
   return Math.floor(maxBytes);
+}
+
+function overHardLimit(
+  size: number,
+  hardMaxBytes: number | undefined,
+): boolean {
+  if (hardMaxBytes === undefined) {
+    return false;
+  }
+  if (!Number.isFinite(hardMaxBytes) || hardMaxBytes <= 0) {
+    return size > 0;
+  }
+  return size > Math.floor(hardMaxBytes);
 }
 
 function isFailure(value: Uint8Array | MdFileFailure): value is MdFileFailure {

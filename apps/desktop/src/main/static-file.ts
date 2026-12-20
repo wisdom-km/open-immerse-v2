@@ -99,7 +99,14 @@ function isServedDocument(relative: string): boolean {
   const extension = path.extname(lower);
   // `.html` 仍按后缀判断，`.xhtml` 与这次批准前一样可以进来。
   // `.js` / `.css` 用扩展名，避免 `.mjs` 被当成 `.js`。
-  return lower.endsWith(".html") || extension === ".js" || extension === ".css";
+  return (
+    lower.endsWith(".html") ||
+    extension === ".js" ||
+    extension === ".css" ||
+    extension === ".woff2" ||
+    extension === ".woff" ||
+    extension === ".ttf"
+  );
 }
 
 function decodePath(pathname: string): string | null {
