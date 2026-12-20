@@ -1,9 +1,13 @@
 import type { TextLayerGlyph, WholePageBlock } from "@oi/contracts";
 
-import { sortGlyphsReadingOrder } from "./bbox-geometry.js";
+import {
+  columnGlyphGroups,
+  projectionClusters,
+  sortGlyphsReadingOrder,
+} from "./bbox-geometry.js";
 
 export const MATCH_THRESHOLD = 0.75;
-const RUN_GAP = 0.05;
+const LCS_CELL_LIMIT = 1_000_000;
 
 export type GlyphMatch = {
   readonly glyphs: readonly TextLayerGlyph[];
@@ -36,15 +40,39 @@ export function matchGlyphs(
   if (needle.length === 0 || candidates.length === 0) {
     return null;
   }
-  const ordered = sortGlyphsReadingOrder(candidates);
   let best: GlyphMatch | null = null;
-  for (const run of splitRuns(ordered)) {
-    const matched = matchRun(needle, run);
+  for (const group of columnGlyphGroups(candidates)) {
+    const matched = refineMatch(
+      needle,
+      group,
+      matchRun(needle, sortGlyphsReadingOrder(group)),
+    );
     if (matched !== null && betterMatch(matched, best)) {
       best = matched;
     }
   }
   return best;
+}
+
+function refineMatch(
+  needle: string,
+  candidates: readonly TextLayerGlyph[],
+  matched: GlyphMatch | null,
+): GlyphMatch | null {
+  if (matched === null) {
+    return null;
+  }
+  if (projectionClusters(matched.glyphs).length <= 1) {
+    return matched;
+  }
+  let best: GlyphMatch | null = null;
+  for (const cluster of projectionClusters(candidates)) {
+    const next = matchRun(needle, sortGlyphsReadingOrder(cluster));
+    if (next !== null && betterMatch(next, best)) {
+      best = next;
+    }
+  }
+  return best ?? matched;
 }
 
 function matchRun(
@@ -66,28 +94,6 @@ function betterMatch(next: GlyphMatch, best: GlyphMatch | null): boolean {
     return next.confidence > best.confidence;
   }
   return next.glyphs.length < best.glyphs.length;
-}
-
-function splitRuns(ordered: readonly TextLayerGlyph[]): TextLayerGlyph[][] {
-  const runs: TextLayerGlyph[][] = [];
-  let current: TextLayerGlyph[] = [];
-  for (const glyph of ordered) {
-    const previous = current[current.length - 1];
-    if (previous !== undefined && columnGap(previous, glyph)) {
-      runs.push(current);
-      current = [];
-    }
-    current.push(glyph);
-  }
-  if (current.length > 0) {
-    runs.push(current);
-  }
-  return runs;
-}
-
-function columnGap(previous: TextLayerGlyph, next: TextLayerGlyph): boolean {
-  const previousRight = previous.bbox.x + previous.bbox.width;
-  return next.bbox.x - previousRight > RUN_GAP;
 }
 
 function matchContained(
@@ -116,6 +122,9 @@ function matchByCoverage(
 ): GlyphMatch | null {
   const spans = glyphSpans(ordered);
   const haystack = spans.map((span) => span.text).join("");
+  if (haystack.length * needle.length > LCS_CELL_LIMIT) {
+    return null;
+  }
   const matched = lcsHaystackIndexes(haystack, needle);
   const confidence = needle.length === 0 ? 0 : matched.length / needle.length;
   if (confidence < MATCH_THRESHOLD) {

@@ -103,6 +103,92 @@ describe("bbox-align AC-95", () => {
     expect(box?.width).toBeLessThan(0.5);
   });
 
+  it("AC-95 fuzzy match keeps staggered two-column baselines on the left column", () => {
+    const extract: PageTextLayerExtract = {
+      page: 1,
+      textLayer: "trusted",
+      glyphs: [
+        glyph("Left", 0.08, 0.215, 0.08, 0.03),
+        glyph("column", 0.17, 0.215, 0.1, 0.03),
+        glyph("text", 0.28, 0.215, 0.08, 0.03),
+        glyph("Right", 0.58, 0.2, 0.1, 0.03),
+        glyph("column", 0.69, 0.2, 0.1, 0.03),
+        glyph("text", 0.8, 0.2, 0.08, 0.03),
+      ],
+    };
+    const recognition: WholePageRecognition = {
+      page: 1,
+      blocks: [paragraph("Left colunm text", 0.05, 0.2, 0.9, 0.08)],
+    };
+    const result = bboxAlign(recognition, extract);
+    const box = result.blocks[0]?.alignedBBox;
+    expect(result.blocks[0]?.alignment).toBe("aligned");
+    expect(box).not.toBeNull();
+    expect(box?.x).toBeLessThan(0.5);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThan(0.5);
+    expect(box?.width).toBeLessThan(0.5);
+  });
+
+  it("AC-95 aligns a spanning box to left-column glyphs across two lines", () => {
+    const extract = twoLineTwoColumnLayer();
+    const exact: WholePageRecognition = {
+      page: 1,
+      blocks: [paragraph("Left column text", 0.05, 0.2, 0.9, 0.12)],
+    };
+    const fuzzy: WholePageRecognition = {
+      page: 1,
+      blocks: [paragraph("Left colunm text", 0.05, 0.2, 0.9, 0.12)],
+    };
+    for (const recognition of [exact, fuzzy]) {
+      const result = bboxAlign(recognition, extract);
+      const box = result.blocks[0]?.alignedBBox;
+      expect(result.blocks[0]?.alignment).toBe("aligned");
+      expect(box).not.toBeNull();
+      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThan(0.5);
+      expect(box?.height).toBeGreaterThan(0.04);
+    }
+  });
+
+  it("AC-95 keeps a justified single line aligned when word gaps exceed 0.05", () => {
+    const extract: PageTextLayerExtract = {
+      page: 1,
+      textLayer: "trusted",
+      glyphs: [
+        glyph("The", 0.1, 0.21, 0.06, 0.03),
+        glyph("quick", 0.22, 0.21, 0.08, 0.03),
+        glyph("brown", 0.36, 0.21, 0.08, 0.03),
+        glyph("fox", 0.5, 0.21, 0.06, 0.03),
+      ],
+    };
+    const recognition: WholePageRecognition = {
+      page: 1,
+      blocks: [paragraph("The quick brown fox", 0.08, 0.2, 0.5, 0.06)],
+    };
+    const result = bboxAlign(recognition, extract);
+    const box = result.blocks[0]?.alignedBBox;
+    expect(result.blocks[0]?.alignment).toBe("aligned");
+    expect(box?.x).toBeCloseTo(0.1);
+    expect(box?.y).toBeCloseTo(0.21);
+    expect(box?.width).toBeCloseTo(0.46);
+    expect(box?.height).toBeCloseTo(0.03);
+  });
+
+  it("AC-95 falls back to page_level when fuzzy strings exceed the LCS cap", () => {
+    const longNeedle = `Hello${"x".repeat(1200)}`;
+    const longGlyph = `Zello${"y".repeat(1200)}`;
+    const extract: PageTextLayerExtract = {
+      page: 1,
+      textLayer: "trusted",
+      glyphs: [glyph(longGlyph, 0.12, 0.21, 0.2, 0.03)],
+    };
+    const recognition: WholePageRecognition = {
+      page: 1,
+      blocks: [paragraph(longNeedle, 0.1, 0.2, 0.3, 0.06)],
+    };
+    const result = bboxAlignDetailed(recognition, extract);
+    expect(result.blocks[0]?.alignment).toBe("page_level");
+  });
+
   it("AC-95 fuzzy match does not widen the box to an extra unused glyph", () => {
     const extract: PageTextLayerExtract = {
       page: 1,
@@ -213,6 +299,21 @@ function formulaLayer(): PageTextLayerExtract {
       glyph("=", 0.36, 0.41, 0.03, 0.03),
       glyph("mc", 0.4, 0.41, 0.05, 0.03),
       glyph("2", 0.46, 0.41, 0.03, 0.03),
+    ],
+  };
+}
+
+function twoLineTwoColumnLayer(): PageTextLayerExtract {
+  return {
+    page: 1,
+    textLayer: "trusted",
+    glyphs: [
+      glyph("Left", 0.08, 0.21, 0.08, 0.03),
+      glyph("column", 0.17, 0.21, 0.1, 0.03),
+      glyph("Right", 0.58, 0.21, 0.1, 0.03),
+      glyph("column", 0.69, 0.21, 0.1, 0.03),
+      glyph("text", 0.08, 0.26, 0.08, 0.03),
+      glyph("here", 0.58, 0.26, 0.08, 0.03),
     ],
   };
 }
