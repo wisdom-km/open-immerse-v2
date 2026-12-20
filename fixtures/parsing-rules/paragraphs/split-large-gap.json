@@ -1,0 +1,38 @@
+{
+  "input": {
+    "columnWidth": 400,
+    "columnLeft": 72,
+    "lines": [
+      {
+        "text": "The first synthetic paragraph fills the measure.",
+        "x": 72,
+        "y": 100,
+        "width": 392,
+        "height": 12,
+        "page": 1,
+        "column": 0
+      },
+      {
+        "text": "A later paragraph starts after a wide gap.",
+        "x": 72,
+        "y": 132,
+        "width": 392,
+        "height": 12,
+        "page": 1,
+        "column": 0
+      }
+    ]
+  },
+  "expected": {
+    "paragraphs": [
+      {
+        "lineIndexes": [0],
+        "text": "The first synthetic paragraph fills the measure."
+      },
+      {
+        "lineIndexes": [1],
+        "text": "A later paragraph starts after a wide gap."
+      }
+    ]
+  }
+}

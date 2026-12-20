@@ -1,0 +1,38 @@
+{
+  "input": {
+    "columnWidth": 400,
+    "columnLeft": 72,
+    "lines": [
+      {
+        "text": "This synthetic line is short.",
+        "x": 72,
+        "y": 100,
+        "width": 180,
+        "height": 12,
+        "page": 1,
+        "column": 0
+      },
+      {
+        "text": "The next sentence starts on a new block.",
+        "x": 72,
+        "y": 116,
+        "width": 392,
+        "height": 12,
+        "page": 1,
+        "column": 0
+      }
+    ]
+  },
+  "expected": {
+    "paragraphs": [
+      {
+        "lineIndexes": [0],
+        "text": "This synthetic line is short."
+      },
+      {
+        "lineIndexes": [1],
+        "text": "The next sentence starts on a new block."
+      }
+    ]
+  }
+}

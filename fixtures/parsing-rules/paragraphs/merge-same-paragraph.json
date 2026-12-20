@@ -1,0 +1,34 @@
+{
+  "input": {
+    "columnWidth": 400,
+    "columnLeft": 72,
+    "lines": [
+      {
+        "text": "The model reads the input sequence and",
+        "x": 72,
+        "y": 100,
+        "width": 392,
+        "height": 12,
+        "page": 1,
+        "column": 0
+      },
+      {
+        "text": "writes a hidden state for each token.",
+        "x": 72,
+        "y": 116,
+        "width": 300,
+        "height": 12,
+        "page": 1,
+        "column": 0
+      }
+    ]
+  },
+  "expected": {
+    "paragraphs": [
+      {
+        "lineIndexes": [0, 1],
+        "text": "The model reads the input sequence and writes a hidden state for each token."
+      }
+    ]
+  }
+}

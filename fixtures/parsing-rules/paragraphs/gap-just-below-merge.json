@@ -1,0 +1,34 @@
+{
+  "input": {
+    "columnWidth": 400,
+    "columnLeft": 72,
+    "lines": [
+      {
+        "text": "The leading stays tight enough to keep",
+        "x": 72,
+        "y": 100,
+        "width": 392,
+        "height": 12,
+        "page": 1,
+        "column": 0
+      },
+      {
+        "text": "these two synthetic lines together.",
+        "x": 72,
+        "y": 121,
+        "width": 280,
+        "height": 12,
+        "page": 1,
+        "column": 0
+      }
+    ]
+  },
+  "expected": {
+    "paragraphs": [
+      {
+        "lineIndexes": [0, 1],
+        "text": "The leading stays tight enough to keep these two synthetic lines together."
+      }
+    ]
+  }
+}

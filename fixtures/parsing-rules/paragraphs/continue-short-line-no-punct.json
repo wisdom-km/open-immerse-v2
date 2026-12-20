@@ -1,0 +1,34 @@
+{
+  "input": {
+    "columnWidth": 400,
+    "columnLeft": 72,
+    "lines": [
+      {
+        "text": "This synthetic line is short without a stop",
+        "x": 72,
+        "y": 100,
+        "width": 220,
+        "height": 12,
+        "page": 1,
+        "column": 0
+      },
+      {
+        "text": "and continues on the following line.",
+        "x": 72,
+        "y": 116,
+        "width": 280,
+        "height": 12,
+        "page": 1,
+        "column": 0
+      }
+    ]
+  },
+  "expected": {
+    "paragraphs": [
+      {
+        "lineIndexes": [0, 1],
+        "text": "This synthetic line is short without a stop and continues on the following line."
+      }
+    ]
+  }
+}

@@ -40,8 +40,9 @@ def test_ac_70_records_oi_rules_1_in_the_fixture_manifest() -> None:
 def test_ac_70_lists_every_scan_detect_fixture_in_the_manifest() -> None:
     manifest = _read_json(MANIFEST_PATH)
     names = [f"scan-detect/{path.name}" for path in _fixture_paths()]
+    listed = sorted(key for key in manifest["expectedSha256"] if key.startswith("scan-detect/"))
     assert names
-    assert sorted(manifest["expectedSha256"]) == names
+    assert listed == names
 
 
 def test_ac_75_ac_70_matches_expected_text_layer_for_each_fixture() -> None:

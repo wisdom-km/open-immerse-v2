@@ -1,0 +1,38 @@
+{
+  "input": {
+    "columnWidth": 400,
+    "columnLeft": 72,
+    "lines": [
+      {
+        "text": "The opening synthetic paragraph fills the measure.",
+        "x": 72,
+        "y": 100,
+        "width": 392,
+        "height": 12,
+        "page": 1,
+        "column": 0
+      },
+      {
+        "text": "An indented line starts the next paragraph.",
+        "x": 88,
+        "y": 116,
+        "width": 376,
+        "height": 12,
+        "page": 1,
+        "column": 0
+      }
+    ]
+  },
+  "expected": {
+    "paragraphs": [
+      {
+        "lineIndexes": [0],
+        "text": "The opening synthetic paragraph fills the measure."
+      },
+      {
+        "lineIndexes": [1],
+        "text": "An indented line starts the next paragraph."
+      }
+    ]
+  }
+}
