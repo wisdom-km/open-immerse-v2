@@ -1,0 +1,4 @@
+{
+  "content": [{ "type": "text", "text": "你好" }],
+  "usage": { "input_tokens": 2, "output_tokens": 3 }
+}

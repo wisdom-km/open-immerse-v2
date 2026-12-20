@@ -10,7 +10,6 @@ import type {
   ProviderFailure,
   ProviderRegistryRecord,
   Reservation,
-  UsageReport,
 } from "@oi/contracts";
 import type { Result } from "@oi/kernel";
 
@@ -31,6 +30,7 @@ import type { ChatImageSource } from "./images.js";
 import { isChatApiFormat } from "./registry/registry.js";
 import { secretsFromHeaders } from "./redact.js";
 import { requestHasImage, resolveChatRequest } from "./resolve-chat.js";
+import { applyStreamUsage, emptyStreamUsage } from "./stream-usage.js";
 
 export type ChatTransportDeps = Readonly<{
   record: ProviderRegistryRecord;
@@ -85,6 +85,11 @@ async function* sendChat(
   reservation: Reservation,
   signal?: AbortSignal,
 ): AsyncIterable<Result<ChatChunk, ProviderFailure>> {
+  if (signal?.aborted) {
+    await deps.budget.release(reservation.id);
+    yield fail("timeout");
+    return;
+  }
   const prepared = await prepareSend(deps, request, reservation);
   if (!prepared.ok) {
     yield prepared;
@@ -113,6 +118,11 @@ async function* sendChat(
       ok: false,
       error: providerFailure({ kind: "invalid_request", retryable: false }),
     };
+    return;
+  }
+  if (signal?.aborted) {
+    await deps.budget.release(reservation.id);
+    yield fail("timeout");
     return;
   }
   const fetchImpl = deps.fetch ?? defaultFetch;
@@ -246,7 +256,7 @@ async function* emitStream(
   fallbackText: string,
   signal?: AbortSignal,
 ): AsyncIterable<Result<ChatChunk, ProviderFailure>> {
-  let usage: UsageReport = chatUsage("unknown");
+  let usageState = emptyStreamUsage();
   let eventName = "";
   let sawDone = format === "gemini-generate-content";
   let closed = false;
@@ -256,7 +266,7 @@ async function* emitStream(
       return;
     }
     closed = true;
-    await deps.budget.settle(reservation.id, usage);
+    await deps.budget.settle(reservation.id, usageState.report);
   };
   try {
     for await (const line of readSseLines(body, fallbackText, streamSignal)) {
@@ -266,13 +276,9 @@ async function* emitStream(
         continue;
       }
       const piece = readFormatStreamLine(format, line, eventName);
+      usageState = applyStreamUsage(usageState, piece);
       if (piece.type === "delta") {
-        if (piece.usage !== undefined) {
-          usage = piece.usage;
-        }
         yield { ok: true, value: { textDelta: piece.text, done: false } };
-      } else if (piece.type === "usage") {
-        usage = piece.usage;
       } else if (piece.type === "done") {
         sawDone = true;
       }
@@ -283,7 +289,10 @@ async function* emitStream(
       return;
     }
     await closeReservation();
-    yield { ok: true, value: { textDelta: "", done: true, usage } };
+    yield {
+      ok: true,
+      value: { textDelta: "", done: true, usage: usageState.report },
+    };
   } catch (error) {
     await closeReservation();
     yield fail(

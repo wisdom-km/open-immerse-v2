@@ -5,6 +5,7 @@ import type {
   ProviderAuthorizer,
   ProviderRegistryRecord,
   Reservation,
+  UsageReport,
 } from "@oi/contracts";
 import { parseAssetId, parseReservationId } from "@oi/contracts";
 
@@ -227,17 +228,21 @@ export function hangingSseFetch(): FetchLike {
 export function memoryBudget(): BudgetGate & {
   released: string[];
   settled: string[];
+  settledUsage: UsageReport[];
 } {
   const released: string[] = [];
   const settled: string[] = [];
+  const settledUsage: UsageReport[] = [];
   return {
     released,
     settled,
+    settledUsage,
     reserve() {
       return Promise.resolve({ ok: true, value: reservation() });
     },
-    settle(id) {
+    settle(id, usage) {
       settled.push(id);
+      settledUsage.push(usage);
       return Promise.resolve();
     },
     release(id) {
