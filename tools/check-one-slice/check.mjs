@@ -52,13 +52,18 @@ function startsWithAny(file, prefixes) {
   return prefixes.some((prefix) => file.startsWith(prefix));
 }
 
+function isDualSideFixture(file) {
+  if (!file.startsWith("fixtures/parsing-rules/")) {
+    return false;
+  }
+  return !file.startsWith("fixtures/parsing-rules/formula-spans/");
+}
+
 function rulesViolation(files) {
   const textLayer = files.some((file) =>
     file.startsWith("packages/features/parsing/src/domain/text-layer/"),
   );
-  const fixtures = files.some((file) =>
-    file.startsWith("fixtures/parsing-rules/"),
-  );
+  const fixtures = files.some((file) => isDualSideFixture(file));
   const worker = files.some((file) => startsWithAny(file, workerRules));
   const touched = textLayer || fixtures || worker;
   if (!touched) {

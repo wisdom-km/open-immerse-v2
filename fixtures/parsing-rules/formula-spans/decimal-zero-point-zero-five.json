@@ -1,0 +1,14 @@
+{
+  "input": {
+    "text": "p = 0.05"
+  },
+  "expected": {
+    "spans": [
+      {
+        "start": 0,
+        "end": 8,
+        "text": "p = 0.05"
+      }
+    ]
+  }
+}

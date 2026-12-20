@@ -229,3 +229,113 @@ it("rejects a parsing-rules PR that is missing the worker pure-rule side (G18)",
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+it("allows formula-spans fixtures without worker or text-layer changes (G18)", () => {
+  const root = initRepo();
+  try {
+    const base = execFileSync("git", ["rev-parse", "HEAD"], {
+      cwd: root,
+      encoding: "utf8",
+    }).trim();
+    writeRepoFile(
+      root,
+      "packages/features/parsing/src/domain/formula-spans/formula-spans.ts",
+      "export const n = 1;\n",
+    );
+    writeRepoFile(
+      root,
+      "fixtures/parsing-rules/formula-spans/empty-input.json",
+      "{}\n",
+    );
+    writeRepoFile(
+      root,
+      "tools/check-one-slice/check.mjs",
+      "export const n = 1;\n",
+    );
+    git(root, ["add", "."]);
+    git(root, ["commit", "-m", "feat(parsing): formula span fixtures"]);
+    const result = check(root, base);
+    expect(result.status).toBe(0);
+    expect(commandOutput(result)).not.toContain("gate-remediation:");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it("still rejects scan-detect fixtures that omit the worker side (G18)", () => {
+  const root = initRepo();
+  try {
+    const base = execFileSync("git", ["rev-parse", "HEAD"], {
+      cwd: root,
+      encoding: "utf8",
+    }).trim();
+    writeParsingRuleSides(root, {
+      textLayer: true,
+      fixtures: true,
+      worker: false,
+    });
+    writeRepoFile(
+      root,
+      "fixtures/parsing-rules/formula-spans/empty-input.json",
+      "{}\n",
+    );
+    git(root, ["add", "."]);
+    git(root, ["commit", "-m", "feat(parsing): mixed fixtures without worker"]);
+    const result = check(root, base);
+    expect(result.status).not.toBe(0);
+    expect(commandOutput(result)).toContain(
+      "parsing-rules PR is missing worker pure-rule module",
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it("still rejects paragraphs fixtures that omit the worker side (G18)", () => {
+  const root = initRepo();
+  try {
+    const base = execFileSync("git", ["rev-parse", "HEAD"], {
+      cwd: root,
+      encoding: "utf8",
+    }).trim();
+    writeRepoFile(
+      root,
+      "packages/features/parsing/src/domain/text-layer/paragraphs.ts",
+      "export const n = 1;\n",
+    );
+    writeRepoFile(
+      root,
+      "fixtures/parsing-rules/paragraphs/empty-input.json",
+      "{}\n",
+    );
+    git(root, ["add", "."]);
+    git(root, ["commit", "-m", "feat(parsing): paragraphs without worker"]);
+    const result = check(root, base);
+    expect(result.status).not.toBe(0);
+    expect(commandOutput(result)).toContain(
+      "parsing-rules PR is missing worker pure-rule module",
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it("still requires dual-side files when manifest.json changes (G18)", () => {
+  const root = initRepo();
+  try {
+    const base = execFileSync("git", ["rev-parse", "HEAD"], {
+      cwd: root,
+      encoding: "utf8",
+    }).trim();
+    writeRepoFile(root, "fixtures/parsing-rules/manifest.json", "{}\n");
+    git(root, ["add", "."]);
+    git(root, ["commit", "-m", "feat(parsing): manifest only"]);
+    const result = check(root, base);
+    expect(result.status).not.toBe(0);
+    expect(commandOutput(result)).toContain(
+      "parsing-rules PR is missing worker pure-rule module",
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

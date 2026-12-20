@@ -1,0 +1,14 @@
+{
+  "input": {
+    "text": "x = y + z [36]"
+  },
+  "expected": {
+    "spans": [
+      {
+        "start": 0,
+        "end": 9,
+        "text": "x = y + z"
+      }
+    ]
+  }
+}
