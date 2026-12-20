@@ -124,6 +124,15 @@ importers:
         specifier: workspace:*
         version: link:../../platform-node
 
+  packages/features/formula:
+    dependencies:
+      '@oi/contracts':
+        specifier: workspace:*
+        version: link:../../contracts
+      '@oi/kernel':
+        specifier: workspace:*
+        version: link:../../kernel
+
   packages/features/formula-source: {}
 
   packages/features/ingest:

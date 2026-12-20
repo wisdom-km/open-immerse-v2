@@ -1,0 +1,64 @@
+SHA=472383ae33c9549907e068c67e4260e298919bd7 NODE=v22.23.4
+===== vitest =====
++ corepack pnpm exec vitest run packages/features/formula/test/core
+Testing types with tsc and vue-tsc is an experimental feature.
+Breaking changes might not follow SemVer, please pin Vitest's version when using it.
+
+ RUN  v5.0.5 /agent/repos/open-immerse-v2
+
+
+ Test Files  4 passed (4)
+      Tests  26 passed (26)
+Type Errors  no errors
+   Start at  12:53:04
+   Duration  556ms (import 64%, transform 25%, tests 4%, setup 3%, worker 3%)
+
+EXIT:0
+===== typecheck =====
++ corepack pnpm run typecheck
+
+> open-immerse-v2@ typecheck /agent/repos/open-immerse-v2
+> node tools/typecheck.mjs
+
+EXIT:0
+===== lint =====
++ corepack pnpm run lint
+
+> open-immerse-v2@ lint /agent/repos/open-immerse-v2
+> node tools/gate-remediation/run.mjs --id G2 -- eslint . --max-warnings 0
+
+EXIT:0
+===== format =====
++ corepack pnpm run check:format
+
+> open-immerse-v2@ check:format /agent/repos/open-immerse-v2
+> node tools/gate-remediation/run.mjs --id G1 -- node tools/check-format/check.mjs
+
+Checking formatting...
+All matched files use Prettier code style!
+EXIT:0
+===== arch-graph =====
++ node tools/check-arch-graph/check.mjs
+arch-graph: undocumented 0
+arch-graph: planned 11
+arch-graph: unmapped 0
+arch-graph: index 0
+arch-edge-planned	ADP	PV
+arch-edge-planned	ADP	PY
+arch-edge-planned	ADP	WC
+arch-edge-planned	MAIN	PV
+arch-edge-planned	PRE	C
+arch-edge-planned	PV	C
+arch-edge-planned	PV	K
+arch-edge-planned	PV	PN
+arch-edge-planned	PY	C
+arch-edge-planned	UI	UK
+arch-edge-planned	WC	C
+EXIT:0
+===== typecheck-core =====
++ corepack pnpm run typecheck:core
+
+> open-immerse-v2@ typecheck:core /agent/repos/open-immerse-v2
+> node tools/gate-remediation/run.mjs --id G14 -- tsc -p tsconfig.core.json --noEmit --pretty false
+
+EXIT:0
