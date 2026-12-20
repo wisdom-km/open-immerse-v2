@@ -1,6 +1,7 @@
 import { fromMarkdown } from "mdast-util-from-markdown";
 import type { MdBlock, MdContext, MdHeading } from "@oi/contracts";
 
+import { createHeadingSlugState } from "../heading-slug.js";
 import { absorbListMath } from "./absorb-list-math.js";
 import type { SyntaxCut } from "./cut-text.js";
 import { markdownExtensions } from "./extensions.js";
@@ -36,7 +37,7 @@ export function readMarkdown(
     context,
     base: 0,
     cuts: cutsFor(source, context),
-    used: new Set<string>(),
+    used: createHeadingSlugState(),
     headings,
   };
   const mapped = (root.children ?? []).flatMap((child) =>

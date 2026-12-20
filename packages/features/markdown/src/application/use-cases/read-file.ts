@@ -15,6 +15,10 @@ import {
 } from "../../domain/md-file-failure.js";
 import { baseName, sealFileId } from "../../domain/md-file-kind.js";
 import { renderMarkdown } from "../../domain/render-markdown.js";
+import {
+  countAtxHeadings,
+  overHeadingBudget,
+} from "../../domain/render-budget.js";
 import { classifySingleFileImage } from "../../domain/single-file-root-policy.js";
 import { takeWithinBytes } from "../../domain/vault-limits.js";
 import type { OpenSessions } from "../open-sessions.js";
@@ -27,6 +31,7 @@ export type ReadFileDeps = {
   readonly assets: AssetRegistrar;
   readonly sessions: OpenSessions;
   readonly maxBytes: number;
+  readonly maxHeadings?: number;
   readonly signal: MdReadSignal;
 };
 
@@ -85,7 +90,19 @@ export async function readMarkdownPath(
   const limited = takeWithinBytes(snapshot.value.text, deps.maxBytes);
   const truncated =
     limited.truncated || snapshot.value.byteLength > deps.maxBytes;
+  if (headingBudgetExceeded(deps.maxHeadings, limited.text, undefined)) {
+    return { ok: false, error: mdFileFailure("too_large") };
+  }
   const rendered = renderMarkdown(limited.text, "note");
+  if (
+    headingBudgetExceeded(
+      deps.maxHeadings,
+      limited.text,
+      rendered.headings.length,
+    )
+  ) {
+    return { ok: false, error: mdFileFailure("too_large") };
+  }
   const fileId = sealFileId(snapshot.value.fileId, path);
   const identified = rewriteEmbedImages({ ...rendered, fileId, truncated });
   const links = collectResolvedLinks(identified);
@@ -190,6 +207,20 @@ async function registerImage(
     ok: true,
     value: { status: "registered", assetId: parsed.value },
   };
+}
+
+function headingBudgetExceeded(
+  maxHeadings: number | undefined,
+  text: string,
+  parsedHeadings: number | undefined,
+): boolean {
+  if (maxHeadings === undefined) {
+    return false;
+  }
+  if (parsedHeadings === undefined) {
+    return overHeadingBudget(countAtxHeadings(text), maxHeadings);
+  }
+  return overHeadingBudget(parsedHeadings, maxHeadings);
 }
 
 function toWindow(doc: {

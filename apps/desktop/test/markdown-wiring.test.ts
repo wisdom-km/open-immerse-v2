@@ -92,6 +92,75 @@ it("passes the size limit into the open use case", async () => {
   }
 });
 
+it("returns too_large when the opened file exceeds the hard size limit", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "oitest-md-hard-"));
+  const dataRoot = path.join(root, "data");
+  const source = path.join(root, "notes", "huge.md");
+  mkdirSync(path.dirname(source), { recursive: true });
+  writeFileSync(source, "0123456789abcdef");
+  const opened = openAppStorage({
+    dataRoot,
+    clock: { nowMs: () => Date.now() },
+    migrations: markdownWiring.markdownMigrationSources(),
+  });
+  expect(opened.ok).toBe(true);
+  if (!opened.ok) {
+    return;
+  }
+  const host = createMarkdownHost(opened.value, {
+    maxBytes: 8,
+    hardMaxBytes: 8,
+    debounceMs: 1,
+  });
+  try {
+    const result = await host.openFile({ kind: "dropped", path: source });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.code).toBe("too_large");
+    }
+    expect(JSON.stringify(result)).not.toContain(root);
+  } finally {
+    host.closeHost();
+    opened.value.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it("returns too_large within one second for a heading-dense markdown file", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "oitest-md-heads-"));
+  const dataRoot = path.join(root, "data");
+  const source = path.join(root, "notes", "heads.md");
+  mkdirSync(path.dirname(source), { recursive: true });
+  writeFileSync(source, Array.from({ length: 20_000 }, () => "#").join("\n"));
+  const opened = openAppStorage({
+    dataRoot,
+    clock: { nowMs: () => Date.now() },
+    migrations: markdownWiring.markdownMigrationSources(),
+  });
+  expect(opened.ok).toBe(true);
+  if (!opened.ok) {
+    return;
+  }
+  const host = createMarkdownHost(opened.value, {
+    maxBytes: 5 * 1024 * 1024,
+    debounceMs: 1,
+    maxHeadings: 4096,
+  });
+  try {
+    const started = Date.now();
+    const result = await host.openFile({ kind: "dropped", path: source });
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.code).toBe("too_large");
+    }
+  } finally {
+    host.closeHost();
+    opened.value.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 it("does not export a write entry", () => {
   const names = Object.keys(markdownWiring);
   expect(names.some((name) => name.toLowerCase().includes("write"))).toBe(

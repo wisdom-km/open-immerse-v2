@@ -45,6 +45,26 @@ it("returns too_large when the reader refuses the file", async () => {
   expect(ctx.recent.list()).toEqual([]);
 });
 
+it("returns too_large when heading-dense text exceeds the injected heading budget", async () => {
+  const text = Array.from(
+    { length: 32 },
+    (_, index) => `# H${String(index)}`,
+  ).join("\n");
+  const ctx = createMarkdownHarness({
+    text,
+    maxBytes: 4096,
+    maxHeadings: 8,
+  });
+  const started = Date.now();
+  const result = await createOpenFile(ctx.deps)({ kind: "dialog" });
+  expect(Date.now() - started).toBeLessThan(1000);
+  expect(result.ok).toBe(false);
+  if (!result.ok) {
+    expect(result.error.code).toBe("too_large");
+  }
+  expect(ctx.recent.list()).toEqual([]);
+});
+
 function paragraphText(blocks: readonly MdBlock[]): string {
   const block = blocks[0];
   if (block?.t !== "paragraph") {

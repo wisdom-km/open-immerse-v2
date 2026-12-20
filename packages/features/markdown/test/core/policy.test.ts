@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import {
   calloutType,
   formulaBlocked,
+  createHeadingSlugState,
   headingSlug,
   overFormulaBudget,
   toHtmlBlocked,
@@ -40,9 +41,8 @@ it("leaves the document formula budget off when both limits are null", () => {
 });
 
 it("builds a stable heading slug and numbers duplicates from 2", () => {
-  const used = new Set<string>();
+  const used = createHeadingSlugState();
   const first = headingSlug("Hello, 标题", used);
-  used.add(first);
   const second = headingSlug("Hello, 标题", used);
   expect(first).toBe("hello-标题");
   expect(second).toBe("hello-标题-2");

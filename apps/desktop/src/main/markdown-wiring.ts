@@ -40,14 +40,23 @@ import type {
 export type MarkdownHostLimits = {
   readonly maxBytes: number;
   readonly debounceMs: number;
+  readonly hardMaxBytes?: number;
+  readonly maxHeadings?: number;
 };
 
 /**
  * §4.5.6 的方案建议。装配时传入 adapters。
- * 这两个数仍待定标，测试不把它们写成验收门槛。
+ * 这些数仍待定标，测试不把它们写成验收门槛。
+ * hardMaxBytes 高于截断上限，只挡住极端超大文件；标题预算挡住标题密集文本。
  */
 export function schemeMarkdownLimits(): MarkdownHostLimits {
-  return { maxBytes: 5 * 1024 * 1024, debounceMs: 300 };
+  const maxBytes = 5 * 1024 * 1024;
+  return {
+    maxBytes,
+    debounceMs: 300,
+    hardMaxBytes: maxBytes * 8,
+    maxHeadings: 4096,
+  };
 }
 
 export function markdownMigrationSources(): readonly MigrationSource[] {
@@ -98,7 +107,15 @@ function liveHost(
   const held: { path: string | null } = { path: null };
   const opened: { current: OpenedMarkdownFile | null } = { current: null };
   const sessions = trackingSessions(createOpenSessions(), known, paths);
-  const reader = rememberingReader(createNodeMdFileReader(limits), paths);
+  const reader = rememberingReader(
+    createNodeMdFileReader({
+      maxBytes: limits.maxBytes,
+      ...(limits.hardMaxBytes === undefined
+        ? { hardMaxBytes: limits.maxBytes * 8 }
+        : { hardMaxBytes: limits.hardMaxBytes }),
+    }),
+    paths,
+  );
   const records = new Map<string, MarkdownAssetRecord>();
   const assets = rememberingRegistrar(
     createSingleFileAssetRegistrar(),
@@ -111,6 +128,7 @@ function liveHost(
     assets,
     sessions,
     maxBytes: limits.maxBytes,
+    maxHeadings: limits.maxHeadings ?? 4096,
     signal,
     picker: slotPicker(held),
     recent,
@@ -135,6 +153,7 @@ function liveHost(
       assets,
       sessions,
       maxBytes: limits.maxBytes,
+      maxHeadings: limits.maxHeadings ?? 4096,
       signal,
     }),
     close: createClose(sessions),
