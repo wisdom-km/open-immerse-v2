@@ -114,4 +114,23 @@ export type {
   AdoptedDisplay,
   VersionedBlock,
 } from "./domain/adopted-version.js";
+export {
+  projectBlockView,
+  shouldRenderShownMarkdown,
+} from "./domain/block-view.js";
+export type { BlockViewProjection, ViewVersion } from "./domain/block-view.js";
+export {
+  formulaMarkFromDecision,
+  formulaMarksFromDecisions,
+} from "./domain/formula-mark.js";
+export type {
+  FormulaMarkInput,
+  FormulaMarkView,
+  TranslationFormulaMark,
+} from "./domain/formula-mark.js";
+export { insertFormulaCrops } from "./domain/insert-formula-crops.js";
+export type {
+  CropSpan,
+  TranslationCropRef,
+} from "./domain/insert-formula-crops.js";
 export { digestFragmentsFromProtected } from "./domain/digest-fragments.js";

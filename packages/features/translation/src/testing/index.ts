@@ -1,4 +1,5 @@
 export { createMemoryTranslationStore } from "./memory-translation-store.js";
+export { createFakeMarkdownRenderer } from "./fake-markdown-renderer.js";
 export { createFakeTranslationProvider } from "./fake-translation-provider.js";
 export type {
   FakeTranslationProviderOptions,
