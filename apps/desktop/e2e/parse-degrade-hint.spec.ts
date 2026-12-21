@@ -81,11 +81,11 @@ test("keeps the page and scroll after returning from settings", async ({
   await expect(
     page.getByRole("button", { name: "转到页码，第 3 / 5 页" }),
   ).toBeVisible();
-  const scrolled = await columnScroll(page);
-  expect(scrolled).toBeGreaterThan(0);
   await clickMenu(desktop.app, "译文");
   await expect(page.getByText(EMPTY_COPY, { exact: true })).toBeVisible();
   await expect(degradeSlot(page)).toHaveText(SENTENCE);
+  const scrolled = await columnScroll(page);
+  expect(scrolled).toBeGreaterThan(0);
   await page.getByRole("link", { name: "去设置" }).click();
   await expect(page.getByRole("heading", { name: "AI 服务" })).toBeVisible();
   await page.getByRole("button", { name: "返回" }).click();
