@@ -21,3 +21,11 @@
 | `corepack pnpm run codegen` 后 `git diff --exit-code` | 0 | 新增通道均为 `expose: false`，生成物无漂移 |
 
 `.log` 被仓库忽略，不入库。
+
+## GitHub CI 首轮（`15a2b29692f1005a1c693448c3dc03f6c3feab9b`）
+
+run [50758136609](https://github.com/wisdom-km/open-immerse-v2/actions/runs/50758136609)：`node`、`python-worker`、`worker-health-windows`、`worker-health-macos`、`docs-report` 通过。`desktop-e2e-windows` 失败。
+
+失败用例：`apps/desktop/test/view-menu-wiring.test.ts` › `does not treat a failed startup menu as known`，`Error: Test timed out in 5000ms`（第 265 行）。同文件其余 13 个用例与其余 42 个桌面测试文件通过（298 / 299）。本 PR 未改该测试、`library-wiring.ts` 或任何桌面业务代码。基线 `main@28f60b7` 的同名检查在 run 50751656503 为 success。
+
+本地重跑（Linux，Node 22.23.4）：`corepack pnpm exec vitest run apps/desktop/test/view-menu-wiring.test.ts` 连续 6 次退出码 0，每次 14 通过，该用例约 30ms。`gh run rerun` 因 token 权限返回 `Resource not accessible by integration`，改为提交本记录以重跑 CI。
