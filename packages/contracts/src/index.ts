@@ -257,6 +257,8 @@ export {
 export type {
   TranslationChannel,
   TranslationCommands,
+  TranslationGetBlocksRequest,
+  TranslationRetranslateBlockRequest,
   TranslationStartDocumentRequest,
   TranslationStartDocumentResponse,
 } from "./ipc/translation.js";
@@ -269,6 +271,20 @@ export {
   startDocument,
   translationIpc,
 } from "./ipc/translation.js";
+export type {
+  PdfExtractChannel,
+  PdfExtractCommands,
+  PdfExtractFailureCode,
+  PdfExtractPageRequest,
+  PdfExtractSubmitRequest,
+  PdfExtractSubmitResponse,
+  PdfExtractTextSpan,
+} from "./ipc/pdf-extract.js";
+export {
+  onExtractPage,
+  pdfExtractIpc,
+  submitPageExtract,
+} from "./ipc/pdf-extract.js";
 export type { TermsChannel, TermsCommands } from "./ipc/terms.js";
 export {
   addGlossaryEntry,
