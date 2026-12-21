@@ -18,6 +18,7 @@ it("retries timeout with bounded backoff and stops at the attempt cap", () => {
       providerKind: "timeout",
       retryable: true,
       retryAfterMs: null,
+      idempotent: true,
     }),
   ).toEqual({ retry: true, delayMs: 1000 });
   expect(
@@ -27,6 +28,23 @@ it("retries timeout with bounded backoff and stops at the attempt cap", () => {
       providerKind: "timeout",
       retryable: true,
       retryAfterMs: null,
+      idempotent: true,
+    }),
+  ).toEqual({ retry: false });
+});
+
+it("does not retry timeout when the provider is not idempotent", () => {
+  expect(
+    decideRetry({
+      attempt: 1,
+      classified: classifyTranslationFailure({
+        kind: "provider",
+        providerKind: "timeout",
+      }),
+      providerKind: "timeout",
+      retryable: true,
+      retryAfterMs: null,
+      idempotent: false,
     }),
   ).toEqual({ retry: false });
 });
@@ -42,8 +60,25 @@ it("honors retryAfterMs when the provider is rate limited", () => {
       providerKind: "rate_limited",
       retryable: true,
       retryAfterMs: 2500,
+      idempotent: false,
     }),
   ).toEqual({ retry: true, delayMs: 2500 });
+});
+
+it("retries service_failed when the provider is not idempotent", () => {
+  expect(
+    decideRetry({
+      attempt: 1,
+      classified: classifyTranslationFailure({
+        kind: "provider",
+        providerKind: "service_failed",
+      }),
+      providerKind: "service_failed",
+      retryable: true,
+      retryAfterMs: null,
+      idempotent: false,
+    }),
+  ).toEqual({ retry: true, delayMs: 1000 });
 });
 
 it("does not retry check_failed, auth, quota, or budget_exhausted", () => {
@@ -54,6 +89,7 @@ it("does not retry check_failed, auth, quota, or budget_exhausted", () => {
       providerKind: null,
       retryable: true,
       retryAfterMs: null,
+      idempotent: true,
     }),
   ).toEqual({ retry: false });
   expect(
@@ -66,6 +102,7 @@ it("does not retry check_failed, auth, quota, or budget_exhausted", () => {
       providerKind: "auth",
       retryable: false,
       retryAfterMs: null,
+      idempotent: true,
     }),
   ).toEqual({ retry: false });
   expect(
@@ -75,6 +112,7 @@ it("does not retry check_failed, auth, quota, or budget_exhausted", () => {
       providerKind: null,
       retryable: false,
       retryAfterMs: null,
+      idempotent: true,
     }),
   ).toEqual({ retry: false });
 });

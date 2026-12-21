@@ -16,6 +16,7 @@ export type RetryInput = Readonly<{
   providerKind: ProviderFailureKind | null;
   retryable: boolean;
   retryAfterMs: number | null;
+  idempotent: boolean;
 }>;
 
 function backoffMs(attempt: number): number {
@@ -38,6 +39,10 @@ export function decideRetry(input: RetryInput): RetryDecision {
     return { retry: false };
   }
   if (input.classified.failureKind === "check_failed") {
+    return { retry: false };
+  }
+  // 不支持幂等的超时可能已到达上游并计费，不自动重发（ARCHITECTURE §7.8）。
+  if (input.providerKind === "timeout" && !input.idempotent) {
     return { retry: false };
   }
   if (!input.retryable || !providerMayRetry(input.providerKind)) {
