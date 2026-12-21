@@ -28,16 +28,21 @@ it("exports domain functions from the pure seam", () => {
     "displayForVersions",
     "escapeModelText",
     "extractPlaceholders",
+    "formulaMarkFromDecision",
+    "formulaMarksFromDecisions",
     "glossaryDigest",
     "glossaryHitsForBlock",
+    "insertFormulaCrops",
     "isIdentityBlock",
     "isIdentityPlaceholderText",
     "isTranslatableBlockKind",
     "pickAdoptedVersion",
+    "projectBlockView",
     "restoreMarkdown",
     "segmentBlocks",
     "sha256Hex",
     "shouldReadCache",
+    "shouldRenderShownMarkdown",
     "shouldWriteCache",
     "transitionBlockStatus",
     "writingFromDisplayDecision",
@@ -51,4 +56,5 @@ it("re-exports the same domain functions from the use-case seam", () => {
   expect(seam).toHaveProperty("createTranslateBlock");
   expect(seam).toHaveProperty("createTranslatePage");
   expect(seam).toHaveProperty("createRetranslateBlock");
+  expect(seam).toHaveProperty("createGetBlocks");
 });
