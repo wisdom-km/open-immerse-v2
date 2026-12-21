@@ -163,28 +163,20 @@ export function createIngestHost(options: IngestHostOptions): IngestHost {
     }
     const existing = lock.current(documentId);
     if (existing !== undefined) {
-      return Promise.resolve({
-        ok: true,
-        value: {
-          jobId: existing.jobId,
-          reusedBlocks: 0,
-          queuedBlocks: 0,
-        },
-      });
+      return Promise.resolve(reuseOrBusy(existing));
     }
     jobs.n += 1;
     const jobId = `pipeline-${String(jobs.n)}`;
     const abort = new AbortController();
-    if (!lock.tryBegin(documentId, { jobId, abort })) {
+    if (!lock.tryBegin(documentId, { jobId, abort, kind: "pipeline" })) {
       const held = lock.current(documentId);
-      return Promise.resolve({
-        ok: true,
-        value: {
-          jobId: held?.jobId ?? jobId,
-          reusedBlocks: 0,
-          queuedBlocks: 0,
-        },
-      });
+      if (held === undefined) {
+        return Promise.resolve({
+          ok: false,
+          error: { code: "rejected", retryable: false },
+        });
+      }
+      return Promise.resolve(reuseOrBusy(held));
     }
     const task = run()
       .catch(() => undefined)
@@ -293,6 +285,23 @@ function pageCountOf(
     return lookup(input.documentId);
   }
   return 1;
+}
+
+function reuseOrBusy(existing: {
+  readonly jobId: string;
+  readonly kind: "pipeline" | "retranslate";
+}): unknown {
+  if (existing.kind === "pipeline") {
+    return {
+      ok: true,
+      value: {
+        jobId: existing.jobId,
+        reusedBlocks: 0,
+        queuedBlocks: 0,
+      },
+    };
+  }
+  return { ok: false, error: { code: "rejected", retryable: false } };
 }
 
 function currentSignal(

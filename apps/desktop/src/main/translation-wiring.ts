@@ -136,7 +136,13 @@ async function runRetranslate(
   }
   const jobId = jobIds.next();
   const abort = new AbortController();
-  if (!options.lock.tryBegin(request.documentId, { jobId, abort })) {
+  if (
+    !options.lock.tryBegin(request.documentId, {
+      jobId,
+      abort,
+      kind: "retranslate",
+    })
+  ) {
     return alreadyRetranslating();
   }
   try {

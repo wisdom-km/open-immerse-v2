@@ -1,6 +1,9 @@
+export type PipelineHoldKind = "pipeline" | "retranslate";
+
 export type PipelineHold = {
   readonly jobId: string;
   readonly abort: AbortController;
+  readonly kind: PipelineHoldKind;
 };
 
 export type DocumentPipelineLock = {
@@ -41,7 +44,11 @@ export function createDocumentPipelineLock(): DocumentPipelineLock {
         return false;
       }
       const current = held.get(documentId);
-      if (current === undefined || current.jobId !== jobId) {
+      if (
+        current === undefined ||
+        current.jobId !== jobId ||
+        current.kind !== "pipeline"
+      ) {
         return false;
       }
       current.abort.abort();

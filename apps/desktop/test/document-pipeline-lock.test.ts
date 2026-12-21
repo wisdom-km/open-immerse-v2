@@ -4,8 +4,16 @@ import { createDocumentPipelineLock } from "../src/main/document-pipeline-lock.j
 
 it("holds one pipeline per document and releases it by job id", () => {
   const lock = createDocumentPipelineLock();
-  const first = { jobId: "job-1", abort: new AbortController() };
-  const second = { jobId: "job-2", abort: new AbortController() };
+  const first = {
+    jobId: "job-1",
+    abort: new AbortController(),
+    kind: "pipeline" as const,
+  };
+  const second = {
+    jobId: "job-2",
+    abort: new AbortController(),
+    kind: "pipeline" as const,
+  };
   expect(lock.tryBegin("doc-a", first)).toBe(true);
   expect(lock.tryBegin("doc-a", second)).toBe(false);
   expect(lock.current("doc-a")?.jobId).toBe("job-1");
@@ -20,9 +28,26 @@ it("holds one pipeline per document and releases it by job id", () => {
 it("cancels the held pipeline for a job id", () => {
   const lock = createDocumentPipelineLock();
   const abort = new AbortController();
-  expect(lock.tryBegin("doc-a", { jobId: "job-1", abort })).toBe(true);
+  expect(
+    lock.tryBegin("doc-a", { jobId: "job-1", abort, kind: "pipeline" }),
+  ).toBe(true);
   expect(lock.cancel("missing")).toBe(false);
   expect(lock.cancel("job-1")).toBe(true);
   expect(abort.signal.aborted).toBe(true);
   expect(lock.documentFor("job-1")).toBe("doc-a");
+});
+
+it("does not cancel a retranslate hold", () => {
+  const lock = createDocumentPipelineLock();
+  const abort = new AbortController();
+  expect(
+    lock.tryBegin("doc-a", {
+      jobId: "retranslate-1",
+      abort,
+      kind: "retranslate",
+    }),
+  ).toBe(true);
+  expect(lock.cancel("retranslate-1")).toBe(false);
+  expect(abort.signal.aborted).toBe(false);
+  expect(lock.current("doc-a")?.jobId).toBe("retranslate-1");
 });
