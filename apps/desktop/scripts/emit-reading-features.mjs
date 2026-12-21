@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const desktopRoot = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(desktopRoot, "../../..");
-const tsc = path.join(repoRoot, "node_modules/.bin/tsc");
+const tscJs = path.join(repoRoot, "node_modules/typescript/bin/tsc");
 
 emitFeature("translation");
 emitFeature("parsing");
@@ -20,12 +20,16 @@ function emitFeature(name) {
   if (files.length === 0) {
     fail(`no TypeScript sources for ${name}`);
   }
+  if (!existsSync(tscJs)) {
+    fail(`missing TypeScript compiler at ${tscJs}`);
+  }
   const staging = path.join(tmpdir(), `oi-emit-${name}-${String(process.pid)}`);
   rmSync(staging, { recursive: true, force: true });
   mkdirSync(staging, { recursive: true });
   const result = spawnSync(
-    tsc,
+    process.execPath,
     [
+      tscJs,
       "--strict",
       "--noUncheckedIndexedAccess",
       "--exactOptionalPropertyTypes",
@@ -54,6 +58,10 @@ function emitFeature(name) {
     ],
     { cwd: repoRoot, stdio: "inherit" },
   );
+  if (result.error !== undefined) {
+    rmSync(staging, { recursive: true, force: true });
+    fail(result.error.message);
+  }
   if ((result.status ?? 1) !== 0) {
     rmSync(staging, { recursive: true, force: true });
     process.exit(result.status === null ? 1 : result.status);
