@@ -1,11 +1,9 @@
 # ingest
 
-本步只接线 `ingest.openDocument`，并在进度写入成功后更新 `openedAt`。页码写回打开前已经存在的 `progressPage`：原来是 `null` 就仍是 `null`，原来是正整数就原样保留。不调用 PDF.js，不等待真机截图。完整编排、阅读界面、`expose: true` 都不在本步。
+`ingest` 切片负责打开文献与导入流水线编排。`openDocument` 只登记打开并返回 `jobId`，不启动识别或翻译。用户切到「对照」或「译文」后，由 `startPipeline` 按当前路线编排：提取页面、必要时整页识别、采用、翻译。`resumeIngest` 从已保存的采用页与译文状态续跑，跳过已完成页。
 
-幂等只在同一记忆实例内。调用方持有 `createMemoryOpenings()` 的那一份。重启进程或再创建一份实例，不保证还是同一个 `jobId`。本步没有持久化的任务状态机。
+规则在 `src/domain/`：`ingest-policy.ts` 根据已保存事实算出下一步，不调用网络，不点名积木实现。`src/pure.ts` 只转出这些纯函数与类型。用例经端口协作，不 import 其他切片的实现包。外发检查走 `@oi/contracts` 的 `EgressCheck`。识别与翻译调度必须带 `documentId`。单页失败隔离，不中断整份文档。取消令牌只看 `aborted`。
 
-公开 API：`src/index.ts` 转出 `createOpenDocument`、`openFailure`、端口类型和 `createIngestIpcHandlers`。`src/pure.ts` 没有导出。进程内记忆是 `src/adapters/memory-openings.ts` 的 `createMemoryOpenings`，不从桶转出。`openDocument.expose` 仍为 false，不挂 `wire-ipc`。
-
-用例不引用 `@oi/feature-library`。调用方传入 `parseLibraryEntryId` 与 `formatUtc`，进度写入仍走已有的 `createUpdateProgress`。library 的桶还转出适配器，§5.1 没有 application → adapters。记忆适配器只引用应用端口，§5.1 没有 adapters → contracts。
+公开 API：`src/index.ts` 转出打开用例、流水线用例、端口类型和 `createIngestIpcHandlers`。测试替身在 `src/testing/`。`openDocument.expose` 仍由既有 IPC 接线决定；本批不改 desktop 装配。
 
 所有者：@wisdom-km。热点文件：无。
