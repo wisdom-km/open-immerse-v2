@@ -12,13 +12,14 @@ import { createTranslationHost } from "../src/main/translation-wiring.js";
 const DOC = "doc-lock-1";
 const REV = "rev-doc-lock-1-1";
 
-it("rejects startDocument while retranslate holds the document lock", async () => {
+it("waits for retranslate to release before starting the pipeline", async () => {
   const lock = createDocumentPipelineLock();
   const adopter = adoptParagraph();
+  const extractor = countingExtractor();
   const ingest = createIngestHost({
     storage: null,
     lock,
-    deps: { adopter, ...happyRest() },
+    deps: { extractor, ...happyRest() },
   });
   const gate = deferred();
   const translation = createTranslationHost({
@@ -36,29 +37,98 @@ it("rejects startDocument while retranslate holds the document lock", async () =
   await waitFor(() => lock.current(DOC)?.kind === "retranslate");
   const held = lock.current(DOC);
   expect(held?.jobId).toMatch(/^retranslate-\d+$/);
-  expect(await ingest.startDocument({ documentId: DOC, pageCount: 1 })).toEqual(
-    {
-      ok: false,
-      error: { code: "rejected", retryable: false },
-    },
-  );
   expect(await ingest.cancelDocument({ jobId: held?.jobId ?? "" })).toEqual({
     ok: false,
     error: { code: "not_found", retryable: false },
   });
   expect(held?.abort.signal.aborted).toBe(false);
+  const starting = ingest.startDocument({ documentId: DOC, pageCount: 1 });
+  await waitFor(() => lock.current(DOC)?.kind === "retranslate");
+  expect(extractor.calls).toBe(0);
+  gate.resolve();
+  expect(await pending).toEqual({ ok: true, value: { version: 1 } });
+  const started = await starting;
+  expect(started).toEqual({
+    ok: true,
+    value: { jobId: "pipeline-1", reusedBlocks: 0, queuedBlocks: 0 },
+  });
+  expect(jobIdOf(started)).not.toMatch(/^retranslate-/);
+  await waitFor(() => extractor.calls === 1);
+  await ingest.whenIdle(DOC);
+  expect(lock.current(DOC)).toBeUndefined();
+});
+
+it("reuses one pipeline when two startDocument calls wait on retranslate", async () => {
+  const lock = createDocumentPipelineLock();
+  const adopter = adoptParagraph();
+  const extractor = countingExtractor();
+  const ingest = createIngestHost({
+    storage: null,
+    lock,
+    deps: { extractor, ...happyRest() },
+  });
+  const gate = deferred();
+  const translation = createTranslationHost({
+    storage: null,
+    adopter,
+    lock,
+    store: memoryStore(),
+    retranslateBlock: gatedRetranslate(gate.promise),
+  });
+  const pending = translation.retranslate({
+    documentId: DOC,
+    revisionId: REV,
+    sourceBlockId: "b1",
+  });
+  await waitFor(() => lock.current(DOC)?.kind === "retranslate");
+  const first = ingest.startDocument({ documentId: DOC, pageCount: 1 });
+  const second = ingest.startDocument({ documentId: DOC, pageCount: 1 });
+  gate.resolve();
+  expect(await pending).toEqual({ ok: true, value: { version: 1 } });
+  const started = await Promise.all([first, second]);
+  expect(started[0]).toEqual({
+    ok: true,
+    value: { jobId: "pipeline-1", reusedBlocks: 0, queuedBlocks: 0 },
+  });
+  expect(started[1]).toEqual(started[0]);
+  await waitFor(() => extractor.calls === 1);
+  await ingest.whenIdle(DOC);
+  expect(extractor.calls).toBe(1);
+});
+
+it("returns handler_threw when the host closes while waiting on retranslate", async () => {
+  const lock = createDocumentPipelineLock();
+  const adopter = adoptParagraph();
+  const extractor = countingExtractor();
+  const ingest = createIngestHost({
+    storage: null,
+    lock,
+    deps: { extractor, ...happyRest() },
+  });
+  const gate = deferred();
+  const translation = createTranslationHost({
+    storage: null,
+    adopter,
+    lock,
+    store: memoryStore(),
+    retranslateBlock: gatedRetranslate(gate.promise),
+  });
+  const pending = translation.retranslate({
+    documentId: DOC,
+    revisionId: REV,
+    sourceBlockId: "b1",
+  });
+  await waitFor(() => lock.current(DOC)?.kind === "retranslate");
+  const starting = ingest.startDocument({ documentId: DOC, pageCount: 1 });
+  ingest.close();
+  expect(await starting).toEqual({
+    ok: false,
+    error: { code: "handler_threw", retryable: true },
+  });
+  expect(extractor.calls).toBe(0);
   expect(lock.current(DOC)?.kind).toBe("retranslate");
   gate.resolve();
   expect(await pending).toEqual({ ok: true, value: { version: 1 } });
-  expect(lock.current(DOC)).toBeUndefined();
-  expect(await ingest.startDocument({ documentId: DOC, pageCount: 1 })).toEqual(
-    {
-      ok: true,
-      value: { jobId: "pipeline-1", reusedBlocks: 0, queuedBlocks: 0 },
-    },
-  );
-  await ingest.whenIdle(DOC);
-  expect(lock.current(DOC)).toBeUndefined();
 });
 
 it("keeps startDocument idempotent while a pipeline hold is active", async () => {
@@ -106,10 +176,21 @@ function adoptParagraph() {
 function happyRest() {
   return {
     recognizer: {
-      recognize() {
+      recognize(input: { pageImage: { page: number } }) {
         return Promise.resolve({
-          ok: false as const,
-          error: { code: "rejected" as const, retryable: false },
+          ok: true as const,
+          value: {
+            page: input.pageImage.page,
+            blocks: [
+              {
+                blockId: `b${String(input.pageImage.page)}`,
+                kind: "paragraph" as const,
+                text: "Hello.",
+                latex: null,
+                bbox: { x: 0.1, y: 0.1, width: 0.4, height: 0.05 },
+              },
+            ],
+          },
         });
       },
     },
@@ -117,7 +198,7 @@ function happyRest() {
       status() {
         return {
           ok: true as const,
-          value: { complete: true, failed: false, retryable: false },
+          value: { complete: false, failed: false, retryable: true },
         };
       },
       translatePage() {
@@ -133,6 +214,20 @@ function happyRest() {
       },
     },
   };
+}
+
+function countingExtractor(): PageExtractor & { calls: number } {
+  const extractor = {
+    calls: 0,
+    extract(input: { page: number }) {
+      extractor.calls += 1;
+      return Promise.resolve({
+        ok: true as const,
+        value: extracted(input.page),
+      });
+    },
+  };
+  return extractor;
 }
 
 function slowExtractor(wait: Promise<void>): PageExtractor {
@@ -217,6 +312,21 @@ function memoryStore(): TranslationStore {
       return undefined;
     },
   };
+}
+
+function jobIdOf(result: unknown): string {
+  if (
+    typeof result !== "object" ||
+    result === null ||
+    !("value" in result) ||
+    typeof result.value !== "object" ||
+    result.value === null ||
+    !("jobId" in result.value) ||
+    typeof result.value.jobId !== "string"
+  ) {
+    return "";
+  }
+  return result.value.jobId;
 }
 
 function deferred(): { promise: Promise<void>; resolve: () => void } {

@@ -51,3 +51,23 @@ it("does not cancel a retranslate hold", () => {
   expect(abort.signal.aborted).toBe(false);
   expect(lock.current("doc-a")?.jobId).toBe("retranslate-1");
 });
+
+it("resolves waiters when the held lock is released", async () => {
+  const lock = createDocumentPipelineLock();
+  expect(
+    lock.tryBegin("doc-a", {
+      jobId: "retranslate-1",
+      abort: new AbortController(),
+      kind: "retranslate",
+    }),
+  ).toBe(true);
+  let released = false;
+  const waiting = lock.waitForRelease("doc-a").then(() => {
+    released = true;
+  });
+  expect(released).toBe(false);
+  lock.end("doc-a", "retranslate-1");
+  await waiting;
+  expect(released).toBe(true);
+  await lock.waitForRelease("doc-a");
+});

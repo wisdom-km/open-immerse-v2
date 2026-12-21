@@ -74,6 +74,23 @@ it("cancels the running pipeline for a job id", async () => {
   });
 });
 
+it("returns invalid_payload for an empty document id", async () => {
+  const host = createIngestHost({ storage: null });
+  expect(await host.startDocument({ documentId: "" })).toEqual({
+    ok: false,
+    error: { code: "invalid_payload", retryable: false },
+  });
+});
+
+it("returns handler_threw after the host is closed", async () => {
+  const host = createIngestHost({ storage: null });
+  host.close();
+  expect(await host.startDocument({ documentId: DOC, pageCount: 1 })).toEqual({
+    ok: false,
+    error: { code: "handler_threw", retryable: true },
+  });
+});
+
 it("resumes a document that already started the pipeline", async () => {
   const extractor = countingExtractor();
   const host = createIngestHost({

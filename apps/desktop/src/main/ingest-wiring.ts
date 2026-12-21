@@ -83,6 +83,7 @@ export function createIngestHost(options: IngestHostOptions): IngestHost {
   const running = new Map<string, Promise<void>>();
   const jobs = { n: 0 };
   const closed = { value: false };
+  const closedWait = deferred();
 
   return {
     startPipeline,
@@ -133,63 +134,83 @@ export function createIngestHost(options: IngestHostOptions): IngestHost {
     },
     close() {
       closed.value = true;
+      closedWait.resolve();
       for (const documentId of [...running.keys()]) {
         const hold = lock.current(documentId);
         if (hold !== undefined) {
           hold.abort.abort();
         }
       }
+      lock.wakeWaiters();
     },
   };
 
-  function launch(
+  async function launch(
     documentId: string,
     run: () => Promise<unknown>,
   ): Promise<unknown> {
-    if (closed.value || documentId.length === 0) {
-      return Promise.resolve({
+    if (documentId.length === 0) {
+      return {
         ok: false,
-        error: { code: "rejected", retryable: false },
-      });
+        error: { code: "invalid_payload", retryable: false },
+      };
+    }
+    if (isClosed()) {
+      return {
+        ok: false,
+        error: { code: "handler_threw", retryable: true },
+      };
     }
     if (
       options.documentExists !== undefined &&
       !options.documentExists(documentId)
     ) {
-      return Promise.resolve({
+      return {
         ok: false,
         error: { code: "not_found", retryable: false },
-      });
+      };
     }
-    const existing = lock.current(documentId);
-    if (existing !== undefined) {
-      return Promise.resolve(reuseOrBusy(existing));
-    }
-    jobs.n += 1;
-    const jobId = `pipeline-${String(jobs.n)}`;
-    const abort = new AbortController();
-    if (!lock.tryBegin(documentId, { jobId, abort, kind: "pipeline" })) {
-      const held = lock.current(documentId);
-      if (held === undefined) {
-        return Promise.resolve({
+    for (;;) {
+      if (isClosed()) {
+        return {
           ok: false,
-          error: { code: "rejected", retryable: false },
-        });
+          error: { code: "handler_threw", retryable: true },
+        };
       }
-      return Promise.resolve(reuseOrBusy(held));
+      const existing = lock.current(documentId);
+      if (existing?.kind === "pipeline") {
+        return reusePipeline(existing.jobId);
+      }
+      if (existing?.kind === "retranslate") {
+        await Promise.race([
+          lock.waitForRelease(documentId),
+          closedWait.promise,
+        ]);
+        continue;
+      }
+      const jobId = `pipeline-${String(jobs.n + 1)}`;
+      const abort = new AbortController();
+      if (!lock.tryBegin(documentId, { jobId, abort, kind: "pipeline" })) {
+        continue;
+      }
+      jobs.n += 1;
+      const task = run()
+        .catch(() => undefined)
+        .then(() => undefined)
+        .finally(() => {
+          lock.end(documentId, jobId);
+          running.delete(documentId);
+        });
+      running.set(documentId, task);
+      return {
+        ok: true,
+        value: { jobId, reusedBlocks: 0, queuedBlocks: 0 },
+      };
     }
-    const task = run()
-      .catch(() => undefined)
-      .then(() => undefined)
-      .finally(() => {
-        lock.end(documentId, jobId);
-        running.delete(documentId);
-      });
-    running.set(documentId, task);
-    return Promise.resolve({
-      ok: true,
-      value: { jobId, reusedBlocks: 0, queuedBlocks: 0 },
-    });
+  }
+
+  function isClosed(): boolean {
+    return closed.value;
   }
 }
 
@@ -287,21 +308,15 @@ function pageCountOf(
   return 1;
 }
 
-function reuseOrBusy(existing: {
-  readonly jobId: string;
-  readonly kind: "pipeline" | "retranslate";
-}): unknown {
-  if (existing.kind === "pipeline") {
-    return {
-      ok: true,
-      value: {
-        jobId: existing.jobId,
-        reusedBlocks: 0,
-        queuedBlocks: 0,
-      },
-    };
-  }
-  return { ok: false, error: { code: "rejected", retryable: false } };
+function reusePipeline(jobId: string): unknown {
+  return {
+    ok: true,
+    value: {
+      jobId,
+      reusedBlocks: 0,
+      queuedBlocks: 0,
+    },
+  };
 }
 
 function currentSignal(
@@ -356,4 +371,12 @@ function asCancel(payload: unknown): { readonly jobId: string } {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
+}
+
+function deferred(): { promise: Promise<void>; resolve: () => void } {
+  let resolve = (): void => undefined;
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
 }
