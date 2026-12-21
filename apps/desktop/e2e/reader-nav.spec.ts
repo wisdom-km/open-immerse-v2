@@ -111,12 +111,40 @@ test("shows the contrast right pane, the original again, and the translation emp
 
   await clickMenu(desktop.app, "译文");
   await expect(emptyState(page)).toBeVisible();
+  await expect(page.getByText(oldEmptySentence, { exact: true })).toHaveCount(
+    0,
+  );
   await expect(page.locator(".oi-reader-column")).toHaveCount(1);
   await expect.poll(async () => columnInert(page)).toBe(true);
   await expect(pages).toBeVisible();
   await expect(page.locator(".oi-reader")).toHaveCount(1);
   await expect(page.getByText("开始翻译", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "去设置" })).toHaveCount(1);
+  await expect(page.getByText("正在翻译", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "重译" })).toHaveCount(0);
+});
+
+test("returns to the original pane from the empty-state link and keeps the page", async ({
+  desktop,
+}) => {
+  const page = desktop.page;
+  await openSample(desktop.app, page, 5);
+  await openGoTo(desktop.app, page);
+  await page.getByRole("textbox").fill("3");
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("button", { name: "转到页码，第 3 / 5 页" }),
+  ).toBeVisible();
+  const scrolled = await columnScroll(page);
+  expect(scrolled).toBeGreaterThan(0);
+  await clickMenu(desktop.app, "译文");
+  await expect(emptyState(page)).toBeVisible();
+  await page.getByRole("link", { name: "切到原文（Ctrl+1）" }).click();
+  await expect(emptyState(page)).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "转到页码，第 3 / 5 页" }),
+  ).toBeVisible();
+  expect(await columnScroll(page)).toBe(scrolled);
 });
 
 test("jumps with the menu, steps back, and history back stays in the reader", async ({
@@ -140,10 +168,19 @@ test("jumps with the menu, steps back, and history back stays in the reader", as
   await expect(page.locator(".oi-reader")).toHaveCount(0);
 });
 
-const emptySentence = "本阶段暂不提供译文，请先阅读原文。";
+const emptySentence = "这篇论文还没有译文。可以先读原文文字层";
+const oldEmptySentence = "本阶段暂不提供译文，请先阅读原文。";
 
 function emptyState(page: Page): ReturnType<Page["getByText"]> {
   return page.getByText(emptySentence, { exact: true });
+}
+
+async function columnScroll(page: Page): Promise<number> {
+  const value: unknown = await page.evaluate(
+    "(() => { const node = document.querySelector('.oi-reader-column'); return node === null ? -1 : node.scrollTop; })()",
+  );
+  if (typeof value !== "number") throw new Error("column scroll");
+  return value;
 }
 
 function contrastColumn(page: Page): ReturnType<Page["locator"]> {

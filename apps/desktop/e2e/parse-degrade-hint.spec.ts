@@ -7,8 +7,10 @@ import { type ElectronApplication, type Page } from "@playwright/test";
 import { blankPdf } from "./blank-pdf.js";
 import { expect, test } from "./fixtures/electron-app.js";
 
-const SENTENCE = "解析服务尚未配置。";
-const EMPTY_COPY = "本阶段暂不提供译文，请先阅读原文。";
+const SENTENCE = "AI 服务尚未配置。";
+const EMPTY_COPY = "这篇论文还没有译文。可以先读原文文字层";
+const OLD_SENTENCE = "解析服务尚未配置。";
+const OLD_EMPTY = "本阶段暂不提供译文，请先阅读原文。";
 
 test("shows the unconfigured sentence only in contrast and translation", async ({
   desktop,
@@ -26,6 +28,8 @@ test("shows the unconfigured sentence only in contrast and translation", async (
   await expect(degradeSlot(page)).toHaveText(SENTENCE);
   await expect(degradeSlot(page)).toHaveAttribute("role", "status");
   await expect(page.getByText(EMPTY_COPY, { exact: true })).toBeVisible();
+  await expect(page.getByText(OLD_EMPTY, { exact: true })).toHaveCount(0);
+  await expect(page.getByText(OLD_SENTENCE, { exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: /切到原文/ })).toBeVisible();
   await expect(page.getByRole("link", { name: SENTENCE })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "开始翻译" })).toHaveCount(0);
@@ -52,6 +56,8 @@ test("shows the unconfigured sentence only in contrast and translation", async (
   await page.getByRole("button", { name: "返回" }).click();
   await expect(page.getByText("第 1 / 1 页")).toBeVisible();
   await expect(page.getByText(EMPTY_COPY, { exact: true })).toBeVisible();
+  await expect(page.getByText(OLD_EMPTY, { exact: true })).toHaveCount(0);
+  await expect(page.getByText(OLD_SENTENCE, { exact: true })).toHaveCount(0);
 
   await clickMenu(desktop.app, "原文");
   await expect(page.getByText(SENTENCE, { exact: true })).toHaveCount(0);
@@ -61,6 +67,34 @@ test("shows the unconfigured sentence only in contrast and translation", async (
   await expect(degradeSlot(page)).toHaveText(SENTENCE);
   await expect(page.locator(".oi-reader-column")).not.toContainText(SENTENCE);
   await expect(page.locator(".oi-reader")).toHaveCount(1);
+});
+
+test("keeps the page and scroll after returning from settings", async ({
+  desktop,
+}) => {
+  const page = desktop.page;
+  await openSample(desktop.app, page, 5);
+  await clickMenu(desktop.app, "转到页码…");
+  await expect(page.getByRole("textbox")).toBeFocused();
+  await page.getByRole("textbox").fill("3");
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("button", { name: "转到页码，第 3 / 5 页" }),
+  ).toBeVisible();
+  await clickMenu(desktop.app, "译文");
+  await expect(page.getByText(EMPTY_COPY, { exact: true })).toBeVisible();
+  await expect(degradeSlot(page)).toHaveText(SENTENCE);
+  const scrolled = await columnScroll(page);
+  expect(scrolled).toBeGreaterThan(0);
+  await page.getByRole("link", { name: "去设置" }).click();
+  await expect(page.getByRole("heading", { name: "AI 服务" })).toBeVisible();
+  await page.getByRole("button", { name: "返回" }).click();
+  await expect(
+    page.getByRole("button", { name: "转到页码，第 3 / 5 页" }),
+  ).toBeVisible();
+  await expect(page.getByText(EMPTY_COPY, { exact: true })).toBeVisible();
+  await expect(degradeSlot(page)).toHaveText(SENTENCE);
+  expect(await columnScroll(page)).toBe(scrolled);
 });
 
 test("hides the sentence when the seam is configured or a W7 error", async ({
@@ -83,7 +117,9 @@ test("hides the sentence when the seam is configured or a W7 error", async ({
     await expect(degradeSlot(page)).toHaveText("");
     await expect(degradeSlot(page)).not.toHaveAttribute("role", "status");
     await expect(page.getByText(EMPTY_COPY, { exact: true })).toBeVisible();
+    await expect(page.getByText(OLD_EMPTY, { exact: true })).toHaveCount(0);
     await expect(page.getByText(SENTENCE, { exact: true })).toHaveCount(0);
+    await expect(page.getByText(OLD_SENTENCE, { exact: true })).toHaveCount(0);
     await expect(page.getByText("去设置", { exact: true })).toHaveCount(0);
     await expect(page.locator(".oi-reader-column")).toBeVisible();
     await clickMenu(desktop.app, "译文");
@@ -97,6 +133,14 @@ test("hides the sentence when the seam is configured or a W7 error", async ({
 
 function degradeSlot(page: Page): ReturnType<Page["locator"]> {
   return page.locator("[data-slot='view-mode-empty-degrade']");
+}
+
+async function columnScroll(page: Page): Promise<number> {
+  const value: unknown = await page.evaluate(
+    "(() => { const node = document.querySelector('.oi-reader-column'); return node === null ? -1 : node.scrollTop; })()",
+  );
+  if (typeof value !== "number") throw new Error("column scroll");
+  return value;
 }
 
 async function settingsRows(page: Page): Promise<{
@@ -164,17 +208,23 @@ async function replaceParseCapabilities(
   expect(replaced).toBe(true);
 }
 
-async function openSample(app: ElectronApplication, page: Page): Promise<void> {
+async function openSample(
+  app: ElectronApplication,
+  page: Page,
+  pageCount = 1,
+): Promise<void> {
   const dir = await mkdtemp(path.join(tmpdir(), "oi-pdf-"));
   const pdfPath = path.join(dir, "sample.pdf");
-  await writeFile(pdfPath, blankPdf(1));
+  await writeFile(pdfPath, blankPdf(pageCount));
   try {
     await app.evaluate(({ dialog }, filePath) => {
       dialog.showOpenDialogSync = () => [filePath];
     }, pdfPath);
     await page.getByRole("button", { name: "打开文件…" }).click();
     await page.getByRole("cell", { name: "sample" }).dblclick();
-    await expect(page.getByText("第 1 / 1 页")).toBeVisible();
+    await expect(
+      page.getByText(`第 1 / ${String(pageCount)} 页`),
+    ).toBeVisible();
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
