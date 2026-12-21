@@ -1,0 +1,25 @@
+{
+  "name": "@oi/feature-term-extraction",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.js",
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./adapters": {
+      "types": "./src/adapters/index.js",
+      "development": "./src/adapters/index.ts",
+      "default": "./dist/adapters/index.js"
+    }
+  },
+  "dependencies": {
+    "@oi/contracts": "workspace:*",
+    "@oi/kernel": "workspace:*",
+    "@oi/platform-node": "workspace:*",
+    "@oi/providers": "workspace:*",
+    "@sinclair/typebox": "0.34.52"
+  }
+}
