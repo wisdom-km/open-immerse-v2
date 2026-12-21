@@ -1,4 +1,7 @@
-import type { MultimodalProvider } from "../application/ports/multimodal-provider.js";
+import type {
+  MultimodalProvider,
+  MultimodalRecognizeRequest,
+} from "../application/ports/multimodal-provider.js";
 import {
   parseCancelled,
   type ParseCancel,
@@ -54,14 +57,14 @@ export function createLlmMultimodalProvider(
 ): MultimodalProvider {
   return {
     recognize(request, signal) {
-      return recognizeWithTransport(deps, request.pageImage, signal);
+      return recognizeWithTransport(deps, request, signal);
     },
   };
 }
 
 async function recognizeWithTransport(
   deps: LlmMultimodalProviderDeps,
-  pageImage: PageImage,
+  request: MultimodalRecognizeRequest,
   signal?: ParseCancel,
 ): Promise<Result<unknown, ParsingFailure>> {
   if (parseCancelled(signal)) {
@@ -71,6 +74,7 @@ async function recognizeWithTransport(
     vendorId: deps.vendorId,
     capability: deps.capability,
     jobId: deps.jobId,
+    documentId: request.documentId ?? null,
     requests: 1,
     pages: 1,
     tokens: 0,
@@ -82,7 +86,7 @@ async function recognizeWithTransport(
     await deps.budget.release(reserved.value.id);
     return { ok: false, error: abortedFailure() };
   }
-  return sendAndParse(deps, pageImage, reserved.value, signal);
+  return sendAndParse(deps, request.pageImage, reserved.value, signal);
 }
 
 async function sendAndParse(
