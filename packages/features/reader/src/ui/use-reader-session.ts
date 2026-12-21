@@ -238,6 +238,11 @@ export function readVisible(column: HTMLDivElement | null): number | undefined {
   if (column === null) {
     return undefined;
   }
+  // 译文栏收成 1px clip 时 client 宽高为 0，getBoundingClientRect 仍可能是 1×1。
+  // 这时重叠算出来的页不是阅读位置，scrollend 不得改 shownPage。
+  if (column.clientWidth <= 0 || column.clientHeight <= 0) {
+    return undefined;
+  }
   const view = column.getBoundingClientRect();
   if (view.width <= 0 || view.height <= 0) {
     return undefined;
