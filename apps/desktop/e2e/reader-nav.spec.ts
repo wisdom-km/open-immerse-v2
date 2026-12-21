@@ -111,7 +111,9 @@ test("shows the contrast right pane, the original again, and the translation emp
 
   await clickMenu(desktop.app, "译文");
   await expect(emptyState(page)).toBeVisible();
-  await expect(page.getByText(oldEmptySentence, { exact: true })).toHaveCount(0);
+  await expect(page.getByText(oldEmptySentence, { exact: true })).toHaveCount(
+    0,
+  );
   await expect(page.locator(".oi-reader-column")).toHaveCount(1);
   await expect.poll(async () => columnInert(page)).toBe(true);
   await expect(pages).toBeVisible();
