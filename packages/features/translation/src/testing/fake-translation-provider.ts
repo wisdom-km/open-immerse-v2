@@ -13,20 +13,26 @@ export type FakeTranslationScript =
   | Readonly<{ ok: true; text: string; usage?: UsageReport }>
   | Readonly<{ ok: false; error: TranslationProviderFailure }>;
 
+export type FakeTranslationProviderOptions = Readonly<{
+  idempotent?: boolean;
+}>;
+
 export function createFakeTranslationProvider(
   script:
     | FakeTranslationScript
     | ((
         request: TranslationProviderRequest,
       ) => FakeTranslationScript | Promise<FakeTranslationScript>),
+  options?: FakeTranslationProviderOptions,
 ): TranslationProvider & {
   calls: TranslationProviderRequest[];
 } {
   const calls: TranslationProviderRequest[] = [];
+  const idempotent = options?.idempotent === true;
   return {
     calls,
     capabilities() {
-      return { streaming: false, idempotent: false, contextTokens: 8192 };
+      return { streaming: false, idempotent, contextTokens: 8192 };
     },
     async translate(
       request: TranslationProviderRequest,

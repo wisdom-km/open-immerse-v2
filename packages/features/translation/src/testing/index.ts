@@ -1,6 +1,9 @@
 export { createMemoryTranslationStore } from "./memory-translation-store.js";
 export { createFakeTranslationProvider } from "./fake-translation-provider.js";
-export type { FakeTranslationScript } from "./fake-translation-provider.js";
+export type {
+  FakeTranslationProviderOptions,
+  FakeTranslationScript,
+} from "./fake-translation-provider.js";
 export {
   createDedupingBudgetGate,
   createFakeBudgetGate,

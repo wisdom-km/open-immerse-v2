@@ -98,9 +98,10 @@ it("releases a reservation when the provider throws", async () => {
   expect(env.budget.settled).toHaveLength(0);
 });
 
-it("retries timeout and then succeeds", async () => {
+it("retries timeout and then succeeds when the provider is idempotent", async () => {
   let calls = 0;
   const env = setup({
+    idempotent: true,
     script: () => {
       calls += 1;
       if (calls === 1) {
@@ -119,12 +120,83 @@ it("retries timeout and then succeeds", async () => {
   const result = await env.translate(baseInput("Hello."));
   expect(result.ok && result.value.block.status).toBe("success");
   expect(env.provider.calls).toHaveLength(2);
+  expect(env.budget.settled).toHaveLength(2);
   expect(env.delay.waits).toEqual([1000]);
+});
+
+it("does not retry timeout when the provider is not idempotent", async () => {
+  const env = setup({
+    idempotent: false,
+    script: () => ({
+      ok: false as const,
+      error: {
+        kind: "timeout" as const,
+        retryable: true,
+        retryAfterMs: null,
+      },
+    }),
+  });
+  const result = await env.translate(baseInput("Hello."));
+  expect(result.ok && result.value.block.status).toBe("failed");
+  expect(result.ok && result.value.block.failureKind).toBe("network");
+  expect(env.provider.calls).toHaveLength(1);
+  expect(env.budget.reserves).toHaveLength(1);
+  expect(env.budget.settled).toHaveLength(1);
+  expect(env.delay.waits).toEqual([]);
+});
+
+it("retries rate_limited and service_failed when the provider is not idempotent", async () => {
+  let rateCalls = 0;
+  const rateLimited = setup({
+    idempotent: false,
+    script: () => {
+      rateCalls += 1;
+      if (rateCalls === 1) {
+        return {
+          ok: false as const,
+          error: {
+            kind: "rate_limited" as const,
+            retryable: true,
+            retryAfterMs: 2500,
+          },
+        };
+      }
+      return { ok: true as const, text: "你好。" };
+    },
+  });
+  const rateResult = await rateLimited.translate(baseInput("Hello."));
+  expect(rateResult.ok && rateResult.value.block.status).toBe("success");
+  expect(rateLimited.provider.calls).toHaveLength(2);
+  expect(rateLimited.delay.waits).toEqual([2500]);
+
+  let serviceCalls = 0;
+  const serviceFailed = setup({
+    idempotent: false,
+    script: () => {
+      serviceCalls += 1;
+      if (serviceCalls === 1) {
+        return {
+          ok: false as const,
+          error: {
+            kind: "service_failed" as const,
+            retryable: true,
+            retryAfterMs: null,
+          },
+        };
+      }
+      return { ok: true as const, text: "你好。" };
+    },
+  });
+  const serviceResult = await serviceFailed.translate(baseInput("Hello."));
+  expect(serviceResult.ok && serviceResult.value.block.status).toBe("success");
+  expect(serviceFailed.provider.calls).toHaveLength(2);
+  expect(serviceFailed.delay.waits).toEqual([1000]);
 });
 
 function setup(options: {
   text?: string;
   refuse?: boolean;
+  idempotent?: boolean;
   fail?: {
     kind: "cancelled";
     retryable: false;
@@ -141,6 +213,9 @@ function setup(options: {
       (options.fail === undefined
         ? { ok: true, text: options.text ?? "你好。" }
         : { ok: false, error: options.fail }),
+    options.idempotent === undefined
+      ? undefined
+      : { idempotent: options.idempotent },
   );
   const delay = createImmediateDelay();
   return {

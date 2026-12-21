@@ -8,12 +8,16 @@ export type GlossaryEntry = Readonly<{
   note?: string;
 }>;
 
+function compareText(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
 function compareEntry(left: GlossaryEntry, right: GlossaryEntry): number {
-  const source = left.source.localeCompare(right.source);
+  const source = compareText(left.source, right.source);
   if (source !== 0) {
     return source;
   }
-  return left.target.localeCompare(right.target);
+  return compareText(left.target, right.target);
 }
 
 /** 只挑出本块原文里出现的条目。没有命中时返回空数组。 */
