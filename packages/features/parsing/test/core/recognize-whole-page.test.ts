@@ -32,6 +32,54 @@ describe("recognize whole page", () => {
     expect(result.value.page).toBe(1);
     expect(result.value.blocks[0]?.text).toBe("Body text.");
     expect(provider.calls).toHaveLength(1);
+    expect(provider.calls[0]).toEqual({ pageImage: pageImage(1) });
+  });
+
+  it("passes documentId through to the multimodal provider", async () => {
+    const provider = createFakeMultimodalProvider({
+      ok: true,
+      value: { page: 1, blocks: [] },
+    });
+    const result = await createRecognizeWholePage(provider)({
+      pageImage: pageImage(1),
+      textLayer: layer(1),
+      documentId: "doc-1",
+    });
+    expect(result.ok).toBe(true);
+    expect(provider.calls).toEqual([
+      { pageImage: pageImage(1), documentId: "doc-1" },
+    ]);
+  });
+
+  it("passes a null documentId through to the multimodal provider", async () => {
+    const provider = createFakeMultimodalProvider({
+      ok: true,
+      value: { page: 1, blocks: [] },
+    });
+    const result = await createRecognizeWholePage(provider)({
+      pageImage: pageImage(1),
+      textLayer: layer(1),
+      documentId: null,
+    });
+    expect(result.ok).toBe(true);
+    expect(provider.calls).toEqual([
+      { pageImage: pageImage(1), documentId: null },
+    ]);
+  });
+
+  it("omits documentId on the provider request when the caller omits it", async () => {
+    const provider = createFakeMultimodalProvider({
+      ok: true,
+      value: { page: 1, blocks: [] },
+    });
+    const result = await createRecognizeWholePage(provider)({
+      pageImage: pageImage(1),
+      textLayer: layer(1),
+    });
+    expect(result.ok).toBe(true);
+    expect(provider.calls).toHaveLength(1);
+    expect(provider.calls[0]).toEqual({ pageImage: pageImage(1) });
+    expect(provider.calls[0]).not.toHaveProperty("documentId");
   });
 
   it("returns an empty recognition when the provider finds no blocks", async () => {

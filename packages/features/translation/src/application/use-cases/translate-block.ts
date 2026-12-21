@@ -442,6 +442,7 @@ async function settleReservedAttempt(
       providerKind: outcome.providerKind,
       retryable: outcome.retryable,
       retryAfterMs: outcome.retryAfterMs,
+      idempotent: deps.provider.capabilities().idempotent,
     });
     if (!retry.retry) {
       const block = persistFailure(

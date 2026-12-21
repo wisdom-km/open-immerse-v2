@@ -14,3 +14,28 @@ it("AC-74 uses a fixed digest when nothing hits", () => {
   expect(glossaryDigest([])).toBe(glossaryDigest([]));
   expect(glossaryHitsForBlock("plain text", [])).toEqual([]);
 });
+
+it("sorts glossary hits by code point order, not locale order", () => {
+  const hits = glossaryHitsForBlock("Z ä a", [
+    { source: "ä", target: "变音" },
+    { source: "a", target: "拉丁" },
+    { source: "Z", target: "大写" },
+  ]);
+  expect(hits.map((entry) => entry.source)).toEqual(["Z", "a", "ä"]);
+});
+
+it("sorts equal sources by target code point order", () => {
+  const hits = glossaryHitsForBlock("term", [
+    { source: "term", target: "甲" },
+    { source: "term", target: "乙" },
+  ]);
+  expect(hits.map((entry) => entry.target)).toEqual(["乙", "甲"]);
+  expect(glossaryDigest(hits)).toBe(
+    glossaryDigest(
+      glossaryHitsForBlock("term", [
+        { source: "term", target: "乙" },
+        { source: "term", target: "甲" },
+      ]),
+    ),
+  );
+});
