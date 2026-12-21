@@ -106,6 +106,14 @@ async function recognizePage(
   if (!recognized.ok) {
     return recognitionFailed(deps, documentId, page, recognized.error);
   }
+  if (recognized.value.page !== page) {
+    return recognitionFailed(
+      deps,
+      documentId,
+      page,
+      ingestPortFailure("rejected"),
+    );
+  }
   const written = deps.facts.writeRecognition(documentId, recognized.value);
   return written.ok ? { kind: "continue" } : failOrHalt(written.error);
 }
