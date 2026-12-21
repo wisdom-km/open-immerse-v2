@@ -143,7 +143,7 @@ export function Shell(): ReactElement {
       </div>
       {openId === undefined ? null : (
         <div
-          hidden={settingsOpen ? true : undefined}
+          className={settingsOpen ? "oi-reader-under-settings" : undefined}
           inert={settingsOpen ? true : undefined}
         >
           <ReaderScreen

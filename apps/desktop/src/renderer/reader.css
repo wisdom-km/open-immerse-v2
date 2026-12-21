@@ -133,3 +133,7 @@ button.oi-reader-pages {
 .oi-reader-view-empty a {
   color: inherit;
 }
+
+.oi-reader-under-settings {
+  visibility: hidden;
+}
