@@ -53,6 +53,9 @@ importers:
 
   apps/desktop:
     dependencies:
+      '@oi/feature-budget':
+        specifier: workspace:*
+        version: link:../../packages/features/budget
       '@oi/feature-diagnostics':
         specifier: workspace:*
         version: link:../../packages/features/diagnostics
@@ -80,6 +83,9 @@ importers:
       '@oi/platform-node':
         specifier: workspace:*
         version: link:../../packages/platform-node
+      '@oi/providers':
+        specifier: workspace:*
+        version: link:../../packages/providers
       electron:
         specifier: 45.2.1
         version: 45.2.1

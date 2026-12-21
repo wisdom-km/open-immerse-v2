@@ -9,7 +9,7 @@ import {
   type TranslationStore,
 } from "@oi/feature-translation";
 import { createLlmTranslationProvider } from "@oi/feature-translation/adapters";
-import type { BudgetGate } from "../../../../packages/contracts/src/index.js";
+import type { LlmMultimodalProviderDeps } from "@oi/feature-parsing";
 
 import type {
   AdoptedBlockView,
@@ -40,7 +40,7 @@ const SOURCE_KINDS: ReadonlySet<string> = new Set([
 
 export type TranslationSchedulerDeps = Readonly<{
   resolveTransport: () => ProviderTransportResolution;
-  budget: BudgetGate;
+  budget: LlmMultimodalProviderDeps["budget"];
   store: TranslationStore;
   glossary?: GlossaryProvider;
   clock?: TranslationClock;

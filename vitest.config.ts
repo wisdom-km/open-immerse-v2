@@ -15,6 +15,7 @@ export default defineConfig({
         root,
         "packages/platform-node/src/index.ts",
       ),
+      "@oi/providers": path.join(root, "packages/providers/src/index.ts"),
     },
   },
   test: {

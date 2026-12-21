@@ -1,8 +1,8 @@
 import {
   createRecognizeWholePage,
+  type LlmMultimodalProviderDeps,
   type ParsingFailure,
 } from "@oi/feature-parsing";
-import type { BudgetGate } from "../../../../packages/contracts/src/index.js";
 
 import type {
   IngestCancel,
@@ -24,7 +24,7 @@ import {
 
 export type RecognizerAdapterDeps = Readonly<{
   resolveTransport: (images: MemoryPageImages) => ProviderTransportResolution;
-  budget: BudgetGate;
+  budget: LlmMultimodalProviderDeps["budget"];
   jobIds?: ParseJobIds;
 }>;
 

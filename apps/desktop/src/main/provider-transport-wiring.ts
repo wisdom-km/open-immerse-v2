@@ -1,19 +1,19 @@
-import type {
-  AssetId,
-  BudgetGate,
-  ChatApiFormat,
-  EgressCheck,
-  ModelCapabilities,
-  ProviderAuthorizer,
-  ProviderRegistryRecord,
-} from "../../../../packages/contracts/src/index.js";
 import {
   createChatTransport,
   type ChatImageSource,
   type ChatTransport,
-} from "../../../../packages/providers/src/index.js";
+  type ChatTransportDeps,
+} from "@oi/providers";
 
-export { createBudgetGate } from "../../../../packages/features/budget/src/index.js";
+export { createBudgetGate } from "@oi/feature-budget";
+
+type BudgetGate = ChatTransportDeps["budget"];
+type ChatApiFormat = ChatTransportDeps["record"]["format"];
+type EgressCheck = ChatTransportDeps["egress"];
+type ModelCapabilities = ChatTransportDeps["record"]["capabilities"];
+type ProviderAuthorizer = ChatTransportDeps["authorizer"];
+type ProviderRegistryRecord = ChatTransportDeps["record"];
+type AssetId = Parameters<ChatImageSource["read"]>[0];
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 
