@@ -65,12 +65,18 @@ importers:
       '@oi/feature-markdown':
         specifier: workspace:*
         version: link:../../packages/features/markdown
+      '@oi/feature-parsing':
+        specifier: workspace:*
+        version: link:../../packages/features/parsing
       '@oi/feature-reader':
         specifier: workspace:*
         version: link:../../packages/features/reader
       '@oi/feature-settings':
         specifier: workspace:*
         version: link:../../packages/features/settings
+      '@oi/feature-translation':
+        specifier: workspace:*
+        version: link:../../packages/features/translation
       '@oi/platform-node':
         specifier: workspace:*
         version: link:../../packages/platform-node

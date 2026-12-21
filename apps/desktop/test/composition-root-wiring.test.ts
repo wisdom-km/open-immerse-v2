@@ -1,0 +1,79 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+import { expect, it, vi } from "vitest";
+
+const shell = vi.hoisted(() => ({
+  dataRoot: "",
+  onQuit: [] as Array<() => void>,
+  handled: [] as string[],
+}));
+
+vi.mock("electron", () => {
+  return {
+    app: {
+      getPath() {
+        return shell.dataRoot;
+      },
+      getVersion() {
+        return "0.0.0";
+      },
+      on(event: string, listener: () => void) {
+        if (event === "will-quit") {
+          shell.onQuit.push(listener);
+        }
+      },
+    },
+    BrowserWindow: { getAllWindows: () => [] },
+    dialog: {
+      showOpenDialogSync: () => [],
+      showSaveDialogSync: () => undefined,
+    },
+    ipcMain: {
+      handle(channel: string) {
+        shell.handled.push(channel);
+      },
+    },
+    Menu: {
+      setApplicationMenu: () => undefined,
+      buildFromTemplate: () => [],
+    },
+    protocol: {
+      handle() {
+        return undefined;
+      },
+    },
+    safeStorage: {
+      isEncryptionAvailable() {
+        return false;
+      },
+    },
+    shell: {
+      openPath() {
+        return Promise.resolve("");
+      },
+    },
+  };
+});
+
+it("starts composition-root wiring and cleans up on quit", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "oitest-composition-root-"));
+  shell.dataRoot = path.join(root, "data");
+  const { startMainLogger } = await import("../src/main/composition-root.js");
+  const { createViewMenuEpoch } = await import(
+    "../src/main/view-menu-epoch.js"
+  );
+  try {
+    startMainLogger(createViewMenuEpoch());
+    expect(shell.handled.length).toBeGreaterThan(0);
+    expect(shell.handled).toContain("library.list");
+    expect(shell.handled).not.toContain("translation.startDocument");
+    expect(shell.onQuit.length).toBeGreaterThan(0);
+    for (const listener of shell.onQuit.splice(0)) {
+      listener();
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
