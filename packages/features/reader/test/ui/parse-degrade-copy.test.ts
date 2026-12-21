@@ -10,7 +10,7 @@ it("returns the approved sentence when the seam is unconfigured", () => {
   expect(parseDegradeSentence({ ok: true, state: "unconfigured" })).toBe(
     PARSE_UNCONFIGURED_SENTENCE,
   );
-  expect(PARSE_UNCONFIGURED_SENTENCE).toBe("解析服务尚未配置。");
+  expect(PARSE_UNCONFIGURED_SENTENCE).toBe("AI 服务尚未配置。");
 });
 
 it("returns an empty sentence when configured or the read failed", () => {
