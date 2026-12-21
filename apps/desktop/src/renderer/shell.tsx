@@ -97,7 +97,14 @@ export function Shell(): ReactElement {
     if (settingsOpen) {
       return;
     }
-    restoreReaderScroll(readerScrollRef.current);
+    const saved = readerScrollRef.current;
+    restoreReaderScroll(saved);
+    const frame = requestAnimationFrame(() => {
+      restoreReaderScroll(saved);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+    };
   }, [settingsOpen]);
   useEffect(() => {
     const onEvent = (event: Event): void => {
@@ -152,7 +159,7 @@ export function Shell(): ReactElement {
       </div>
       {openId === undefined ? null : (
         <div
-          hidden={settingsOpen ? true : undefined}
+          className={settingsOpen ? "oi-under-settings" : undefined}
           inert={settingsOpen ? true : undefined}
         >
           <ReaderScreen

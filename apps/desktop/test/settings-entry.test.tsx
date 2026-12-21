@@ -101,11 +101,17 @@ it("opens settings over the current screen and restores the reading position", a
   expect(await screen.findByRole("heading", { name: "AI 服务" })).toBeTruthy();
   expect(reader.isConnected).toBe(true);
   expect(reader.hidden).toBe(false);
-  expect(reader.parentElement?.hidden).toBe(true);
-  expect(reader.scrollTop).toBe(48);
-  reader.scrollTop = 0;
-  fireEvent.click(screen.getByRole("button", { name: "返回" }));
   expect(reader.parentElement?.hidden).toBe(false);
+  expect(reader.parentElement?.classList.contains("oi-under-settings")).toBe(
+    true,
+  );
+  expect(reader.parentElement?.hasAttribute("inert")).toBe(true);
+  expect(reader.scrollTop).toBe(48);
+  fireEvent.click(screen.getByRole("button", { name: "返回" }));
+  expect(reader.parentElement?.classList.contains("oi-under-settings")).toBe(
+    false,
+  );
+  expect(reader.parentElement?.hasAttribute("inert")).toBe(false);
   expect(reader.scrollTop).toBe(48);
 });
 
