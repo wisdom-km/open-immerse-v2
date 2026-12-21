@@ -6,6 +6,7 @@ import type {
   ChatRequest,
   ProviderFailure,
   Reservation,
+  ReserveRequest,
 } from "@oi/contracts";
 import { parseAssetId, parseJobId, parseReservationId } from "@oi/contracts";
 import type { Result } from "@oi/kernel";
@@ -14,6 +15,7 @@ import {
   createLlmMultimodalProvider,
   type LlmMultimodalProviderDeps,
 } from "../../src/adapters/llm-multimodal-provider.js";
+import { createRecognizeWholePage } from "../../src/index.js";
 import type { PageImage } from "../../src/pure.js";
 
 describe("llm multimodal provider", () => {
@@ -130,6 +132,124 @@ describe("llm multimodal provider", () => {
     expect(sent).toHaveLength(0);
   });
 
+  it("passes documentId to budget.reserve when the request has one", async () => {
+    const budget = fakeBudget();
+    const provider = createLlmMultimodalProvider({
+      transport: fakeTransport([], '{"page":1,"blocks":[]}'),
+      images: { put: () => assetId() },
+      budget,
+      vendorId: "openai",
+      capability: "multimodal",
+      jobId: jobId(),
+    });
+    const result = await provider.recognize({
+      pageImage: pageImage(),
+      documentId: "doc-1",
+    });
+    expect(result.ok).toBe(true);
+    expect(budget.requests).toHaveLength(1);
+    expect(budget.requests[0]?.documentId).toBe("doc-1");
+  });
+
+  it("passes null documentId to budget.reserve when the request omits it", async () => {
+    const budget = fakeBudget();
+    const provider = createLlmMultimodalProvider({
+      transport: fakeTransport([], '{"page":1,"blocks":[]}'),
+      images: { put: () => assetId() },
+      budget,
+      vendorId: "openai",
+      capability: "multimodal",
+      jobId: jobId(),
+    });
+    const result = await provider.recognize({ pageImage: pageImage() });
+    expect(result.ok).toBe(true);
+    expect(budget.requests).toHaveLength(1);
+    expect(budget.requests[0]?.documentId).toBeNull();
+  });
+
+  it("passes null documentId to budget.reserve when the request sets it to null", async () => {
+    const budget = fakeBudget();
+    const provider = createLlmMultimodalProvider({
+      transport: fakeTransport([], '{"page":1,"blocks":[]}'),
+      images: { put: () => assetId() },
+      budget,
+      vendorId: "openai",
+      capability: "multimodal",
+      jobId: jobId(),
+    });
+    const result = await provider.recognize({
+      pageImage: pageImage(),
+      documentId: null,
+    });
+    expect(result.ok).toBe(true);
+    expect(budget.requests).toHaveLength(1);
+    expect(budget.requests[0]?.documentId).toBeNull();
+  });
+
+  it("AC-06 refuses a second whole-page recognition when the document cap is reached", async () => {
+    const sent: ChatRequest[] = [];
+    const budget = documentCappedBudget(1);
+    const recognize = createRecognizeWholePage(
+      createLlmMultimodalProvider({
+        transport: fakeTransport(sent, '{"page":1,"blocks":[]}'),
+        images: { put: () => assetId() },
+        budget,
+        vendorId: "openai",
+        capability: "multimodal",
+        jobId: jobId(),
+      }),
+    );
+    const first = await recognize({
+      pageImage: pageImage(),
+      textLayer: { page: 1, textLayer: "none", glyphs: [] },
+      documentId: "doc-1",
+    });
+    expect(first.ok).toBe(true);
+    expect(sent).toHaveLength(1);
+    const blocked = await recognize({
+      pageImage: pageImage(),
+      textLayer: { page: 1, textLayer: "none", glyphs: [] },
+      documentId: "doc-1",
+    });
+    expect(blocked).toEqual({
+      ok: false,
+      error: { code: "budget_exhausted", retryable: false },
+    });
+    expect(sent).toHaveLength(1);
+    const other = await recognize({
+      pageImage: pageImage(),
+      textLayer: { page: 1, textLayer: "none", glyphs: [] },
+      documentId: "doc-2",
+    });
+    expect(other.ok).toBe(true);
+    expect(sent).toHaveLength(2);
+  });
+
+  it("does not apply the document cap when documentId is omitted or null", async () => {
+    const sent: ChatRequest[] = [];
+    const budget = documentCappedBudget(1);
+    const provider = createLlmMultimodalProvider({
+      transport: fakeTransport(sent, '{"page":1,"blocks":[]}'),
+      images: { put: () => assetId() },
+      budget,
+      vendorId: "openai",
+      capability: "multimodal",
+      jobId: jobId(),
+    });
+    const omitted = await provider.recognize({ pageImage: pageImage() });
+    const again = await provider.recognize({
+      pageImage: pageImage(),
+      documentId: null,
+    });
+    expect(omitted.ok).toBe(true);
+    expect(again.ok).toBe(true);
+    expect(sent).toHaveLength(2);
+    expect(budget.requests.map((request) => request.documentId)).toEqual([
+      null,
+      null,
+    ]);
+  });
+
   it("returns invalid_response when JSON is valid but not a whole-page object", async () => {
     const payloads = [
       "null",
@@ -232,11 +352,17 @@ function failingTransport(): LlmMultimodalProviderDeps["transport"] {
   };
 }
 
-function fakeBudget(): BudgetGate & { reserved: number } {
+function fakeBudget(): BudgetGate & {
+  reserved: number;
+  requests: ReserveRequest[];
+} {
+  const requests: ReserveRequest[] = [];
   const gate = {
     reserved: 0,
-    reserve() {
+    requests,
+    reserve(request: ReserveRequest) {
       gate.reserved += 1;
+      requests.push(request);
       return Promise.resolve({ ok: true as const, value: reservation() });
     },
     settle() {
@@ -247,6 +373,44 @@ function fakeBudget(): BudgetGate & { reserved: number } {
     },
   };
   return gate;
+}
+
+function documentCappedBudget(cap: number): BudgetGate & {
+  requests: ReserveRequest[];
+} {
+  const spent = new Map<string, number>();
+  const requests: ReserveRequest[] = [];
+  return {
+    requests,
+    reserve(request: ReserveRequest) {
+      requests.push(request);
+      const documentId = request.documentId ?? null;
+      if (documentId !== null) {
+        const used = spent.get(documentId) ?? 0;
+        if (used + 1 > cap) {
+          return Promise.resolve({
+            ok: false as const,
+            error: {
+              code: "budget_exhausted" as const,
+              account: {
+                vendorId: request.vendorId,
+                capability: request.capability,
+              },
+              limitKind: "amount" as const,
+            },
+          });
+        }
+        spent.set(documentId, used + 1);
+      }
+      return Promise.resolve({ ok: true as const, value: reservation() });
+    },
+    settle() {
+      return Promise.resolve();
+    },
+    release() {
+      return Promise.resolve();
+    },
+  };
 }
 
 function refusingBudget(): BudgetGate {
