@@ -1,14 +1,13 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
-import { onEgressConsentRequired } from "../../../../packages/contracts/src/ipc/settings.js";
-import {
-  onBlockChanged,
-  onProgress,
-} from "../../../../packages/contracts/src/ipc/translation.js";
 import {
   createReadingEvents,
   type ReadingEventTarget,
 } from "../../src/main/reading-events.js";
+
+const progressChannel = "translation.onProgress";
+const blockChangedChannel = "translation.onBlockChanged";
+const egressConsentChannel = "settings.onEgressConsentRequired";
 
 const sent = vi.hoisted(() => ({
   calls: [] as Array<{
@@ -46,25 +45,20 @@ it("sends progress, block, and egress events with contract channels", () => {
   expect(sent.calls).toEqual([
     {
       id: 11,
-      channel: onProgress.channel,
+      channel: progressChannel,
       payload: progressPayload(1),
     },
     {
       id: 11,
-      channel: onBlockChanged.channel,
+      channel: blockChangedChannel,
       payload: blockPayload(),
     },
     {
       id: 11,
-      channel: onEgressConsentRequired.channel,
+      channel: egressConsentChannel,
       payload: egressPayload(),
     },
   ]);
-  expect(onProgress.channel).toBe("translation.onProgress");
-  expect(onBlockChanged.channel).toBe("translation.onBlockChanged");
-  expect(onEgressConsentRequired.channel).toBe(
-    "settings.onEgressConsentRequired",
-  );
 });
 
 it("drops events when the payload fails the contract schema", () => {

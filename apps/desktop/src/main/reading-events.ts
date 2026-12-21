@@ -1,12 +1,7 @@
 import { BrowserWindow } from "electron";
 
-import { onEgressConsentRequired } from "../../../../packages/contracts/src/ipc/settings.js";
-import {
-  onBlockChanged,
-  onProgress,
-} from "../../../../packages/contracts/src/ipc/translation.js";
 import { payloadMatches } from "./ipc/payload-schema.js";
-import type { IpcJsonSchema } from "./ipc/registry.generated.js";
+import { ipcRegistry, type IpcJsonSchema } from "./ipc/registry.generated.js";
 
 export type ReadingEventTarget = {
   isDestroyed(): boolean;
@@ -39,6 +34,108 @@ type PendingEvent = {
 
 const defaultMaxPending = 32;
 
+const progressChannel = "translation.onProgress";
+const blockChangedChannel = "translation.onBlockChanged";
+const egressConsentChannel = "settings.onEgressConsentRequired";
+
+const progressPayloadSchema: IpcJsonSchema = {
+  additionalProperties: false,
+  properties: {
+    documentId: { pattern: "^[0-9a-f]{64}$", type: "string" },
+    done: { minimum: 0, type: "integer" },
+    jobId: { type: "string" },
+    step: {
+      anyOf: [
+        { const: "recognize", type: "string" },
+        { const: "translate", type: "string" },
+      ],
+    },
+    total: { minimum: 0, type: "integer" },
+    unit: {
+      anyOf: [
+        { const: "pages", type: "string" },
+        { const: "blocks", type: "string" },
+      ],
+    },
+  },
+  required: ["jobId", "documentId", "step", "done", "total", "unit"],
+  type: "object",
+};
+
+const blockChangedPayloadSchema: IpcJsonSchema = {
+  additionalProperties: false,
+  properties: {
+    documentId: { type: "string" },
+    failureKind: {
+      anyOf: [
+        { const: "check_failed", type: "string" },
+        { const: "network", type: "string" },
+        { const: "model_error", type: "string" },
+        { type: "null" },
+      ],
+    },
+    revisionId: { type: "string" },
+    sourceBlockId: { type: "string" },
+    status: {
+      anyOf: [
+        { const: "success", type: "string" },
+        { const: "failed", type: "string" },
+        { const: "retranslating", type: "string" },
+      ],
+    },
+    version: { minimum: 1, type: "integer" },
+  },
+  required: [
+    "documentId",
+    "revisionId",
+    "sourceBlockId",
+    "status",
+    "version",
+    "failureKind",
+  ],
+  type: "object",
+};
+
+const egressSendKindSchema: IpcJsonSchema = {
+  anyOf: [
+    { const: "region_crop_and_candidates", type: "string" },
+    { const: "rendered_page_image", type: "string" },
+    { const: "text_to_translate", type: "string" },
+    { const: "qa_context", type: "string" },
+  ],
+};
+
+const egressConsentPayloadSchema: IpcJsonSchema = {
+  additionalProperties: false,
+  properties: {
+    capabilities: {
+      items: {
+        additionalProperties: false,
+        properties: {
+          id: { type: "string" },
+          name: { type: "string" },
+          sends: { items: egressSendKindSchema, type: "array" },
+        },
+        required: ["id", "name", "sends"],
+        type: "object",
+      },
+      type: "array",
+    },
+    isAddition: { type: "boolean" },
+    providerName: { type: "string" },
+    requestId: { type: "string" },
+    vendorId: { type: "string" },
+  },
+  required: [
+    "requestId",
+    "vendorId",
+    "providerName",
+    "capabilities",
+    "isAddition",
+  ],
+  type: "object",
+};
+
 export function createReadingEvents(
   options: ReadingEventsOptions = {},
 ): ReadingEvents {
@@ -56,22 +153,27 @@ export function createReadingEvents(
       bound.push(target);
     },
     emitProgress(payload) {
+      const event = eventDescriptor(progressChannel, progressPayloadSchema);
       enqueueOrSend(
-        onProgress.channel,
-        onProgress.payload,
+        event.channel,
+        event.payload,
         payload,
         progressKey(payload),
       );
     },
     emitBlockChanged(payload) {
-      enqueueOrSend(onBlockChanged.channel, onBlockChanged.payload, payload);
+      const event = eventDescriptor(
+        blockChangedChannel,
+        blockChangedPayloadSchema,
+      );
+      enqueueOrSend(event.channel, event.payload, payload);
     },
     emitEgressConsentRequired(payload) {
-      enqueueOrSend(
-        onEgressConsentRequired.channel,
-        onEgressConsentRequired.payload,
-        payload,
+      const event = eventDescriptor(
+        egressConsentChannel,
+        egressConsentPayloadSchema,
       );
+      enqueueOrSend(event.channel, event.payload, payload);
     },
     release() {
       state.released = true;
@@ -161,6 +263,18 @@ export function createReadingEvents(
       return [];
     }
   }
+}
+
+function eventDescriptor(
+  channel: string,
+  fallback: IpcJsonSchema,
+): { readonly channel: string; readonly payload: IpcJsonSchema } {
+  for (const entry of ipcRegistry) {
+    if (entry.kind === "event" && entry.channel === channel) {
+      return entry;
+    }
+  }
+  return { channel, payload: fallback };
 }
 
 function liveWindows(): readonly ReadingEventTarget[] {
