@@ -36,6 +36,23 @@ export type {
 } from "./budget.js";
 export { budgetRefusalSchema, budgetStatusSchema } from "./budget.js";
 export type {
+  DocTerm,
+  GlossaryEntry,
+  TermDomain,
+  TermExtractionQuote,
+  TermsChangedPayload,
+  TermsDocumentRequest,
+  TermsExtractionConsentRequest,
+  TermsRetryResponse,
+  TermsState,
+} from "./terms.js";
+export {
+  docTermSchema,
+  glossaryEntrySchema,
+  termExtractionQuoteSchema,
+  termsStateSchema,
+} from "./terms.js";
+export type {
   FormulaCropRef,
   FormulaMark,
   StoredTranslationBlock,
@@ -252,6 +269,16 @@ export {
   startDocument,
   translationIpc,
 } from "./ipc/translation.js";
+export type { TermsChannel, TermsCommands } from "./ipc/terms.js";
+export {
+  addGlossaryEntry,
+  answerExtractionConsent,
+  getTerms,
+  listGlossary,
+  onTermsChanged,
+  retryExtraction,
+  termsIpc,
+} from "./ipc/terms.js";
 export type {
   ParseServiceConfigured,
   ParseServiceStatus,
