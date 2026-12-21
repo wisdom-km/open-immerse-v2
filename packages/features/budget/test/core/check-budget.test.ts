@@ -183,6 +183,33 @@ it("refuses the next request after the amount cap is already reached", () => {
   expect(result).not.toHaveProperty("failureKind");
 });
 
+it("does not apply a document window when documentId is null", () => {
+  const result = checkBudget(
+    snapshot({
+      limits: limits({
+        windows: { document: 2, day: null, month: null },
+      }),
+    }),
+    request(2, null),
+  );
+  expect(result).toEqual({ allowed: true, estimatedAmount: 4 });
+});
+
+it("applies a document window to an empty documentId string", () => {
+  const result = checkBudget(
+    snapshot({
+      limits: limits({
+        windows: { document: 2, day: null, month: null },
+      }),
+    }),
+    request(2, ""),
+  );
+  expect(result).toMatchObject({
+    code: "budget_exhausted",
+    limitKind: "amount",
+  });
+});
+
 it("does not apply a document window to another document", () => {
   const result = checkBudget(
     snapshot({

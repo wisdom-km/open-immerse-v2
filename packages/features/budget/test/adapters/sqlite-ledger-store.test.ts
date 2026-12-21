@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
+import { parseJobId, type JobId } from "@oi/contracts";
 import {
   openAppStorage,
   readSliceMigrations,
@@ -261,6 +262,155 @@ it("serializes two reservations so the second sees the first one's hold", () => 
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+it("persists gate documentId and document_amount through SQLite", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "oitest-budget-"));
+  try {
+    const storage = openBudget(root);
+    const main = createBudgetMain(storage, CLOCK, sequentialIds());
+    main.setBudgetLimits({
+      limits: {
+        ...defaultBudgetLimits(),
+        totalAmount: 20,
+        windows: { document: 2, day: 20, month: 20 },
+      },
+      prices: [
+        {
+          vendorId: "openai",
+          capability: "translation",
+          perRequest: 2,
+          perPage: null,
+          perToken: null,
+        },
+      ],
+    });
+    expect(
+      storage.query("SELECT document_amount FROM bud_limits WHERE id = 1")
+        ?.document_amount,
+    ).toBe(2);
+
+    const reserved = await main.gate.reserve({
+      vendorId: "openai",
+      capability: "translation",
+      jobId: jobId("job-1"),
+      documentId: "doc-a",
+      requests: 1,
+      pages: 0,
+      tokens: 0,
+    });
+    expect(reserved.ok).toBe(true);
+    if (!reserved.ok) {
+      storage.close();
+      return;
+    }
+    expect(
+      storage.query("SELECT document_id FROM bud_entries WHERE id = ?", [
+        reserved.value.id,
+      ])?.document_id,
+    ).toBe("doc-a");
+    expect(main.store.listEntries()[0]?.documentId).toBe("doc-a");
+    expect(
+      main.summarizeUsage({
+        window: "document",
+        nowMs: CLOCK.nowMs(),
+        documentId: "doc-a",
+        vendorId: null,
+        capability: null,
+      }).amount,
+    ).toBe(2);
+
+    await main.gate.settle(reserved.value.id, {
+      requests: 1,
+      pages: 0,
+      tokens: 0,
+    });
+    expect(
+      storage.query(
+        "SELECT document_id, status FROM bud_entries WHERE id = ?",
+        [reserved.value.id],
+      ),
+    ).toEqual({ document_id: "doc-a", status: "settled" });
+
+    const blocked = await main.gate.reserve({
+      vendorId: "openai",
+      capability: "translation",
+      jobId: jobId("job-2"),
+      documentId: "doc-a",
+      requests: 1,
+      pages: 0,
+      tokens: 0,
+    });
+    expect(blocked.ok).toBe(false);
+
+    const other = await main.gate.reserve({
+      vendorId: "openai",
+      capability: "translation",
+      jobId: jobId("job-3"),
+      documentId: "doc-b",
+      requests: 1,
+      pages: 0,
+      tokens: 0,
+    });
+    expect(other.ok).toBe(true);
+    expect(
+      storage.query("SELECT document_id FROM bud_entries WHERE job_id = ?", [
+        "job-3",
+      ])?.document_id,
+    ).toBe("doc-b");
+    storage.close();
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it("stores null document_id when the gate omits documentId", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "oitest-budget-"));
+  try {
+    const storage = openBudget(root);
+    const main = createBudgetMain(storage, CLOCK, sequentialIds());
+    main.setBudgetLimits({
+      limits: {
+        ...defaultBudgetLimits(),
+        totalAmount: 20,
+        windows: { document: 1, day: 20, month: 20 },
+      },
+      prices: [
+        {
+          vendorId: "openai",
+          capability: "translation",
+          perRequest: 2,
+          perPage: null,
+          perToken: null,
+        },
+      ],
+    });
+    const reserved = await main.gate.reserve({
+      vendorId: "openai",
+      capability: "translation",
+      jobId: jobId("job-1"),
+      requests: 1,
+      pages: 0,
+      tokens: 0,
+    });
+    expect(reserved.ok).toBe(true);
+    expect(
+      storage.query("SELECT document_id FROM bud_entries WHERE job_id = ?", [
+        "job-1",
+      ])?.document_id,
+    ).toBeNull();
+    storage.close();
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+function jobId(value: string): JobId {
+  const parsed = parseJobId(value);
+  if (!parsed.ok) {
+    throw new Error(parsed.error.code);
+  }
+  return parsed.value;
+}
 
 function sequentialIds() {
   const state = { n: 0 };
