@@ -50,7 +50,12 @@ export function insertFormulaCrops<D extends MdDoc>(
   if (crops.length === 0) {
     return doc;
   }
-  const ordered = [...crops].sort((left, right) => right.at - left.at);
+  const ordered = crops
+    .map((crop, index) => ({ crop, index }))
+    .sort(
+      (left, right) => right.crop.at - left.crop.at || right.index - left.index,
+    )
+    .map((item) => item.crop);
   let blocks = doc.blocks;
   for (const crop of ordered) {
     blocks = insertIntoBlocks(blocks, crop);

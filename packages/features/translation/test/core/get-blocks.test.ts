@@ -186,6 +186,25 @@ it("orders blocks by the current reading order across pages", () => {
   ).toEqual(["p1-b", "p2-b"]);
 });
 
+it("omits stored blocks that are missing from currentBlocks", () => {
+  const env = setup();
+  env.store.writeBlock(successBlock({ sourceBlockId: "b-1" }));
+  env.store.writeBlock(
+    successBlock({ sourceBlockId: "b-2", markdown: "旧块。" }),
+  );
+  const result = env.getBlocks(
+    request({
+      currentBlocks: [
+        { sourceBlockId: "b-1", formulaDigest: "digest-1", formulas: [] },
+      ],
+    }),
+  );
+  expect(
+    result.ok && result.value.map((view) => view.latest.sourceBlockId),
+  ).toEqual(["b-1"]);
+  expect(result.ok && result.value[0]?.display).toBe("current");
+});
+
 it("filters to the requested sourceBlockIds", () => {
   const env = setup();
   env.store.writeBlock(successBlock({ sourceBlockId: "b-1" }));

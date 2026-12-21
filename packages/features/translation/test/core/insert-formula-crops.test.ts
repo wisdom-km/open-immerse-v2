@@ -55,6 +55,23 @@ it("inserts a page placeholder node for page_link crops", () => {
   });
 });
 
+it("keeps input order when two crops share the same markdown offset", () => {
+  const inserted = insertFormulaCrops(paragraphDoc("见图。"), [
+    cropAt("f1", 1, "a1"),
+    cropAt("f2", 1, "a2"),
+  ]);
+  expect(cropIds(inserted.blocks)).toEqual(["f1", "f2"]);
+});
+
+it("keeps input order when three crops share the same markdown offset", () => {
+  const inserted = insertFormulaCrops(paragraphDoc("见图。"), [
+    cropAt("f1", 1, "a1"),
+    cropAt("f2", 1, "a2"),
+    cropAt("f3", 1, "a3"),
+  ]);
+  expect(cropIds(inserted.blocks)).toEqual(["f1", "f2", "f3"]);
+});
+
 it("inserts multiple crops from later offsets so earlier positions stay stable", () => {
   const inserted = insertFormulaCrops(paragraphDoc("abcd"), [
     {
@@ -98,4 +115,24 @@ function paragraphDoc(text: string) {
 
 function textOf(block: { inline?: readonly { v?: string }[] } | undefined) {
   return block?.inline?.map((node) => node.v ?? "").join("") ?? "";
+}
+
+function cropAt(fragmentId: string, at: number, assetId: string) {
+  return {
+    fragmentId,
+    at,
+    display: "inline" as const,
+    kind: "crop" as const,
+    assetId,
+  };
+}
+
+function cropIds(
+  blocks: readonly { t: string; crop?: { fragmentId?: string } }[],
+) {
+  return blocks.flatMap((block) =>
+    block.t === "formula_crop" && block.crop?.fragmentId !== undefined
+      ? [block.crop.fragmentId]
+      : [],
+  );
 }

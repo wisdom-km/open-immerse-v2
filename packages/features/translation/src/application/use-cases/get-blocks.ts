@@ -74,7 +74,7 @@ function getBlocks(
     input.currentBlocks.map((block) => [block.sourceBlockId, block]),
   );
   const views: TranslationBlockView[] = [];
-  for (const sourceBlockId of orderedIds(deps.store, input)) {
+  for (const sourceBlockId of orderedIds(input)) {
     const view = viewForBlock(deps, input, sourceBlockId, currentById);
     if (view !== null) {
       views.push(view);
@@ -83,27 +83,12 @@ function getBlocks(
   return { ok: true, value: views };
 }
 
-function orderedIds(
-  store: TranslationStore,
-  input: GetBlocksInput,
-): readonly string[] {
+function orderedIds(input: GetBlocksInput): readonly string[] {
   const wanted =
     input.sourceBlockIds === undefined ? null : new Set(input.sourceBlockIds);
   const seen = new Set<string>();
   const ids: string[] = [];
   for (const block of input.currentBlocks) {
-    if (wanted !== null && !wanted.has(block.sourceBlockId)) {
-      continue;
-    }
-    if (!seen.has(block.sourceBlockId)) {
-      seen.add(block.sourceBlockId);
-      ids.push(block.sourceBlockId);
-    }
-  }
-  for (const block of store.listRevisionBlocks(
-    input.documentId,
-    input.revisionId,
-  )) {
     if (wanted !== null && !wanted.has(block.sourceBlockId)) {
       continue;
     }

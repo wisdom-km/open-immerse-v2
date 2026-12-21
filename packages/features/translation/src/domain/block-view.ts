@@ -31,7 +31,7 @@ export function projectBlockView<T extends ViewVersion>(
   const adopted = pickAdoptedVersion(versions);
   const digestSource = adopted ?? latest;
   const digestMismatch =
-    currentFormulaDigest !== undefined &&
+    currentFormulaDigest === undefined ||
     digestSource.formulaDigest !== currentFormulaDigest;
   if (digestMismatch) {
     return {
