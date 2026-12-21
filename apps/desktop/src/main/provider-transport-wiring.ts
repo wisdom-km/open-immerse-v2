@@ -1,32 +1,15 @@
-import {
-  createChatTransport,
-  type ChatImageSource,
-  type ChatTransport,
-  type ChatTransportDeps,
-} from "@oi/providers";
-
-export { createBudgetGate } from "@oi/feature-budget";
-
-type BudgetGate = ChatTransportDeps["budget"];
-type ChatApiFormat = ChatTransportDeps["record"]["format"];
-type EgressCheck = ChatTransportDeps["egress"];
-type ModelCapabilities = ChatTransportDeps["record"]["capabilities"];
-type ProviderAuthorizer = ChatTransportDeps["authorizer"];
-type ProviderRegistryRecord = ChatTransportDeps["record"];
-type AssetId = Parameters<ChatImageSource["read"]>[0];
+import type { LlmMultimodalProviderDeps } from "@oi/feature-parsing";
+import type { LlmTranslationProviderDeps } from "@oi/feature-translation/adapters";
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 
-export type ProviderFetch = (
-  url: string,
-  init: {
-    method: string;
-    headers: Record<string, string>;
-    body: string;
-    signal: AbortSignal;
-    redirect: "error";
-  },
-) => Promise<Response>;
+export type ProviderChatDeps = NonNullable<LlmTranslationProviderDeps["chat"]>;
+export type ProviderChatTransport = LlmMultimodalProviderDeps["transport"];
+export type ProviderBudget = LlmMultimodalProviderDeps["budget"];
+export type ProviderFetch = NonNullable<ProviderChatDeps["fetch"]>;
+export type ChatImageSource = ProviderChatDeps["images"];
+export type ChatApiFormat = ProviderChatDeps["record"]["format"];
+export type ModelCapabilities = ProviderChatDeps["record"]["capabilities"];
 
 export type StoredProviderBinding = Readonly<{
   vendorId: string;
@@ -40,8 +23,8 @@ export type StoredProviderBinding = Readonly<{
 
 export type ProviderTransportReady = Readonly<{
   status: "ready";
-  transport: ChatTransport;
-  record: ProviderRegistryRecord;
+  chat: ProviderChatDeps;
+  transport: ProviderChatTransport;
   vendorId: string;
   modelId: string;
   capability: string;
@@ -54,10 +37,11 @@ export type ProviderTransportResolution =
 export type ResolveProviderTransportInput = Readonly<{
   binding: StoredProviderBinding | null;
   readSecret: (slot: string) => string | undefined;
-  egress: EgressCheck;
-  budget: BudgetGate;
+  egress: ProviderChatDeps["egress"];
+  budget: ProviderBudget;
   images: ChatImageSource;
   capability: string;
+  createTransport: (chat: ProviderChatDeps) => ProviderChatTransport;
   timeoutMs?: number;
   fetch?: ProviderFetch;
 }>;
@@ -68,7 +52,9 @@ export type PageImageBytes = Readonly<{
 }>;
 
 export type MemoryPageImages = ChatImageSource & {
-  put(image: PageImageBytes): AssetId;
+  put(
+    image: PageImageBytes,
+  ): ReturnType<LlmMultimodalProviderDeps["images"]["put"]>;
 };
 
 /** 无配置时诚实返回 unconfigured，不创建可出网的 transport。 */
@@ -83,24 +69,11 @@ export function resolveProviderTransport(
   if (secret === undefined || secret.length === 0) {
     return { status: "unconfigured" };
   }
-  const record = recordFromBinding(binding);
+  const chat = chatFromBinding(input, binding);
   return {
     status: "ready",
-    transport: createChatTransport({
-      record,
-      authorizer: createProviderAuthorizer({
-        allowedHosts: binding.allowedHosts,
-        format: binding.format,
-        readSecret: input.readSecret,
-      }),
-      egress: input.egress,
-      budget: input.budget,
-      images: input.images,
-      timeoutMs: input.timeoutMs ?? DEFAULT_TIMEOUT_MS,
-      capability: input.capability,
-      ...(input.fetch === undefined ? {} : { fetch: input.fetch }),
-    }),
-    record,
+    chat,
+    transport: input.createTransport(chat),
     vendorId: binding.vendorId,
     modelId: binding.modelId,
     capability: input.capability,
@@ -111,7 +84,7 @@ export function createProviderAuthorizer(input: {
   readonly allowedHosts: readonly string[];
   readonly format: ChatApiFormat;
   readonly readSecret: (slot: string) => string | undefined;
-}): ProviderAuthorizer {
+}): ProviderChatDeps["authorizer"] {
   return {
     authorize(req) {
       if (!input.allowedHosts.includes(req.host)) {
@@ -135,7 +108,9 @@ export function createMemoryPageImages(): MemoryPageImages {
   return {
     put(image) {
       state.n += 1;
-      const id = `page-${String(image.page)}-${String(state.n)}` as AssetId;
+      const id = `page-${String(image.page)}-${String(state.n)}` as ReturnType<
+        LlmMultimodalProviderDeps["images"]["put"]
+      >;
       images.set(id, image.bytes);
       return id;
     },
@@ -169,6 +144,34 @@ export function asAbortSignal(
   return controller.signal;
 }
 
+function chatFromBinding(
+  input: ResolveProviderTransportInput,
+  binding: StoredProviderBinding,
+): ProviderChatDeps {
+  return {
+    record: {
+      vendorId: binding.vendorId,
+      format: binding.format,
+      baseUrl: binding.baseUrl,
+      allowedHosts: [...binding.allowedHosts],
+      modelId: binding.modelId,
+      capabilities: binding.capabilities,
+      credentialSlot: binding.credentialSlot,
+    },
+    authorizer: createProviderAuthorizer({
+      allowedHosts: binding.allowedHosts,
+      format: binding.format,
+      readSecret: input.readSecret,
+    }),
+    egress: input.egress,
+    budget: input.budget,
+    images: input.images,
+    timeoutMs: input.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+    capability: input.capability,
+    ...(input.fetch === undefined ? {} : { fetch: input.fetch }),
+  };
+}
+
 function bindingReady(binding: StoredProviderBinding): boolean {
   return (
     filled(binding.vendorId) &&
@@ -178,20 +181,6 @@ function bindingReady(binding: StoredProviderBinding): boolean {
     binding.allowedHosts.length > 0 &&
     binding.allowedHosts.every(filled)
   );
-}
-
-function recordFromBinding(
-  binding: StoredProviderBinding,
-): ProviderRegistryRecord {
-  return {
-    vendorId: binding.vendorId,
-    format: binding.format,
-    baseUrl: binding.baseUrl,
-    allowedHosts: [...binding.allowedHosts],
-    modelId: binding.modelId,
-    capabilities: binding.capabilities,
-    credentialSlot: binding.credentialSlot,
-  };
 }
 
 function authHeaders(

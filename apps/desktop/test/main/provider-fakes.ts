@@ -1,15 +1,9 @@
-import type {
-  BudgetGate,
-  BudgetRefusal,
-  EgressCheck,
-  Reservation,
-  ReserveRequest,
-  StoredTranslationBlock,
-  UsageReport,
-} from "../../../../packages/contracts/src/index.js";
 import type { TranslationStore } from "@oi/feature-translation";
 
 import type {
+  ProviderBudget,
+  ProviderChatDeps,
+  ProviderChatTransport,
   ProviderFetch,
   StoredProviderBinding,
 } from "../../src/main/provider-transport-wiring.js";
@@ -39,22 +33,24 @@ export function openaiBinding(
   };
 }
 
-export function allowEgress(): EgressCheck {
+export function allowEgress(): ProviderChatDeps["egress"] {
   return { check: () => Promise.resolve("allow") };
 }
 
-export function denyEgress(decision: "ask" | "refused"): EgressCheck {
+export function denyEgress(
+  decision: "ask" | "refused",
+): ProviderChatDeps["egress"] {
   return { check: () => Promise.resolve(decision) };
 }
 
-export type FakeBudget = BudgetGate & {
-  reserves: ReserveRequest[];
+export type FakeBudget = ProviderBudget & {
+  reserves: Parameters<ProviderBudget["reserve"]>[0][];
   settled: string[];
   released: string[];
 };
 
 export function createFakeBudget(options?: { refuse?: boolean }): FakeBudget {
-  const reserves: ReserveRequest[] = [];
+  const reserves: FakeBudget["reserves"] = [];
   const settled: string[] = [];
   const released: string[] = [];
   const state = { n: 0 };
@@ -65,20 +61,27 @@ export function createFakeBudget(options?: { refuse?: boolean }): FakeBudget {
     reserve(req) {
       reserves.push(req);
       if (options?.refuse === true) {
-        return Promise.resolve({ ok: false, error: exhausted() });
+        return Promise.resolve({
+          ok: false,
+          error: {
+            code: "budget_exhausted",
+            account: { vendorId: "openai", capability: "translation" },
+            limitKind: "requests",
+          },
+        });
       }
       state.n += 1;
       return Promise.resolve({
         ok: true,
-        value: { id: `res-${String(state.n)}` as Reservation["id"] },
+        value: { id: `res-${String(state.n)}` as never },
       });
     },
     settle(id) {
-      settled.push(id);
+      settled.push(String(id));
       return Promise.resolve();
     },
     release(id) {
-      released.push(id);
+      released.push(String(id));
       return Promise.resolve();
     },
   };
@@ -135,18 +138,122 @@ export function hangingFetch(): ProviderFetch {
     });
 }
 
+export function createFakeChatTransport(
+  chat: ProviderChatDeps,
+): ProviderChatTransport {
+  return {
+    async *send(request, reservation, signal) {
+      const decision = await chat.egress.check({
+        vendorId: chat.record.vendorId,
+        capability: chat.capability,
+        host: new URL(chat.record.baseUrl).host,
+      });
+      if (decision !== "allow") {
+        await chat.budget.release(reservation.id);
+        yield {
+          ok: false,
+          error: {
+            kind: "auth",
+            retryable: false,
+            retryAfterMs: null,
+            httpStatus: null,
+            vendorCode: null,
+            requestId: null,
+          },
+        };
+        return;
+      }
+      const fetchImpl = chat.fetch;
+      if (fetchImpl === undefined) {
+        yield {
+          ok: false,
+          error: {
+            kind: "service_failed",
+            retryable: true,
+            retryAfterMs: null,
+            httpStatus: null,
+            vendorCode: null,
+            requestId: null,
+          },
+        };
+        return;
+      }
+      try {
+        const response = await fetchImpl(`${chat.record.baseUrl}/chat`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(request),
+          signal: abortSignal(signal),
+          redirect: "error",
+        });
+        if (!response.ok) {
+          yield {
+            ok: false,
+            error: {
+              kind: "service_failed",
+              retryable: true,
+              retryAfterMs: null,
+              httpStatus: response.status,
+              vendorCode: null,
+              requestId: null,
+            },
+          };
+          return;
+        }
+        const payload = (await response.json()) as {
+          choices?: Array<{ message?: { content?: string } }>;
+        };
+        await chat.budget.settle(reservation.id, {
+          requests: 1,
+          pages: 0,
+          tokens: 9,
+        });
+        yield {
+          ok: true,
+          value: {
+            textDelta: payload.choices?.[0]?.message?.content ?? "",
+            done: true,
+          },
+        };
+      } catch {
+        if (signal?.aborted === true) {
+          yield {
+            ok: false,
+            error: {
+              kind: "timeout",
+              retryable: false,
+              retryAfterMs: null,
+              httpStatus: null,
+              vendorCode: null,
+              requestId: null,
+            },
+          };
+          return;
+        }
+        yield {
+          ok: false,
+          error: {
+            kind: "service_failed",
+            retryable: true,
+            retryAfterMs: null,
+            httpStatus: null,
+            vendorCode: null,
+            requestId: null,
+          },
+        };
+      }
+    },
+  };
+}
+
 export function createMemoryStore(): TranslationStore {
-  const blocks = new Map<string, StoredTranslationBlock>();
+  const blocks = new Map<
+    string,
+    NonNullable<ReturnType<TranslationStore["readBlock"]>>
+  >();
   const cache = new Map<
     string,
-    {
-      cacheKey: string;
-      markdown: string;
-      crops: StoredTranslationBlock["crops"];
-      check: StoredTranslationBlock["check"];
-      model: StoredTranslationBlock["model"];
-      createdAt: string;
-    }
+    NonNullable<ReturnType<TranslationStore["readCache"]>>
   >();
   return {
     readBlock(documentId, revisionId, sourceBlockId, version) {
@@ -188,12 +295,17 @@ export function createMemoryStore(): TranslationStore {
   };
 }
 
-function exhausted(): BudgetRefusal {
-  return {
-    code: "budget_exhausted",
-    account: { vendorId: "openai", capability: "translation" },
-    limitKind: "requests",
-  };
+function abortSignal(
+  signal: { readonly aborted: boolean } | undefined,
+): AbortSignal {
+  if (signal !== undefined && "addEventListener" in signal) {
+    return signal as AbortSignal;
+  }
+  const controller = new AbortController();
+  if (signal?.aborted === true) {
+    controller.abort();
+  }
+  return controller.signal;
 }
 
 function blockKey(
@@ -204,5 +316,3 @@ function blockKey(
 ): string {
   return `${documentId}\0${revisionId}\0${sourceBlockId}\0${String(version)}`;
 }
-
-export type { UsageReport };

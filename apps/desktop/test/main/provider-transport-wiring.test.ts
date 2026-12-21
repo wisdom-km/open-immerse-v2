@@ -8,6 +8,7 @@ import {
   TEST_SECRET,
   allowEgress,
   createFakeBudget,
+  createFakeChatTransport,
   denyEgress,
   mockFetch,
   openaiBinding,
@@ -23,6 +24,7 @@ it("returns unconfigured and sends zero requests when binding is missing", () =>
     budget: createFakeBudget(),
     images: createMemoryPageImages(),
     capability: "multimodal",
+    createTransport: createFakeChatTransport,
     fetch: mocked.fetch,
   });
   expect(resolved).toEqual({ status: "unconfigured" });
@@ -37,6 +39,7 @@ it("returns unconfigured when the stored credential slot has no secret", () => {
     budget: createFakeBudget(),
     images: createMemoryPageImages(),
     capability: "multimodal",
+    createTransport: createFakeChatTransport,
   });
   expect(resolved.status).toBe("unconfigured");
 });
@@ -51,6 +54,7 @@ it("sends a chat request through ChatTransport when configured", async () => {
     budget,
     images: createMemoryPageImages(),
     capability: "translation",
+    createTransport: createFakeChatTransport,
     fetch: mocked.fetch,
     timeoutMs: 1000,
   });
@@ -96,6 +100,7 @@ it("sends zero requests when egress refuses the host", async () => {
     budget,
     images: createMemoryPageImages(),
     capability: "translation",
+    createTransport: createFakeChatTransport,
     fetch: mocked.fetch,
     timeoutMs: 1000,
   });

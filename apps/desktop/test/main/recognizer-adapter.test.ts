@@ -9,6 +9,7 @@ import {
   TEST_SECRET,
   allowEgress,
   createFakeBudget,
+  createFakeChatTransport,
   hangingFetch,
   mockFetch,
   openaiBinding,
@@ -54,6 +55,7 @@ it("returns normalized blocks when the multimodal provider succeeds", async () =
         budget,
         images,
         capability: "multimodal",
+        createTransport: createFakeChatTransport,
         fetch: mocked.fetch,
         timeoutMs: 1000,
       }),
@@ -85,6 +87,7 @@ it("rejects without sending when the multimodal service is unconfigured", async 
         budget: createFakeBudget(),
         images: emptyChatImages(),
         capability: "multimodal",
+        createTransport: createFakeChatTransport,
         fetch: mocked.fetch,
       }),
   });
@@ -113,6 +116,7 @@ it("returns budget_exhausted and sends zero requests when reserve is refused", a
         budget,
         images,
         capability: "multimodal",
+        createTransport: createFakeChatTransport,
         fetch: mocked.fetch,
         timeoutMs: 1000,
       }),
@@ -142,6 +146,7 @@ it("returns cancelled when the signal is already aborted", async () => {
         budget,
         images,
         capability: "multimodal",
+        createTransport: createFakeChatTransport,
         fetch: mocked.fetch,
         timeoutMs: 1000,
       }),
@@ -171,6 +176,7 @@ it("maps provider HTTP failure to provider_failed", async () => {
         budget,
         images,
         capability: "multimodal",
+        createTransport: createFakeChatTransport,
         fetch: () =>
           Promise.resolve(
             new Response("nope", {
@@ -206,6 +212,7 @@ it("aborts an in-flight recognize call when the signal fires", async () => {
         budget,
         images,
         capability: "multimodal",
+        createTransport: createFakeChatTransport,
         fetch: hangingFetch(),
         timeoutMs: 5000,
       }),

@@ -9,6 +9,7 @@ import {
   TEST_SECRET,
   allowEgress,
   createFakeBudget,
+  createFakeChatTransport,
   createMemoryStore,
   hangingFetch,
   mockFetch,
@@ -46,6 +47,7 @@ it("translates translatable blocks and reports complete", async () => {
         budget,
         images: emptyChatImages(),
         capability: "translation",
+        createTransport: createFakeChatTransport,
         fetch: mocked.fetch,
         timeoutMs: 1000,
       }),
@@ -83,6 +85,7 @@ it("rejects without sending when translation is unconfigured", async () => {
         budget: createFakeBudget(),
         images: emptyChatImages(),
         capability: "translation",
+        createTransport: createFakeChatTransport,
         fetch: mocked.fetch,
       }),
   });
@@ -113,6 +116,7 @@ it("returns budget_exhausted at block reserve and sends zero requests", async ()
         budget,
         images: emptyChatImages(),
         capability: "translation",
+        createTransport: createFakeChatTransport,
         fetch: mocked.fetch,
         timeoutMs: 1000,
       }),
@@ -143,6 +147,7 @@ it("returns cancelled when the signal is already aborted", async () => {
         budget: createFakeBudget(),
         images: emptyChatImages(),
         capability: "translation",
+        createTransport: createFakeChatTransport,
         fetch: mocked.fetch,
       }),
   });
@@ -175,6 +180,7 @@ it("marks the page failed when the provider returns an HTTP error", async () => 
         budget,
         images: emptyChatImages(),
         capability: "translation",
+        createTransport: createFakeChatTransport,
         fetch: () =>
           Promise.resolve(
             new Response("nope", {
@@ -214,6 +220,7 @@ it("stops remaining blocks after budget_exhausted under concurrency", async () =
         budget,
         images: emptyChatImages(),
         capability: "translation",
+        createTransport: createFakeChatTransport,
         fetch: mocked.fetch,
         timeoutMs: 1000,
       }),
@@ -249,6 +256,7 @@ it("aborts an in-flight translation when the signal fires", async () => {
         budget,
         images: emptyChatImages(),
         capability: "translation",
+        createTransport: createFakeChatTransport,
         fetch: hangingFetch(),
         timeoutMs: 5000,
       }),

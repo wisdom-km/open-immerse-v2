@@ -19,10 +19,7 @@ import type {
   TranslationScheduler,
 } from "./ingest-local-types.js";
 import { createParseJobIds, type ParseJobIds } from "./parse-job-ids.js";
-import {
-  asAbortSignal,
-  type ProviderTransportResolution,
-} from "./provider-transport-wiring.js";
+import type { ProviderTransportResolution } from "./provider-transport-wiring.js";
 
 const DEFAULT_CONCURRENCY = 2;
 const SOURCE_KINDS: ReadonlySet<string> = new Set([
@@ -112,15 +109,7 @@ async function runTranslatePage(
   blocks: ReturnType<typeof pageBlocks>,
 ) {
   const provider = createLlmTranslationProvider({
-    transport: {
-      send(request, reservation, signal) {
-        return resolved.transport.send(
-          request,
-          reservation,
-          asAbortSignal(signal),
-        );
-      },
-    },
+    chat: resolved.chat,
   });
   const page = createTranslatePage(
     createTranslateBlock({
