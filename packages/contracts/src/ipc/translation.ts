@@ -11,8 +11,10 @@ import type { IpcCommandResult } from "./descriptor.js";
 import {
   ALREADY_RETRANSLATING,
   BLOCK_NOT_TRANSLATABLE,
+  BUDGET_CAP_UNSET,
   BUDGET_EXHAUSTED,
   CONSENT_REQUIRED,
+  EGRESS_REFUSED,
   NOT_FOUND,
   PROVIDER_NOT_CONFIGURED,
   REVISION_STALE,
@@ -41,6 +43,10 @@ const budgetExhausted = {
   code: BUDGET_EXHAUSTED,
   retryable: false as const,
 };
+const budgetCapUnset = {
+  code: BUDGET_CAP_UNSET,
+  retryable: false as const,
+};
 const revisionStale = {
   code: REVISION_STALE,
   retryable: false as const,
@@ -48,6 +54,10 @@ const revisionStale = {
 };
 const consentRequired = {
   code: CONSENT_REQUIRED,
+  retryable: false as const,
+};
+const egressRefused = {
+  code: EGRESS_REFUSED,
   retryable: false as const,
 };
 const blockNotTranslatable = {
@@ -140,7 +150,9 @@ export const startDocument = {
     notFound,
     providerNotConfigured,
     budgetExhausted,
+    budgetCapUnset,
     consentRequired,
+    egressRefused,
     revisionStale,
     ...ipcTransportErrors,
   ] as const,
@@ -180,7 +192,9 @@ export const retranslateBlock = {
     notFound,
     providerNotConfigured,
     budgetExhausted,
+    budgetCapUnset,
     consentRequired,
+    egressRefused,
     revisionStale,
     blockNotTranslatable,
     alreadyRetranslating,
