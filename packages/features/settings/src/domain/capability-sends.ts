@@ -6,7 +6,9 @@ export type CapabilitySendProfile = Readonly<{
   sends: readonly EgressSendKind[];
 }>;
 
-const PROFILES: Readonly<Record<AiServiceCapability, CapabilitySendProfile>> = {
+const PROFILES: Readonly<
+  Partial<Record<AiServiceCapability, CapabilitySendProfile>>
+> = {
   multimodal: {
     id: "multimodal",
     name: "多模态",

@@ -84,6 +84,11 @@ const setEgressPromptEnabledResponse = Type.Object(
   closed,
 );
 
+const getEgressPromptEnabledResponse = Type.Object(
+  { enabled: Type.Boolean() },
+  closed,
+);
+
 const listEgressDestinationsResponse = Type.Array(egressDestinationSchema);
 
 export const answerEgressConsent = {
@@ -125,6 +130,17 @@ export const setEgressPromptEnabled = {
   transport: "invoke" as const,
 };
 
+/** 只读。与 setEgressPromptEnabled 的返回形状对称，供设置 › 隐私与数据读取开关初值。 */
+export const getEgressPromptEnabled = {
+  channel: "settings.getEgressPromptEnabled" as const,
+  kind: "command" as const,
+  response: getEgressPromptEnabledResponse,
+  errors: ipcTransportErrors,
+  idempotent: true as const,
+  expose: false as const,
+  transport: "invoke" as const,
+};
+
 export const listEgressDestinations = {
   channel: "settings.listEgressDestinations" as const,
   kind: "command" as const,
@@ -148,6 +164,7 @@ export const settingsIpc = [
   answerEgressConsent,
   withdrawEgressConsent,
   setEgressPromptEnabled,
+  getEgressPromptEnabled,
   listEgressDestinations,
   onEgressConsentRequired,
 ] as const;
