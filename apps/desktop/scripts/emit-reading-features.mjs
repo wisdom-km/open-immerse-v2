@@ -1,5 +1,13 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
@@ -8,22 +16,45 @@ import { fileURLToPath } from "node:url";
 const desktopRoot = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(desktopRoot, "../../..");
 const tscJs = path.join(repoRoot, "node_modules/typescript/bin/tsc");
+const providersSrcImport = "../../../../providers/src/index.js";
+const providersDistImport = "../../../../providers/dist/index.js";
 
-emitFeature("translation");
-emitFeature("parsing");
+emitTree({
+  srcRoot: path.join(repoRoot, "packages/providers/src"),
+  dist: path.join(repoRoot, "packages/providers/dist"),
+  emittedFromSrc: path.join("packages/providers/src"),
+  label: "providers",
+});
+emitTree({
+  srcRoot: path.join(repoRoot, "packages/features/translation/src"),
+  dist: path.join(repoRoot, "packages/features/translation/dist"),
+  emittedFromSrc: path.join("packages/features/translation/src"),
+  label: "translation",
+});
+emitTree({
+  srcRoot: path.join(repoRoot, "packages/features/parsing/src"),
+  dist: path.join(repoRoot, "packages/features/parsing/dist"),
+  emittedFromSrc: path.join("packages/features/parsing/src"),
+  label: "parsing",
+});
+rewriteTranslationProviderImports(
+  path.join(repoRoot, "packages/features/translation/dist"),
+);
 
-function emitFeature(name) {
-  const srcRoot = path.join(repoRoot, "packages/features", name, "src");
-  const files = listTs(srcRoot).filter(
+function emitTree(input) {
+  const files = listTs(input.srcRoot).filter(
     (file) => !file.includes(`${path.sep}testing${path.sep}`),
   );
   if (files.length === 0) {
-    fail(`no TypeScript sources for ${name}`);
+    fail(`no TypeScript sources for ${input.label}`);
   }
   if (!existsSync(tscJs)) {
     fail(`missing TypeScript compiler at ${tscJs}`);
   }
-  const staging = path.join(tmpdir(), `oi-emit-${name}-${String(process.pid)}`);
+  const staging = path.join(
+    tmpdir(),
+    `oi-emit-${input.label}-${String(process.pid)}`,
+  );
   rmSync(staging, { recursive: true, force: true });
   mkdirSync(staging, { recursive: true });
   const result = spawnSync(
@@ -66,23 +97,43 @@ function emitFeature(name) {
     rmSync(staging, { recursive: true, force: true });
     process.exit(result.status === null ? 1 : result.status);
   }
-  const emitted = path.join(staging, "packages/features", name, "src");
-  const dist = path.join(repoRoot, "packages/features", name, "dist");
-  rmSync(dist, { recursive: true, force: true });
-  mkdirSync(dist, { recursive: true });
-  cpSync(emitted, dist, { recursive: true });
+  const emitted = path.join(staging, input.emittedFromSrc);
+  rmSync(input.dist, { recursive: true, force: true });
+  mkdirSync(input.dist, { recursive: true });
+  cpSync(emitted, input.dist, { recursive: true });
   rmSync(staging, { recursive: true, force: true });
 }
 
+function rewriteTranslationProviderImports(directory) {
+  for (const file of listJs(directory)) {
+    const source = readFileSync(file, "utf8");
+    if (!source.includes(providersSrcImport)) {
+      continue;
+    }
+    writeFileSync(
+      file,
+      source.replaceAll(providersSrcImport, providersDistImport),
+    );
+  }
+}
+
 function listTs(directory) {
+  return listBySuffix(directory, ".ts");
+}
+
+function listJs(directory) {
+  return listBySuffix(directory, ".js");
+}
+
+function listBySuffix(directory, suffix) {
   const found = [];
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const next = path.join(directory, entry.name);
     if (entry.isDirectory()) {
-      found.push(...listTs(next));
+      found.push(...listBySuffix(next, suffix));
       continue;
     }
-    if (entry.isFile() && entry.name.endsWith(".ts")) {
+    if (entry.isFile() && entry.name.endsWith(suffix)) {
       found.push(next);
     }
   }
