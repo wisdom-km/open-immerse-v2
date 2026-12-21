@@ -178,7 +178,10 @@ function amountExceeded(
       amount: accountTotals(snapshot, request, null).amount,
     },
     {
-      cap: tighter(snapshot.limits.windows.document, caps.windows.document),
+      cap:
+        request.documentId === null
+          ? null
+          : tighter(snapshot.limits.windows.document, caps.windows.document),
       amount: documentAmount(snapshot, request),
     },
     {
