@@ -1,0 +1,146 @@
+import { spawnSync } from "node:child_process";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import process from "node:process";
+import { fileURLToPath } from "node:url";
+
+const desktopRoot = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(desktopRoot, "../../..");
+const tscJs = path.join(repoRoot, "node_modules/typescript/bin/tsc");
+const providersSrcImport = "../../../../providers/src/index.js";
+const providersDistImport = "../../../../providers/dist/index.js";
+
+emitTree({
+  srcRoot: path.join(repoRoot, "packages/providers/src"),
+  dist: path.join(repoRoot, "packages/providers/dist"),
+  emittedFromSrc: path.join("packages/providers/src"),
+  label: "providers",
+});
+emitTree({
+  srcRoot: path.join(repoRoot, "packages/features/translation/src"),
+  dist: path.join(repoRoot, "packages/features/translation/dist"),
+  emittedFromSrc: path.join("packages/features/translation/src"),
+  label: "translation",
+});
+emitTree({
+  srcRoot: path.join(repoRoot, "packages/features/parsing/src"),
+  dist: path.join(repoRoot, "packages/features/parsing/dist"),
+  emittedFromSrc: path.join("packages/features/parsing/src"),
+  label: "parsing",
+});
+rewriteTranslationProviderImports(
+  path.join(repoRoot, "packages/features/translation/dist"),
+);
+
+function emitTree(input) {
+  const files = listTs(input.srcRoot).filter(
+    (file) => !file.includes(`${path.sep}testing${path.sep}`),
+  );
+  if (files.length === 0) {
+    fail(`no TypeScript sources for ${input.label}`);
+  }
+  if (!existsSync(tscJs)) {
+    fail(`missing TypeScript compiler at ${tscJs}`);
+  }
+  const staging = path.join(
+    tmpdir(),
+    `oi-emit-${input.label}-${String(process.pid)}`,
+  );
+  rmSync(staging, { recursive: true, force: true });
+  mkdirSync(staging, { recursive: true });
+  const result = spawnSync(
+    process.execPath,
+    [
+      tscJs,
+      "--strict",
+      "--noUncheckedIndexedAccess",
+      "--exactOptionalPropertyTypes",
+      "--noImplicitOverride",
+      "--noFallthroughCasesInSwitch",
+      "--useUnknownInCatchVariables",
+      "--verbatimModuleSyntax",
+      "--module",
+      "nodenext",
+      "--moduleResolution",
+      "nodenext",
+      "--target",
+      "ES2023",
+      "--lib",
+      "ES2023",
+      "--skipLibCheck",
+      "--isolatedModules",
+      "--ignoreConfig",
+      "--types",
+      "node",
+      "--outDir",
+      staging,
+      "--rootDir",
+      repoRoot,
+      ...files,
+    ],
+    { cwd: repoRoot, stdio: "inherit" },
+  );
+  if (result.error !== undefined) {
+    rmSync(staging, { recursive: true, force: true });
+    fail(result.error.message);
+  }
+  if ((result.status ?? 1) !== 0) {
+    rmSync(staging, { recursive: true, force: true });
+    process.exit(result.status === null ? 1 : result.status);
+  }
+  const emitted = path.join(staging, input.emittedFromSrc);
+  rmSync(input.dist, { recursive: true, force: true });
+  mkdirSync(input.dist, { recursive: true });
+  cpSync(emitted, input.dist, { recursive: true });
+  rmSync(staging, { recursive: true, force: true });
+}
+
+function rewriteTranslationProviderImports(directory) {
+  for (const file of listJs(directory)) {
+    const source = readFileSync(file, "utf8");
+    if (!source.includes(providersSrcImport)) {
+      continue;
+    }
+    writeFileSync(
+      file,
+      source.replaceAll(providersSrcImport, providersDistImport),
+    );
+  }
+}
+
+function listTs(directory) {
+  return listBySuffix(directory, ".ts");
+}
+
+function listJs(directory) {
+  return listBySuffix(directory, ".js");
+}
+
+function listBySuffix(directory, suffix) {
+  const found = [];
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const next = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      found.push(...listBySuffix(next, suffix));
+      continue;
+    }
+    if (entry.isFile() && entry.name.endsWith(suffix)) {
+      found.push(next);
+    }
+  }
+  return found;
+}
+
+function fail(message) {
+  process.stderr.write(`${message}\n`);
+  process.exit(1);
+}

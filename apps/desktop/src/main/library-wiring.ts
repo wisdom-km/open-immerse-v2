@@ -56,6 +56,10 @@ import {
   openDocumentChannel,
   openDocumentHandler,
 } from "./open-document-wiring.js";
+import {
+  createReadingPipeline,
+  readingPipelineCommandHandlers,
+} from "./reading-pipeline-wiring.js";
 
 export function startLibrary(
   dataRoot: string,
@@ -81,13 +85,18 @@ export function startLibrary(
     register ?? registerReadingAsset,
     markdown.lookupAsset,
   );
+  const pipeline = createReadingPipeline(main);
   app.on("will-quit", () => {
+    pipeline.close();
     markdown.closeHost();
     main.close();
   });
   const installed = installApplicationMenu(epoch);
   void installed.ready.catch(() => undefined);
-  const commands = hostCommands(main, markdown, events, diagnostics);
+  const commands = withReadingPipeline(
+    hostCommands(main, markdown, events, diagnostics),
+    pipeline,
+  );
   if (epoch === undefined) return commands;
   return withViewMenu(commands, epoch, installed.gate);
 }
@@ -131,6 +140,17 @@ function hostCommands(
     (filePath) => main.handlers.importDropped(filePath),
     markdown,
   ).commands;
+}
+
+function withReadingPipeline(
+  commands: ReadonlyMap<string, IpcCommandHandler>,
+  pipeline: ReturnType<typeof createReadingPipeline>,
+): ReadonlyMap<string, IpcCommandHandler> {
+  const merged = new Map(commands);
+  for (const [channel, handler] of readingPipelineCommandHandlers(pipeline)) {
+    merged.set(channel, handler);
+  }
+  return merged;
 }
 
 function withMarkdownCommands(

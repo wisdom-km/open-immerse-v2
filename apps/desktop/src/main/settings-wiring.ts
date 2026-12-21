@@ -1,5 +1,6 @@
 import {
   createFileSecretStore,
+  createSettingsEgressCore,
   createSettingsParseHandlers,
 } from "@oi/feature-settings/main";
 import type { AppStorage } from "@oi/platform-node";
@@ -21,6 +22,7 @@ function unavailableSettings(): ReadonlyMap<string, IpcCommandHandler> {
     ["parsing.getParseCapabilities", threw],
     ["settings.getParseServiceStatus", threw],
     ["settings.saveParseService", threw],
+    ["settings.getEgressPromptEnabled", threw],
   ]);
 }
 
@@ -44,7 +46,22 @@ function liveSettings(
   commands.set("settings.saveParseService", (payload: unknown) =>
     handlers.saveParseService(payload),
   );
+  commands.set("settings.getEgressPromptEnabled", () =>
+    readEgressPromptEnabled(storage),
+  );
   return commands;
+}
+
+function readEgressPromptEnabled(storage: AppStorage): Promise<unknown> {
+  const core = createSettingsEgressCore(storage, {
+    consentRequired() {
+      return undefined;
+    },
+  });
+  return Promise.resolve({
+    ok: true,
+    value: { enabled: core.promptEnabled() },
+  });
 }
 
 function threw(): Promise<unknown> {

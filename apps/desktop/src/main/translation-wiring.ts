@@ -1,0 +1,366 @@
+import { renderMarkdown } from "@oi/feature-markdown";
+import {
+  createGetBlocks,
+  type GetBlocks,
+  type RetranslateBlock,
+  type TranslationStore,
+} from "@oi/feature-translation";
+import {
+  applyTranslationMigrations,
+  createSqliteTranslationStore,
+} from "@oi/feature-translation/adapters";
+import type { AppStorage } from "@oi/platform-node";
+
+import type { DocumentPipelineLock } from "./document-pipeline-lock.js";
+import type { PageAdopter } from "./ingest-local-types.js";
+import type { IpcCommandHandler } from "./ipc/ipc-router.js";
+import { createParseJobIds, type ParseJobIds } from "./parse-job-ids.js";
+import { readCurrentBlocks } from "./translation-current-blocks.js";
+
+export const getBlocksChannel = "translation.getBlocks";
+export const retranslateBlockChannel = "translation.retranslateBlock";
+
+export type TranslationHost = {
+  readonly getBlocks: GetBlocks;
+  readonly store: TranslationStore | null;
+  readonly readBlocks: (input: {
+    readonly documentId: string;
+    readonly revisionId: string;
+    readonly sourceBlockIds?: readonly string[];
+  }) => unknown;
+  readonly retranslate: (payload: unknown) => Promise<unknown>;
+  readonly close: () => void;
+};
+
+export type TranslationHostOptions = {
+  readonly storage: AppStorage | null;
+  readonly adopter: PageAdopter;
+  readonly lock: DocumentPipelineLock;
+  readonly store?: TranslationStore;
+  readonly retranslateBlock?: RetranslateBlock;
+};
+
+export function createTranslationHost(
+  options: TranslationHostOptions,
+): TranslationHost {
+  const store = openStore(options);
+  const jobIds = createParseJobIds("retranslate");
+  const getBlocks = createGetBlocks({
+    store: store ?? emptyStore(),
+    markdown: {
+      render(text, context) {
+        return renderMarkdown(text, context);
+      },
+    },
+  });
+  return {
+    getBlocks,
+    store,
+    readBlocks(input) {
+      return readBlocks(options.adopter, getBlocks, input);
+    },
+    retranslate(payload) {
+      return runRetranslate(options, jobIds, payload);
+    },
+    close() {
+      return undefined;
+    },
+  };
+}
+
+export function translationCommandHandlers(
+  host: TranslationHost,
+): ReadonlyMap<string, IpcCommandHandler> {
+  return new Map([
+    [
+      getBlocksChannel,
+      (payload) => Promise.resolve(host.readBlocks(asGet(payload))),
+    ],
+    [retranslateBlockChannel, (payload) => host.retranslate(payload)],
+  ]);
+}
+
+function readBlocks(
+  adopter: PageAdopter,
+  getBlocks: GetBlocks,
+  input: {
+    readonly documentId: string;
+    readonly revisionId: string;
+    readonly sourceBlockIds?: readonly string[];
+  },
+): unknown {
+  const view = readCurrentBlocks(adopter, input.documentId, input.revisionId);
+  const result = getBlocks({
+    documentId: input.documentId,
+    revisionId: input.revisionId,
+    currentRevisionId: view.currentRevisionId,
+    currentBlocks: view.currentBlocks,
+    ...(input.sourceBlockIds === undefined
+      ? {}
+      : { sourceBlockIds: input.sourceBlockIds }),
+  });
+  if (!result.ok) {
+    return {
+      ok: false,
+      error: {
+        code: result.error.code,
+        retryable: false,
+        ...(result.error.code === "revision_stale"
+          ? { detail: { currentRevisionId: result.error.currentRevisionId } }
+          : {}),
+      },
+    };
+  }
+  return { ok: true, value: result.value };
+}
+
+function openStore(options: TranslationHostOptions): TranslationStore | null {
+  if (options.store !== undefined) {
+    return options.store;
+  }
+  if (options.storage === null) {
+    return null;
+  }
+  applyTranslationMigrations(options.storage);
+  return createSqliteTranslationStore(options.storage);
+}
+
+async function runRetranslate(
+  options: TranslationHostOptions,
+  jobIds: ParseJobIds,
+  payload: unknown,
+): Promise<unknown> {
+  const request = asRetranslate(payload);
+  if (request === null) {
+    return fail("invalid_payload");
+  }
+  const jobId = jobIds.next();
+  const abort = new AbortController();
+  if (
+    !options.lock.tryBegin(request.documentId, {
+      jobId,
+      abort,
+      kind: "retranslate",
+    })
+  ) {
+    return alreadyRetranslating();
+  }
+  try {
+    return await retranslateHeld(options, request, jobId);
+  } finally {
+    options.lock.end(request.documentId, jobId);
+  }
+}
+
+async function retranslateHeld(
+  options: TranslationHostOptions,
+  request: {
+    readonly documentId: string;
+    readonly revisionId: string;
+    readonly sourceBlockId: string;
+  },
+  jobId: string,
+): Promise<unknown> {
+  const current = currentBlock(options.adopter, request);
+  if (current === null) {
+    return fail("not_found");
+  }
+  if (current.revisionId !== request.revisionId) {
+    return {
+      ok: false,
+      error: {
+        code: "revision_stale",
+        retryable: false,
+        detail: { currentRevisionId: current.revisionId },
+      },
+    };
+  }
+  if (options.retranslateBlock === undefined) {
+    return fail("provider_not_configured");
+  }
+  const result = await options.retranslateBlock({
+    documentId: request.documentId,
+    revisionId: request.revisionId,
+    currentRevisionId: current.revisionId,
+    sourceBlockId: request.sourceBlockId,
+    blockKind: current.kind,
+    sourceText: current.text,
+    jobId,
+    vendorId: "unconfigured",
+    capability: "translate",
+    providerId: "unconfigured",
+    modelId: "unconfigured",
+    targetLang: "zh-CN",
+    polish: false,
+    contextBefore: "",
+    contextAfter: "",
+  });
+  return mapRetranslate(result);
+}
+
+function alreadyRetranslating(): unknown {
+  return {
+    ok: false,
+    error: {
+      code: "already_retranslating",
+      retryable: false,
+      detail: { version: 1 },
+    },
+  };
+}
+
+function currentBlock(
+  adopter: PageAdopter,
+  request: {
+    readonly documentId: string;
+    readonly sourceBlockId: string;
+  },
+): {
+  readonly revisionId: string;
+  readonly kind: Parameters<RetranslateBlock>[0]["blockKind"];
+  readonly text: string;
+} | null {
+  const listed = adopter.listAdopted(request.documentId);
+  if (!listed.ok) {
+    return null;
+  }
+  for (const page of listed.value) {
+    const block = page.blocks.find(
+      (item) => item.blockId === request.sourceBlockId,
+    );
+    if (block !== undefined) {
+      return {
+        revisionId: page.revisionId,
+        kind: sourceKind(block.kind),
+        text: block.text ?? "",
+      };
+    }
+  }
+  return null;
+}
+
+function mapRetranslate(
+  result: Awaited<ReturnType<RetranslateBlock>>,
+): unknown {
+  if (!result.ok) {
+    if (result.error.code === "already_retranslating") {
+      return {
+        ok: false,
+        error: {
+          code: "already_retranslating",
+          retryable: false,
+          detail: { version: result.error.version },
+        },
+      };
+    }
+    if (result.error.code === "revision_stale") {
+      return {
+        ok: false,
+        error: {
+          code: "revision_stale",
+          retryable: false,
+          detail: { currentRevisionId: result.error.currentRevisionId },
+        },
+      };
+    }
+    return fail(result.error.code);
+  }
+  return { ok: true, value: { version: result.value.block.version } };
+}
+
+function asGet(payload: unknown): {
+  readonly documentId: string;
+  readonly revisionId: string;
+  readonly sourceBlockIds?: readonly string[];
+} {
+  if (!isRecord(payload)) {
+    return { documentId: "", revisionId: "" };
+  }
+  const documentId =
+    typeof payload.documentId === "string" ? payload.documentId : "";
+  const revisionId =
+    typeof payload.revisionId === "string" ? payload.revisionId : "";
+  if (!Array.isArray(payload.sourceBlockIds)) {
+    return { documentId, revisionId };
+  }
+  return {
+    documentId,
+    revisionId,
+    sourceBlockIds: payload.sourceBlockIds.filter(
+      (item): item is string => typeof item === "string",
+    ),
+  };
+}
+
+function asRetranslate(payload: unknown): {
+  readonly documentId: string;
+  readonly revisionId: string;
+  readonly sourceBlockId: string;
+} | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+  if (
+    typeof payload.documentId !== "string" ||
+    typeof payload.revisionId !== "string" ||
+    typeof payload.sourceBlockId !== "string"
+  ) {
+    return null;
+  }
+  return {
+    documentId: payload.documentId,
+    revisionId: payload.revisionId,
+    sourceBlockId: payload.sourceBlockId,
+  };
+}
+
+function emptyStore(): TranslationStore {
+  return {
+    readBlock() {
+      return undefined;
+    },
+    listBlockVersions() {
+      return [];
+    },
+    listRevisionBlocks() {
+      return [];
+    },
+    writeBlock() {
+      return undefined;
+    },
+    readCache() {
+      return undefined;
+    },
+    writeCache() {
+      return undefined;
+    },
+  };
+}
+
+function sourceKind(
+  kind: string,
+): Parameters<RetranslateBlock>[0]["blockKind"] {
+  if (
+    kind === "caption" ||
+    kind === "heading" ||
+    kind === "paragraph" ||
+    kind === "quote" ||
+    kind === "footnote" ||
+    kind === "list_item" ||
+    kind === "table" ||
+    kind === "figure" ||
+    kind === "formula_inline" ||
+    kind === "formula_display"
+  ) {
+    return kind;
+  }
+  return "other";
+}
+
+function fail(code: string): unknown {
+  return { ok: false, error: { code, retryable: false } };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
