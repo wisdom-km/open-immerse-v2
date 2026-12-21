@@ -12,6 +12,7 @@ import type {
 import { ipcTransportErrors } from "../src/ipc/error-codes.js";
 import {
   answerEgressConsent,
+  getEgressPromptEnabled,
   listEgressDestinations,
   onEgressConsentRequired,
   settingsIpc,
@@ -23,6 +24,7 @@ const idempotentByChannel = {
   "settings.answerEgressConsent": false,
   "settings.withdrawEgressConsent": false,
   "settings.setEgressPromptEnabled": true,
+  "settings.getEgressPromptEnabled": true,
   "settings.listEgressDestinations": true,
 } as const;
 
@@ -48,6 +50,7 @@ it("uses the settings egress channel literals", () => {
     | "settings.answerEgressConsent"
     | "settings.withdrawEgressConsent"
     | "settings.setEgressPromptEnabled"
+    | "settings.getEgressPromptEnabled"
     | "settings.listEgressDestinations"
     | "settings.onEgressConsentRequired"
   >();
@@ -55,6 +58,7 @@ it("uses the settings egress channel literals", () => {
     "settings.answerEgressConsent",
     "settings.withdrawEgressConsent",
     "settings.setEgressPromptEnabled",
+    "settings.getEgressPromptEnabled",
     "settings.listEgressDestinations",
     "settings.onEgressConsentRequired",
   ]);
@@ -117,6 +121,9 @@ it("puts transport codes on every command and keeps business codes", () => {
     CommandError<"settings.setEgressPromptEnabled">["code"]
   >().toEqualTypeOf<"sender_rejected" | "invalid_payload" | "handler_threw">();
   expectTypeOf<
+    CommandError<"settings.getEgressPromptEnabled">["code"]
+  >().toEqualTypeOf<"sender_rejected" | "invalid_payload" | "handler_threw">();
+  expectTypeOf<
     CommandError<"settings.listEgressDestinations">["code"]
   >().toEqualTypeOf<"sender_rejected" | "invalid_payload" | "handler_threw">();
   type Threw = Extract<
@@ -164,6 +171,32 @@ it("derives listEgressDestinations with no request argument", () => {
     ReturnType<SettingsEgressCommands["listEgressDestinations"]>
   >;
   expectTypeOf<Listed>().toExtend<Result<readonly unknown[], unknown>>();
+});
+
+it("reads the egress prompt switch with the setter response shape", () => {
+  expect(getEgressPromptEnabled.expose).toBe(false);
+  expect(getEgressPromptEnabled.idempotent).toBe(true);
+  expectTypeOf<
+    "request" extends keyof typeof getEgressPromptEnabled ? true : false
+  >().toEqualTypeOf<false>();
+  expectTypeOf<
+    SettingsEgressCommands["getEgressPromptEnabled"]
+  >().parameters.toEqualTypeOf<[]>();
+  expect(Value.Check(getEgressPromptEnabled.response, { enabled: true })).toBe(
+    true,
+  );
+  expect(Value.Check(getEgressPromptEnabled.response, { enabled: false })).toBe(
+    true,
+  );
+  expect(Value.Check(getEgressPromptEnabled.response, { enabled: "yes" })).toBe(
+    false,
+  );
+  expect(
+    Value.Check(getEgressPromptEnabled.response, {
+      enabled: true,
+      path: "/tmp/paper.pdf",
+    }),
+  ).toBe(false);
 });
 
 it("lets a business code carry a path-free detail schema", () => {

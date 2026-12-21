@@ -53,6 +53,41 @@ it("matches command descriptor shapes", () => {
   }
 });
 
+it("lists budget_cap_unset and egress_refused on paid translation commands", () => {
+  expect(startDocument.errors.map((error) => error.code)).toEqual([
+    "not_found",
+    "provider_not_configured",
+    "budget_exhausted",
+    "budget_cap_unset",
+    "consent_required",
+    "egress_refused",
+    "revision_stale",
+    "sender_rejected",
+    "invalid_payload",
+    "handler_threw",
+  ]);
+  expect(retranslateBlock.errors.map((error) => error.code)).toEqual([
+    "not_found",
+    "provider_not_configured",
+    "budget_exhausted",
+    "budget_cap_unset",
+    "consent_required",
+    "egress_refused",
+    "revision_stale",
+    "block_not_translatable",
+    "already_retranslating",
+    "sender_rejected",
+    "invalid_payload",
+    "handler_threw",
+  ]);
+  expect(cancelDocument.errors.map((error) => error.code)).not.toContain(
+    "budget_cap_unset",
+  );
+  expect(getBlocks.errors.map((error) => error.code)).not.toContain(
+    "egress_refused",
+  );
+});
+
 it("accepts a start request with a document id and rejects a path", () => {
   expect(Value.Check(startDocument.request, { documentId })).toBe(true);
   expect(
