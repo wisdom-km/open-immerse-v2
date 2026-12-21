@@ -65,7 +65,6 @@ export default tseslint.config(
             "apps/desktop/test/markdown-shell.test.ts",
             "apps/desktop/test/markdown-reader-flow.test.ts",
             "apps/desktop/test/settings-entry.test.tsx",
-            "apps/desktop/test/reader-settings-return.test.ts",
             "packages/ui-kit/src/*.ts",
             "packages/ui-kit/src/markdown/*.ts",
             "packages/ui-kit/src/markdown/*.tsx",

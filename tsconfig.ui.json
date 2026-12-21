@@ -32,7 +32,6 @@
     "apps/desktop/test/markdown-shell.test.ts",
     "apps/desktop/test/markdown-reader-flow.test.ts",
     "apps/desktop/test/settings-entry.test.tsx",
-    "apps/desktop/test/reader-settings-return.test.ts",
     "apps/desktop/test/pdf-extract/**/*.ts",
     "packages/ui-kit/src/**/*.ts",
     "packages/ui-kit/src/**/*.tsx",
