@@ -2,5 +2,23 @@
   "name": "@oi/feature-translation",
   "private": true,
   "license": "Apache-2.0",
-  "type": "module"
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.js",
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./adapters": {
+      "types": "./src/adapters/index.js",
+      "development": "./src/adapters/index.ts",
+      "default": "./dist/adapters/index.js"
+    }
+  },
+  "dependencies": {
+    "@oi/contracts": "workspace:*",
+    "@oi/kernel": "workspace:*",
+    "@oi/platform-node": "workspace:*",
+    "@oi/providers": "workspace:*"
+  }
 }
