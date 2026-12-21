@@ -8,6 +8,11 @@
       "types": "./src/index.js",
       "development": "./src/index.ts",
       "default": "./dist/index.js"
+    },
+    "./adapters": {
+      "types": "./src/adapters/index.js",
+      "development": "./src/adapters/index.ts",
+      "default": "./dist/adapters/index.js"
     }
   },
   "dependencies": {
