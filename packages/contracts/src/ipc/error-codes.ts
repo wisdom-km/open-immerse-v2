@@ -30,10 +30,14 @@ export const EXPORT_FAILED = "export_failed" as const;
 export const REJECTED = "rejected" as const;
 export const PROVIDER_NOT_CONFIGURED = "provider_not_configured" as const;
 export const BUDGET_EXHAUSTED = "budget_exhausted" as const;
+/** ARCH §7.8：受限预算、单价未知且该科目没有次数类上限。 */
+export const BUDGET_CAP_UNSET = "budget_cap_unset" as const;
 export const REVISION_STALE = "revision_stale" as const;
 export const BLOCK_NOT_TRANSLATABLE = "block_not_translatable" as const;
 export const ALREADY_RETRANSLATING = "already_retranslating" as const;
 export const CONSENT_REQUIRED = "consent_required" as const;
+/** 与 ingest 编排停止原因一致：外发检查返回 refused。 */
+export const EGRESS_REFUSED = "egress_refused" as const;
 
 /** Transport failures. No `detail`, no `message`. */
 export const ipcTransportErrors = [

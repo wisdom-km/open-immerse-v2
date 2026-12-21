@@ -14,6 +14,7 @@ export const chatApiFormatSchema = Type.Union([
 export const aiServiceCapabilitySchema = Type.Union([
   Type.Literal("multimodal"),
   Type.Literal("translation"),
+  Type.Literal("term-extraction"),
 ]);
 
 export const modelCapabilitiesSchema = Type.Object(

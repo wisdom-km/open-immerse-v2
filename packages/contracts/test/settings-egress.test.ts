@@ -53,6 +53,14 @@ it("returns Result from each settings egress command", () => {
     Promise<Result<{ enabled: boolean }, TransportError>>
   >();
   expectTypeOf<
+    SettingsEgressCommands["getEgressPromptEnabled"]
+  >().parameters.toEqualTypeOf<[]>();
+  expectTypeOf<
+    SettingsEgressCommands["getEgressPromptEnabled"]
+  >().returns.toEqualTypeOf<
+    Promise<Result<{ enabled: boolean }, TransportError>>
+  >();
+  expectTypeOf<
     SettingsEgressCommands["listEgressDestinations"]
   >().parameters.toEqualTypeOf<[]>();
   expectTypeOf<
@@ -88,6 +96,7 @@ it("names the settings egress channel and the consent payload", () => {
       | "settings.answerEgressConsent"
       | "settings.withdrawEgressConsent"
       | "settings.setEgressPromptEnabled"
+      | "settings.getEgressPromptEnabled"
       | "settings.listEgressDestinations"
       | "settings.onEgressConsentRequired"
     >
