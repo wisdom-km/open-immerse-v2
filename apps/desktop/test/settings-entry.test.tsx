@@ -21,32 +21,36 @@ vi.mock("@oi/feature-library/app", () => ({
   },
 }));
 
-vi.mock("@oi/feature-reader/ui", () => ({
-  ReaderScreen(props: {
-    readonly onOpenSettings?: (() => void) | undefined;
-  }): ReactElement {
-    useEffect(() => {
-      const node = document.querySelector("[data-reader-scroll]");
-      if (node instanceof HTMLElement) {
-        node.scrollTop = 48;
-      }
-    });
-    return createElement(
-      "div",
-      { "data-reader-scroll": "open" },
-      createElement(
-        "button",
-        {
-          type: "button",
-          onClick: () => {
-            props.onOpenSettings?.();
+vi.mock("@oi/feature-reader/ui", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@oi/feature-reader/ui")>();
+  return {
+    ...actual,
+    ReaderScreen(props: {
+      readonly onOpenSettings?: (() => void) | undefined;
+    }): ReactElement {
+      useEffect(() => {
+        const node = document.querySelector(".oi-reader-column");
+        if (node instanceof HTMLElement) {
+          node.scrollTop = 48;
+        }
+      }, []);
+      return createElement(
+        "div",
+        { className: "oi-reader-column", "data-reader-scroll": "open" },
+        createElement(
+          "button",
+          {
+            type: "button",
+            onClick: () => {
+              props.onOpenSettings?.();
+            },
           },
-        },
-        "去设置",
-      ),
-    );
-  },
-}));
+          "去设置",
+        ),
+      );
+    },
+  };
+});
 
 afterEach(() => {
   cleanup();
@@ -99,6 +103,7 @@ it("opens settings over the current screen and restores the reading position", a
   expect(reader.hidden).toBe(false);
   expect(reader.parentElement?.hidden).toBe(true);
   expect(reader.scrollTop).toBe(48);
+  reader.scrollTop = 0;
   fireEvent.click(screen.getByRole("button", { name: "返回" }));
   expect(reader.parentElement?.hidden).toBe(false);
   expect(reader.scrollTop).toBe(48);

@@ -4,6 +4,7 @@ import { SettingsScreen } from "@oi/feature-settings/ui";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactElement,
@@ -71,6 +72,7 @@ export function Shell(): ReactElement {
   const [title, setTitle] = useState("");
   const leaveRef = useRef<(() => void) | undefined>(undefined);
   const navRef = useRef<MenuNav | undefined>(undefined);
+  const readerScrollRef = useRef<number | undefined>(undefined);
   const recent = useMarkdownRecent();
   const markdown = useMarkdownReader(() => {
     void recent.refresh();
@@ -91,9 +93,16 @@ export function Shell(): ReactElement {
       focusLibrary();
     }
   }, [markdown.open, settingsOpen]);
+  useLayoutEffect(() => {
+    if (settingsOpen) {
+      return;
+    }
+    restoreReaderScroll(readerScrollRef.current);
+  }, [settingsOpen]);
   useEffect(() => {
     const onEvent = (event: Event): void => {
       if (event.type === openSettingsEvent) {
+        readerScrollRef.current = readReaderScroll();
         flushSync(() => {
           setSettingsOpen(true);
         });
@@ -154,6 +163,7 @@ export function Shell(): ReactElement {
             onBindNav={bindNav}
             onReportView={reportView}
             onOpenSettings={() => {
+              readerScrollRef.current = readReaderScroll();
               setSettingsOpen(true);
             }}
             onLeave={() => {
@@ -227,4 +237,23 @@ function zoomCommand(
 ): (() => void) | undefined {
   if (!Object.hasOwn(zoomActions, type)) return undefined;
   return nav?.[zoomActions[type as keyof typeof zoomActions]];
+}
+
+function readerColumn(): HTMLElement | undefined {
+  const node = document.querySelector(".oi-reader-column");
+  return node instanceof HTMLElement ? node : undefined;
+}
+
+function readReaderScroll(): number | undefined {
+  return readerColumn()?.scrollTop;
+}
+
+function restoreReaderScroll(scrollTop: number | undefined): void {
+  if (scrollTop === undefined) {
+    return;
+  }
+  const column = readerColumn();
+  if (column !== undefined) {
+    column.scrollTop = scrollTop;
+  }
 }

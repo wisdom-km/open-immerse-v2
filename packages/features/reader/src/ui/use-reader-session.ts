@@ -239,6 +239,9 @@ export function readVisible(column: HTMLDivElement | null): number | undefined {
     return undefined;
   }
   const view = column.getBoundingClientRect();
+  if (view.width <= 0 || view.height <= 0) {
+    return undefined;
+  }
   const pages = [
     ...column.querySelectorAll<HTMLElement>("[data-page]"),
   ].flatMap((element) => {
