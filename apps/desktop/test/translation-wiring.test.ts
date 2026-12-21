@@ -1,37 +1,22 @@
 import { expect, it } from "vitest";
 
-import { createDesktopPageAdopter } from "../src/main/ingest-runtime.js";
+import {
+  computeFormulaDigest,
+  digestFragmentsFromProtected,
+  extractPlaceholders,
+} from "@oi/feature-translation";
+import type { TranslationStore } from "@oi/feature-translation";
+
 import { createDocumentPipelineLock } from "../src/main/document-pipeline-lock.js";
+import { createDesktopPageAdopter } from "../src/main/ingest-runtime.js";
 import { readCurrentBlocks } from "../src/main/translation-current-blocks.js";
 import { createTranslationHost } from "../src/main/translation-wiring.js";
-import { computeFormulaDigest } from "@oi/feature-translation";
-import type { TranslationStore } from "@oi/feature-translation";
 
 const DOC = "doc-tr-1";
 const REV = "rev-doc-tr-1-1";
 
 it("reads current adopted blocks and renders shown markdown", () => {
-  const adopter = createDesktopPageAdopter();
-  adopter.adoptRecognition({
-    documentId: DOC,
-    recognition: {
-      page: 1,
-      blocks: [
-        {
-          blockId: "b1",
-          kind: "paragraph",
-          text: "Hello.",
-          latex: null,
-          bbox: { x: 0.1, y: 0.1, width: 0.4, height: 0.05 },
-        },
-      ],
-    },
-    textLayer: {
-      page: 1,
-      textLayer: "trusted",
-      glyphs: [],
-    },
-  });
+  const adopter = adoptParagraph("Hello.");
   const view = readCurrentBlocks(adopter, DOC, REV);
   expect(view.currentRevisionId).toBe(REV);
   expect(view.currentBlocks).toEqual([
@@ -62,21 +47,52 @@ it("reads current adopted blocks and renders shown markdown", () => {
       detail: { currentRevisionId: REV },
     },
   });
+  expectShown(host.readBlocks({ documentId: DOC, revisionId: REV }), "你好。");
+});
+
+it("returns stored translation for a paragraph with inline formula", () => {
+  expectStoredParagraph("Let $x$ be.");
+});
+
+it("returns stored translation for a paragraph with inline code", () => {
+  expectStoredParagraph("Use `code` here.");
+});
+
+it("returns stored translation for a standalone formula block", () => {
+  const adopter = adoptBlock({
+    blockId: "b1",
+    kind: "formula_display",
+    text: "$$a+b$$",
+    latex: "a+b",
+  });
+  const view = readCurrentBlocks(adopter, DOC, REV);
+  const digest = storeDigest("$$a+b$$");
+  expect(view.currentBlocks[0]?.formulaDigest).toBe(digest);
+  expect(digest).not.toBe(computeFormulaDigest([]));
+  const store = memoryStore();
+  store.writeBlock(
+    successBlock(digest, {
+      blockKind: "formula_display",
+      markdown: "$$a+b$$",
+    }) as unknown as Parameters<TranslationStore["writeBlock"]>[0],
+  );
+  const host = createTranslationHost({
+    storage: null,
+    adopter,
+    lock: createDocumentPipelineLock(),
+    store,
+  });
   const result = host.readBlocks({ documentId: DOC, revisionId: REV });
   expect(result).toMatchObject({ ok: true });
   if (!isOk(result)) {
     return;
   }
-  expect(result.value).toHaveLength(1);
   const block = result.value[0] as {
     display: string;
     shown: { markdown: string } | null;
-    doc: { fileId: null; blocks: Array<{ t: string }> } | null;
   };
   expect(block.display).toBe("current");
-  expect(block.shown?.markdown).toBe("你好。");
-  expect(block.doc?.fileId).toBeNull();
-  expect(block.doc?.blocks[0]?.t).toBe("paragraph");
+  expect(block.shown?.markdown).toBe("$$a+b$$");
 });
 
 it("returns not_found when the document has no adopted pages", () => {
@@ -93,27 +109,12 @@ it("returns not_found when the document has no adopted pages", () => {
 });
 
 it("returns provider_not_configured when retranslate has no provider", async () => {
-  const adopter = createDesktopPageAdopter();
-  adopter.adoptRecognition({
-    documentId: DOC,
-    recognition: {
-      page: 1,
-      blocks: [
-        {
-          blockId: "b1",
-          kind: "paragraph",
-          text: "Hello.",
-          latex: null,
-          bbox: null,
-        },
-      ],
-    },
-    textLayer: { page: 1, textLayer: "none", glyphs: [] },
-  });
+  const adopter = adoptParagraph("Hello.");
+  const lock = createDocumentPipelineLock();
   const host = createTranslationHost({
     storage: null,
     adopter,
-    lock: createDocumentPipelineLock(),
+    lock,
     store: memoryStore(),
   });
   expect(
@@ -126,18 +127,172 @@ it("returns provider_not_configured when retranslate has no provider", async () 
     ok: false,
     error: { code: "provider_not_configured", retryable: false },
   });
+  expect(lock.current(DOC)).toBeUndefined();
 });
 
-function successBlock(formulaDigest: string) {
+it("holds the document lock and uses a unique jobId per retranslate", async () => {
+  const adopter = adoptParagraph("Hello.");
+  const lock = createDocumentPipelineLock();
+  const seen: string[] = [];
+  let gate = deferred();
+  const host = createTranslationHost({
+    storage: null,
+    adopter,
+    lock,
+    store: memoryStore(),
+    retranslateBlock: async (input) => {
+      seen.push(input.jobId);
+      await gate.promise;
+      return {
+        ok: true,
+        value: {
+          block: successBlock(computeFormulaDigest([])) as never,
+          reusedCache: false,
+          requested: true,
+        },
+      };
+    },
+  });
+  const first = host.retranslate({
+    documentId: DOC,
+    revisionId: REV,
+    sourceBlockId: "b1",
+  });
+  await waitFor(() => lock.current(DOC) !== undefined);
+  expect(lock.current(DOC)?.jobId).toBe(seen[0]);
+  expect(seen[0]).toMatch(/^retranslate-\d+$/);
+  expect(seen[0]).not.toBe("retranslate-b1");
+  expect(
+    await host.retranslate({
+      documentId: DOC,
+      revisionId: REV,
+      sourceBlockId: "b1",
+    }),
+  ).toEqual({
+    ok: false,
+    error: {
+      code: "already_retranslating",
+      retryable: false,
+      detail: { version: 1 },
+    },
+  });
+  gate.resolve();
+  expect(await first).toEqual({ ok: true, value: { version: 1 } });
+  expect(lock.current(DOC)).toBeUndefined();
+  gate = deferred();
+  const second = host.retranslate({
+    documentId: DOC,
+    revisionId: REV,
+    sourceBlockId: "b1",
+  });
+  await waitFor(() => seen.length === 2);
+  gate.resolve();
+  expect(await second).toEqual({ ok: true, value: { version: 1 } });
+  expect(seen[1]).toMatch(/^retranslate-\d+$/);
+  expect(seen[1]).not.toBe(seen[0]);
+  expect(lock.current(DOC)).toBeUndefined();
+});
+
+function expectStoredParagraph(sourceText: string): void {
+  const adopter = adoptParagraph(sourceText);
+  const view = readCurrentBlocks(adopter, DOC, REV);
+  const digest = storeDigest(sourceText);
+  expect(view.currentBlocks[0]?.formulaDigest).toBe(digest);
+  expect(digest).not.toBe(computeFormulaDigest([]));
+  const store = memoryStore();
+  store.writeBlock(
+    successBlock(digest) as unknown as Parameters<
+      TranslationStore["writeBlock"]
+    >[0],
+  );
+  const host = createTranslationHost({
+    storage: null,
+    adopter,
+    lock: createDocumentPipelineLock(),
+    store,
+  });
+  expectShown(host.readBlocks({ documentId: DOC, revisionId: REV }), "你好。");
+}
+
+function expectShown(result: unknown, markdown: string): void {
+  expect(result).toMatchObject({ ok: true });
+  if (!isOk(result)) {
+    return;
+  }
+  expect(result.value).toHaveLength(1);
+  const block = result.value[0] as {
+    display: string;
+    shown: { markdown: string } | null;
+    doc: { fileId: null; blocks: Array<{ t: string }> } | null;
+  };
+  expect(block.display).toBe("current");
+  expect(block.shown?.markdown).toBe(markdown);
+  expect(block.doc?.fileId).toBeNull();
+  expect(block.doc?.blocks[0]?.t).toBe("paragraph");
+}
+
+function storeDigest(sourceText: string): string {
+  const extracted = extractPlaceholders({ sourceText });
+  return computeFormulaDigest(
+    digestFragmentsFromProtected(extracted.fragments),
+  );
+}
+
+function adoptParagraph(text: string) {
+  return adoptBlock({
+    blockId: "b1",
+    kind: "paragraph",
+    text,
+    latex: null,
+  });
+}
+
+function adoptBlock(block: {
+  readonly blockId: string;
+  readonly kind: "paragraph" | "formula_display";
+  readonly text: string;
+  readonly latex: string | null;
+}) {
+  const adopter = createDesktopPageAdopter();
+  adopter.adoptRecognition({
+    documentId: DOC,
+    recognition: {
+      page: 1,
+      blocks: [
+        {
+          blockId: block.blockId,
+          kind: block.kind,
+          text: block.text,
+          latex: block.latex,
+          bbox: { x: 0.1, y: 0.1, width: 0.4, height: 0.05 },
+        },
+      ],
+    },
+    textLayer: {
+      page: 1,
+      textLayer: "trusted",
+      glyphs: [],
+    },
+  });
+  return adopter;
+}
+
+function successBlock(
+  formulaDigest: string,
+  extra?: {
+    readonly blockKind?: "paragraph" | "formula_display";
+    readonly markdown?: string;
+  },
+) {
   return {
     documentId: DOC,
     revisionId: REV,
     sourceBlockId: "b1",
-    blockKind: "paragraph" as const,
+    blockKind: extra?.blockKind ?? ("paragraph" as const),
     version: 1,
     status: "success" as const,
     failureKind: null,
-    markdown: "你好。",
+    markdown: extra?.markdown ?? "你好。",
     crops: [],
     formatVersion: "oi-md/1" as const,
     model: { providerId: "p", modelId: "m" },
@@ -221,4 +376,24 @@ function isOk(
     "value" in value &&
     Array.isArray(value.value)
   );
+}
+
+function deferred(): { promise: Promise<void>; resolve: () => void } {
+  let resolve = (): void => undefined;
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+async function waitFor(predicate: () => boolean): Promise<void> {
+  for (let i = 0; i < 50; i += 1) {
+    if (predicate()) {
+      return;
+    }
+    await new Promise((resolve) => {
+      setTimeout(resolve, 10);
+    });
+  }
+  throw new Error("timed out");
 }

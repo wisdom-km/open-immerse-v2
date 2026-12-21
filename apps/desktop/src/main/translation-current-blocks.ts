@@ -1,5 +1,7 @@
 import {
   computeFormulaDigest,
+  digestFragmentsFromProtected,
+  extractPlaceholders,
   type GetBlocksCurrentBlock,
 } from "@oi/feature-translation";
 
@@ -39,11 +41,14 @@ export function readCurrentBlocks(
   return { currentRevisionId, currentBlocks };
 }
 
-function digestFor(block: {
-  readonly kind: string;
-  readonly latex: string | null;
-}): string {
-  return computeFormulaDigest(fragmentsFor(block));
+/** 与 prepare-block 相同：从 sourceText 抽出占位片段再算 formulaDigest。 */
+function digestFor(block: { readonly text: string | null }): string {
+  const extracted = extractPlaceholders({
+    sourceText: block.text ?? "",
+  });
+  return computeFormulaDigest(
+    digestFragmentsFromProtected(extracted.fragments),
+  );
 }
 
 function formulasFor(block: {
@@ -58,23 +63,6 @@ function formulasFor(block: {
     {
       fragmentId: block.blockId,
       decision: "format-checked-latex",
-    },
-  ];
-}
-
-function fragmentsFor(block: {
-  readonly kind: string;
-  readonly latex: string | null;
-}): Parameters<typeof computeFormulaDigest>[0] {
-  if (!isFormula(block) || block.latex === null) {
-    return [];
-  }
-  return [
-    {
-      kind: "formula",
-      display: block.kind === "formula_display" ? "block" : "inline",
-      writing: "latex",
-      latex: block.latex,
     },
   ];
 }

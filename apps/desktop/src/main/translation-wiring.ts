@@ -14,6 +14,7 @@ import type { AppStorage } from "@oi/platform-node";
 import type { DocumentPipelineLock } from "./document-pipeline-lock.js";
 import type { PageAdopter } from "./ingest-local-types.js";
 import type { IpcCommandHandler } from "./ipc/ipc-router.js";
+import { createParseJobIds, type ParseJobIds } from "./parse-job-ids.js";
 import { readCurrentBlocks } from "./translation-current-blocks.js";
 
 export const getBlocksChannel = "translation.getBlocks";
@@ -43,6 +44,7 @@ export function createTranslationHost(
   options: TranslationHostOptions,
 ): TranslationHost {
   const store = openStore(options);
+  const jobIds = createParseJobIds("retranslate");
   const getBlocks = createGetBlocks({
     store: store ?? emptyStore(),
     markdown: {
@@ -58,7 +60,7 @@ export function createTranslationHost(
       return readBlocks(options.adopter, getBlocks, input);
     },
     retranslate(payload) {
-      return runRetranslate(options, payload);
+      return runRetranslate(options, jobIds, payload);
     },
     close() {
       return undefined;
@@ -125,22 +127,34 @@ function openStore(options: TranslationHostOptions): TranslationStore | null {
 
 async function runRetranslate(
   options: TranslationHostOptions,
+  jobIds: ParseJobIds,
   payload: unknown,
 ): Promise<unknown> {
   const request = asRetranslate(payload);
   if (request === null) {
     return fail("invalid_payload");
   }
-  if (options.lock.current(request.documentId) !== undefined) {
-    return {
-      ok: false,
-      error: {
-        code: "already_retranslating",
-        retryable: false,
-        detail: { version: 1 },
-      },
-    };
+  const jobId = jobIds.next();
+  const abort = new AbortController();
+  if (!options.lock.tryBegin(request.documentId, { jobId, abort })) {
+    return alreadyRetranslating();
   }
+  try {
+    return await retranslateHeld(options, request, jobId);
+  } finally {
+    options.lock.end(request.documentId, jobId);
+  }
+}
+
+async function retranslateHeld(
+  options: TranslationHostOptions,
+  request: {
+    readonly documentId: string;
+    readonly revisionId: string;
+    readonly sourceBlockId: string;
+  },
+  jobId: string,
+): Promise<unknown> {
   const current = currentBlock(options.adopter, request);
   if (current === null) {
     return fail("not_found");
@@ -165,7 +179,7 @@ async function runRetranslate(
     sourceBlockId: request.sourceBlockId,
     blockKind: current.kind,
     sourceText: current.text,
-    jobId: `retranslate-${request.sourceBlockId}`,
+    jobId,
     vendorId: "unconfigured",
     capability: "translate",
     providerId: "unconfigured",
@@ -176,6 +190,17 @@ async function runRetranslate(
     contextAfter: "",
   });
   return mapRetranslate(result);
+}
+
+function alreadyRetranslating(): unknown {
+  return {
+    ok: false,
+    error: {
+      code: "already_retranslating",
+      retryable: false,
+      detail: { version: 1 },
+    },
+  };
 }
 
 function currentBlock(
