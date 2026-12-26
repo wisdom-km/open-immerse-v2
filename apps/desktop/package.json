@@ -16,6 +16,7 @@
     "@oi/feature-parsing": "workspace:*",
     "@oi/feature-reader": "workspace:*",
     "@oi/feature-diagnostics": "workspace:*",
+    "@oi/feature-document": "workspace:*",
     "@oi/feature-settings": "workspace:*",
     "@oi/feature-translation": "workspace:*",
     "@oi/platform-node": "workspace:*",
