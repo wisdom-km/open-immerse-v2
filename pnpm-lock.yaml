@@ -56,6 +56,9 @@ importers:
       '@oi/feature-diagnostics':
         specifier: workspace:*
         version: link:../../packages/features/diagnostics
+      '@oi/feature-document':
+        specifier: workspace:*
+        version: link:../../packages/features/document
       '@oi/feature-ingest':
         specifier: workspace:*
         version: link:../../packages/features/ingest
