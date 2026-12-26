@@ -31,6 +31,16 @@ import { electronSecretCipher } from "./secret-cipher.js";
 import type { SettingsEgressHost } from "./settings-egress-host.js";
 import { createTranslationScheduler } from "./translation-scheduler.js";
 
+export type DesktopRetranslateBlock = (
+  request: Parameters<RetranslateBlock>[0],
+) => Promise<
+  | Awaited<ReturnType<RetranslateBlock>>
+  | {
+      readonly ok: false;
+      readonly error: { readonly code: "provider_not_configured" };
+    }
+>;
+
 export type ReadingPorts = {
   readonly extractor: PageExtractor;
   readonly recognizer: WholePageRecognizer;
@@ -39,7 +49,7 @@ export type ReadingPorts = {
   readonly facts: ReturnType<typeof createPageFactsSqliteStore>;
   readonly extract: ExtractHost;
   readonly budget: ProviderBudget;
-  readonly retranslateBlock: RetranslateBlock | undefined;
+  readonly retranslateBlock: DesktopRetranslateBlock | undefined;
   readonly close: () => void;
 };
 
@@ -157,7 +167,7 @@ async function runLiveRetranslate(
     readonly readSecret: (slot: string) => string | undefined;
   },
   request: Parameters<RetranslateBlock>[0],
-): ReturnType<RetranslateBlock> {
+): ReturnType<DesktopRetranslateBlock> {
   const resolved = resolveLiveTransport({
     storage: input.storage,
     capability: "translation",
@@ -167,7 +177,7 @@ async function runLiveRetranslate(
     readSecret: input.readSecret,
   });
   if (resolved.status !== "ready") {
-    return { ok: false, error: { code: "budget_exhausted" } };
+    return { ok: false, error: { code: "provider_not_configured" } };
   }
   return createRetranslateBlock({
     store: input.store,

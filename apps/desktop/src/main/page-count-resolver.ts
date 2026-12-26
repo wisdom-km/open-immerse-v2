@@ -1,6 +1,6 @@
 import type { AppStorage } from "@oi/platform-node";
 
-import type { PageAdopter, PageExtractor } from "./ingest-local-types.js";
+import type { PageExtractor } from "./ingest-local-types.js";
 
 export type PageCountResolver = {
   readonly recorded: (documentId: string) => number | undefined;
@@ -10,71 +10,73 @@ export type PageCountResolver = {
 
 export function createPageCountResolver(input: {
   readonly storage: AppStorage | null;
-  readonly adopter: PageAdopter;
   readonly extractor: PageExtractor;
 }): PageCountResolver {
   const remembered = new Map<string, number>();
+  ensurePageCountTable(input.storage);
   return {
     recorded(documentId) {
-      return recordedCount(input, remembered, documentId);
+      return recordedCount(input.storage, remembered, documentId);
     },
     remember(documentId, pageCount) {
-      if (isPageCount(pageCount)) {
-        remembered.set(documentId, pageCount);
-      }
+      persistCount(input.storage, remembered, documentId, pageCount);
     },
     async resolve(documentId) {
-      const known = recordedCount(input, remembered, documentId);
+      const known = recordedCount(input.storage, remembered, documentId);
       if (known !== undefined) {
         return known;
       }
-      const extracted = await input.extractor.extract({
+      await input.extractor.extract({
         documentId,
         page: 1,
       });
-      if (extracted.ok) {
-        const known = recordedCount(input, remembered, documentId);
-        if (known !== undefined) {
-          return known;
-        }
-      }
-      return recordedCount(input, remembered, documentId);
+      return recordedCount(input.storage, remembered, documentId);
     },
   };
 }
 
 function recordedCount(
-  input: {
-    readonly storage: AppStorage | null;
-    readonly adopter: PageAdopter;
-  },
-  remembered: ReadonlyMap<string, number>,
+  storage: AppStorage | null,
+  remembered: Map<string, number>,
   documentId: string,
 ): number | undefined {
   const held = remembered.get(documentId);
   if (held !== undefined) {
     return held;
   }
-  const adopted = maxAdoptedPage(input.adopter, documentId);
-  const facts = maxFactsPage(input.storage, documentId);
-  return maxCount(adopted, facts);
-}
-
-function maxAdoptedPage(
-  adopter: PageAdopter,
-  documentId: string,
-): number | undefined {
-  const listed = adopter.listAdopted(documentId);
-  if (!listed.ok || listed.value.length === 0) {
-    return undefined;
+  const stored = readStoredCount(storage, documentId);
+  if (stored !== undefined) {
+    remembered.set(documentId, stored);
   }
-  return listed.value.reduce(
-    (max, page) => (page.page > max ? page.page : max),
-    0,
-  );
+  return stored;
 }
 
-function maxFactsPage(
+function persistCount(
+  storage: AppStorage | null,
+  remembered: Map<string, number>,
+  documentId: string,
+  pageCount: number,
+): void {
+  if (!isPageCount(pageCount) || documentId.length === 0) {
+    return;
+  }
+  remembered.set(documentId, pageCount);
+  if (storage === null) {
+    return;
+  }
+  try {
+    storage.execute(
+      `INSERT INTO ing_document_page_counts (document_id, page_count)
+       VALUES (?, ?)
+       ON CONFLICT(document_id) DO UPDATE SET page_count = excluded.page_count`,
+      [documentId, pageCount],
+    );
+  } catch {
+    return;
+  }
+}
+
+function readStoredCount(
   storage: AppStorage | null,
   documentId: string,
 ): number | undefined {
@@ -83,27 +85,26 @@ function maxFactsPage(
   }
   try {
     const row = storage.query(
-      "SELECT MAX(page) AS page FROM ing_page_facts WHERE document_id = ?",
+      "SELECT page_count AS pageCount FROM ing_document_page_counts WHERE document_id = ?",
       [documentId],
     );
-    const page = row?.page;
-    return typeof page === "number" && isPageCount(page) ? page : undefined;
+    const pageCount = row?.pageCount;
+    return typeof pageCount === "number" && isPageCount(pageCount)
+      ? pageCount
+      : undefined;
   } catch {
     return undefined;
   }
 }
 
-function maxCount(
-  left: number | undefined,
-  right: number | undefined,
-): number | undefined {
-  if (left === undefined) {
-    return right;
+function ensurePageCountTable(storage: AppStorage | null): void {
+  if (storage === null) {
+    return;
   }
-  if (right === undefined) {
-    return left;
-  }
-  return left > right ? left : right;
+  storage.execute(`CREATE TABLE IF NOT EXISTS ing_document_page_counts (
+    document_id TEXT PRIMARY KEY CHECK (length(document_id) >= 1),
+    page_count INTEGER NOT NULL CHECK (page_count >= 1)
+  )`);
 }
 
 function isPageCount(pageCount: number): boolean {

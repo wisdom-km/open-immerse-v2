@@ -238,7 +238,7 @@ it("injects one budget gate into production reading ports", async () => {
   }
 });
 
-it("resolves a recorded page count instead of defaulting to one", async () => {
+it("does not treat an adopted page number as the document page count", async () => {
   const adopter = createDesktopPageAdopter();
   adopter.adoptRecognition({
     documentId: DOC,
@@ -258,7 +258,6 @@ it("resolves a recorded page count instead of defaulting to one", async () => {
   });
   const resolver = createPageCountResolver({
     storage: null,
-    adopter,
     extractor: {
       extract() {
         return Promise.resolve({
@@ -268,8 +267,9 @@ it("resolves a recorded page count instead of defaulting to one", async () => {
       },
     },
   });
-  expect(resolver.recorded(DOC)).toBe(3);
-  expect(await resolver.resolve(DOC)).toBe(3);
+  expect(adopter.listAdopted(DOC).ok).toBe(true);
+  expect(resolver.recorded(DOC)).toBeUndefined();
+  expect(await resolver.resolve(DOC)).toBeUndefined();
 });
 
 it("reads omitted revisionId from the current adopted page", () => {

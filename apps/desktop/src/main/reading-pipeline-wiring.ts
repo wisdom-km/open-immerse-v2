@@ -4,7 +4,7 @@ import {
   createSqliteTranslationStore,
 } from "@oi/feature-translation/adapters";
 
-import { readStoredBinding } from "./ai-binding-reader.js";
+import { readAiSecret, readStoredBinding } from "./ai-binding-reader.js";
 import { createDocumentPipelineLock } from "./document-pipeline-lock.js";
 import { createExtractEvents } from "./extract-events.js";
 import { ingestEgressTargets } from "./ingest-egress-targets.js";
@@ -18,6 +18,7 @@ import type { IpcCommandHandler } from "./ipc/ipc-router.js";
 import { createPageCountResolver } from "./page-count-resolver.js";
 import { createReadingEvents, type ReadingEvents } from "./reading-events.js";
 import { createReadingPorts, type ReadingPorts } from "./reading-ports.js";
+import { electronSecretCipher } from "./secret-cipher.js";
 import type { SettingsEgressHost } from "./settings-egress-host.js";
 import {
   createTranslationHost,
@@ -51,7 +52,6 @@ export function createReadingPipeline(
   });
   const counts = createPageCountResolver({
     storage: main.storage,
-    adopter: ports?.adopter ?? emptyAdopter(),
     extractor: ports?.extractor ?? missingExtractor(),
   });
   countsRef.current = counts;
@@ -193,29 +193,6 @@ function bindEgressEvents(
   });
 }
 
-function emptyAdopter() {
-  return {
-    readAdopted() {
-      return { ok: true as const, value: null };
-    },
-    listAdopted() {
-      return { ok: true as const, value: [] };
-    },
-    adoptRecognition() {
-      return {
-        ok: false as const,
-        error: { code: "rejected" as const, retryable: false },
-      };
-    },
-    adoptTextLayer() {
-      return {
-        ok: false as const,
-        error: { code: "rejected" as const, retryable: false },
-      };
-    },
-  };
-}
-
 function missingExtractor() {
   return {
     extract() {
@@ -231,7 +208,16 @@ function translationReady(main: LibraryMain): boolean {
   if (main.storage === null) {
     return false;
   }
-  return readStoredBinding(main.storage, "translation") !== null;
+  const binding = readStoredBinding(main.storage, "translation");
+  if (binding === null) {
+    return false;
+  }
+  const secret = readAiSecret(
+    main.storage.layout.secretsFile,
+    electronSecretCipher(),
+    binding.credentialSlot,
+  );
+  return secret !== undefined && secret.length > 0;
 }
 
 function libraryHas(main: LibraryMain, documentId: string): boolean {

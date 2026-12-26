@@ -15,6 +15,7 @@ import type { DocumentPipelineLock } from "./document-pipeline-lock.js";
 import type { PageAdopter } from "./ingest-local-types.js";
 import type { IpcCommandHandler } from "./ipc/ipc-router.js";
 import { createParseJobIds, type ParseJobIds } from "./parse-job-ids.js";
+import type { DesktopRetranslateBlock } from "./reading-ports.js";
 import { readCurrentBlocks } from "./translation-current-blocks.js";
 
 export const getBlocksChannel = "translation.getBlocks";
@@ -37,7 +38,7 @@ export type TranslationHostOptions = {
   readonly adopter: PageAdopter;
   readonly lock: DocumentPipelineLock;
   readonly store?: TranslationStore;
-  readonly retranslateBlock?: RetranslateBlock;
+  readonly retranslateBlock?: DesktopRetranslateBlock;
   readonly documentExists?: (documentId: string) => boolean;
   readonly pageCountOf?: (documentId: string) => number | undefined;
   readonly providerConfigured?: () => boolean;
@@ -266,9 +267,12 @@ function currentBlock(
 }
 
 function mapRetranslate(
-  result: Awaited<ReturnType<RetranslateBlock>>,
+  result: Awaited<ReturnType<DesktopRetranslateBlock>>,
 ): unknown {
   if (!result.ok) {
+    if (result.error.code === "provider_not_configured") {
+      return fail("provider_not_configured");
+    }
     if (result.error.code === "already_retranslating") {
       return {
         ok: false,
