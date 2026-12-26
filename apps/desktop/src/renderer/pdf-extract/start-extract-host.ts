@@ -9,6 +9,8 @@ type ExtractBridgeApi = {
   submitPageExtract(payload: unknown): Promise<unknown>;
   registerPageImage(bytes: Uint8Array): Promise<string>;
   readPageImage(assetId: string): Uint8Array | undefined;
+  dropPageImage(assetId: string): void;
+  clearPageImages(): void;
 };
 
 type LibraryBindApi = {
@@ -37,6 +39,12 @@ export function startExtractHost(): PdfExtractBridge | undefined {
     submitPageExtract: (payload) => api.oiExtract.submitPageExtract(payload),
     loadDocument: (documentId) => loadBoundDocument(api, documentId),
     registerPageImage: (input) => api.oiExtract.registerPageImage(input.bytes),
+    dropPageImage: (assetId) => {
+      api.oiExtract.dropPageImage(assetId);
+    },
+    clearPageImages: () => {
+      api.oiExtract.clearPageImages();
+    },
     render: {
       dpi: 144,
       maxEdgePx: 2048,

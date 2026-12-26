@@ -445,6 +445,117 @@ it("rejects extract submit when the page is past pageCount", async () => {
   host.close();
 });
 
+it("times out extract when pullPageImage hangs after submit", async () => {
+  const host = createExtractHost({
+    timeoutMs: 30,
+    events: {
+      emitExtractPage() {
+        return undefined;
+      },
+      pullPageImage() {
+        return new Promise(() => undefined);
+      },
+    },
+    nextRequestId: () => "req-hang",
+  });
+  const pending = host.extractor.extract({ documentId: DOC, page: 1 });
+  expect(
+    await host.submit({
+      requestId: "req-hang",
+      documentId: DOC,
+      page: 1,
+      pageCount: 1,
+      ok: true,
+      assetId: "pageimg-1",
+      mimeType: "image/png",
+      textLayer: "trusted",
+      glyphs: [],
+      spans: [],
+    }),
+  ).toEqual({ ok: true, value: { requestId: "req-hang" } });
+  expect(await pending).toEqual({
+    ok: false,
+    error: { code: "rejected", retryable: false },
+  });
+  host.close();
+});
+
+it("cancels extract when close runs during a hung page image pull", async () => {
+  let release: (() => void) | undefined;
+  const host = createExtractHost({
+    timeoutMs: 1000,
+    events: {
+      emitExtractPage() {
+        return undefined;
+      },
+      pullPageImage() {
+        return new Promise((resolve) => {
+          release = () => {
+            resolve(Uint8Array.from([1]));
+          };
+        });
+      },
+    },
+    nextRequestId: () => "req-close",
+  });
+  const pending = host.extractor.extract({ documentId: DOC, page: 1 });
+  expect(
+    await host.submit({
+      requestId: "req-close",
+      documentId: DOC,
+      page: 1,
+      pageCount: 1,
+      ok: true,
+      assetId: "pageimg-1",
+      mimeType: "image/png",
+      textLayer: "trusted",
+      glyphs: [],
+      spans: [],
+    }),
+  ).toEqual({ ok: true, value: { requestId: "req-close" } });
+  host.close();
+  expect(await pending).toEqual({
+    ok: false,
+    error: { code: "cancelled", retryable: false },
+  });
+  release?.();
+});
+
+it("reuses a request id after the used set is trimmed", async () => {
+  const ids = ["id-a", "id-b", "id-a"];
+  let step = 0;
+  const seen: string[] = [];
+  const host = createExtractHost({
+    timeoutMs: 20,
+    usedLimit: 1,
+    nextRequestId: () => {
+      const next = ids[step] ?? "id-x";
+      step += 1;
+      return next;
+    },
+    events: {
+      emitExtractPage(payload) {
+        if (
+          typeof payload === "object" &&
+          payload !== null &&
+          "requestId" in payload &&
+          typeof payload.requestId === "string"
+        ) {
+          seen.push(payload.requestId);
+        }
+      },
+      pullPageImage() {
+        return Promise.resolve(undefined);
+      },
+    },
+  });
+  await host.extractor.extract({ documentId: DOC, page: 1 });
+  await host.extractor.extract({ documentId: DOC, page: 1 });
+  await host.extractor.extract({ documentId: DOC, page: 1 });
+  expect(seen).toEqual(["id-a", "id-b", "id-a"]);
+  host.close();
+});
+
 it("tolerates extract dispose failure on close", () => {
   const host = createExtractHost({
     events: createExtractEvents({ listWindows: () => [] }),

@@ -12,9 +12,11 @@ type Harness = {
   readonly bridge: Bridge;
   readonly submitted: PdfExtractSubmitRequest[];
   readonly registered: Uint8Array[];
+  readonly dropped: string[];
   emit(payload: unknown): void;
   unsubscribed(): boolean;
   extracts(): number;
+  cleared(): boolean;
 };
 
 it("submits spans, bbox and assetId when a page extract succeeds", async () => {
@@ -189,6 +191,30 @@ it("drops a duplicate in-flight request and resubmits a finished one", async () 
   harness.bridge.dispose();
 });
 
+it("drops a registered page image when dispose cancels the extract", async () => {
+  let release: (() => void) | undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const harness = await openHarness({ submitGate: gate });
+  harness.emit(request("req-drop", 1));
+  await waitRegistered(harness, 1);
+  harness.bridge.dispose();
+  expect(harness.dropped).toEqual(["page-image-1"]);
+  expect(harness.cleared()).toBe(true);
+  release?.();
+});
+
+it("keeps a registered page image after a successful submit", async () => {
+  const harness = await openHarness();
+  harness.emit(request("req-keep", 1));
+  const payload = await waitSubmit(harness, 1);
+  expect(payload.ok).toBe(true);
+  expect(harness.dropped).toEqual([]);
+  harness.bridge.dispose();
+  expect(harness.cleared()).toBe(true);
+});
+
 it("submits cancelled and stops listening after dispose", async () => {
   let release: (() => void) | undefined;
   const gate = new Promise<void>((resolve) => {
@@ -223,6 +249,7 @@ type HarnessOptions = {
   readonly assetId?: string;
   readonly items?: readonly unknown[];
   readonly textGate?: Promise<void>;
+  readonly submitGate?: Promise<void>;
 };
 
 async function openHarness(options: HarnessOptions = {}): Promise<Harness> {
@@ -236,10 +263,12 @@ async function openHarness(options: HarnessOptions = {}): Promise<Harness> {
   };
   const submitted: PdfExtractSubmitRequest[] = [];
   const registered: Uint8Array[] = [];
+  const dropped: string[] = [];
   const state = {
     listener: undefined as ((payload: unknown) => void) | undefined,
     unsubscribed: false,
     extracts: 0,
+    cleared: false,
   };
   const bridge = loaded.createPdfExtractBridge({
     subscribeExtractPage(listener: (payload: unknown) => void) {
@@ -249,9 +278,12 @@ async function openHarness(options: HarnessOptions = {}): Promise<Harness> {
         state.listener = undefined;
       };
     },
-    submitPageExtract(payload: PdfExtractSubmitRequest) {
+    async submitPageExtract(payload: PdfExtractSubmitRequest) {
+      if (options.submitGate !== undefined) {
+        await options.submitGate;
+      }
       submitted.push(payload);
-      return Promise.resolve({ requestId: payload.requestId });
+      return { requestId: payload.requestId };
     },
     loadDocument() {
       if (options.missing === true) {
@@ -268,6 +300,12 @@ async function openHarness(options: HarnessOptions = {}): Promise<Harness> {
       registered.push(input.bytes);
       return Promise.resolve(options.assetId ?? "page-image-1");
     },
+    dropPageImage(assetId: string) {
+      dropped.push(assetId);
+    },
+    clearPageImages() {
+      state.cleared = true;
+    },
     render: {
       dpi: options.dpi ?? 72,
       maxEdgePx: 1000,
@@ -283,6 +321,7 @@ async function openHarness(options: HarnessOptions = {}): Promise<Harness> {
     bridge,
     submitted,
     registered,
+    dropped,
     emit(payload) {
       state.listener?.(payload);
     },
@@ -291,6 +330,9 @@ async function openHarness(options: HarnessOptions = {}): Promise<Harness> {
     },
     extracts() {
       return state.extracts;
+    },
+    cleared() {
+      return state.cleared;
     },
   };
 }
@@ -386,6 +428,16 @@ async function waitExtracts(harness: Harness, count: number): Promise<void> {
     await Promise.resolve();
   }
   throw new Error("extract did not start");
+}
+
+async function waitRegistered(harness: Harness, count: number): Promise<void> {
+  for (let step = 0; step < 40; step += 1) {
+    if (harness.registered.length >= count) {
+      return;
+    }
+    await Promise.resolve();
+  }
+  throw new Error("page image was not registered");
 }
 
 async function waitSubmit(

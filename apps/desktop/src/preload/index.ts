@@ -55,4 +55,7 @@ contextBridge.exposeInMainWorld("oiExtract", {
   dropPageImage(assetId: string) {
     vault.drop(assetId);
   },
+  clearPageImages() {
+    vault.clear();
+  },
 });
