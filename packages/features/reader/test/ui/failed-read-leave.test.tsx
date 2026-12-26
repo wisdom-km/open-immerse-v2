@@ -200,6 +200,10 @@ function column(): HTMLElement {
 
 function layOut(winner: number): void {
   const node = column();
+  Object.defineProperties(node, {
+    clientWidth: { configurable: true, value: 100 },
+    clientHeight: { configurable: true, value: 100 },
+  });
   node.getBoundingClientRect = () => box(0, 100);
   for (const article of node.querySelectorAll("article")) {
     const page = Number(article.getAttribute("data-page"));
