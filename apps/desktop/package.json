@@ -10,6 +10,7 @@
     "e2e": "pnpm run build && playwright test"
   },
   "dependencies": {
+    "@oi/feature-budget": "workspace:*",
     "@oi/feature-ingest": "workspace:*",
     "@oi/feature-library": "workspace:*",
     "@oi/feature-markdown": "workspace:*",
@@ -20,7 +21,9 @@
     "@oi/feature-settings": "workspace:*",
     "@oi/feature-translation": "workspace:*",
     "@oi/platform-node": "workspace:*",
+    "@oi/providers": "workspace:*",
     "electron": "45.2.1",
+    "pdfjs-dist": "6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

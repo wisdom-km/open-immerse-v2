@@ -25,20 +25,27 @@ export function createPageFactsSqliteStore(
       writeExtracted(storage, images, documentId, extracted),
     readExtracted: (documentId, page) =>
       readExtracted(storage, images, documentId, page),
-    writeRecognition: (documentId, recognition) =>
-      writeRecognition(storage, documentId, recognition),
+    writeRecognition: (documentId, recognition) => {
+      const written = writeRecognition(storage, documentId, recognition);
+      images.delete(pageKey(documentId, recognition.page));
+      return written;
+    },
     readRecognition: (documentId, page) =>
       readRecognition(storage, documentId, page),
-    markRecognitionFailure: (documentId, page, retryable) =>
-      patchFacts(storage, documentId, page, {
+    markRecognitionFailure: (documentId, page, retryable) => {
+      images.delete(pageKey(documentId, page));
+      return patchFacts(storage, documentId, page, {
         recognitionFailed: true,
         recognitionRetryable: retryable,
-      }),
-    markAdopted: (documentId, page) =>
-      patchFacts(storage, documentId, page, {
+      });
+    },
+    markAdopted: (documentId, page) => {
+      images.delete(pageKey(documentId, page));
+      return patchFacts(storage, documentId, page, {
         adopted: true,
         recognized: true,
-      }),
+      });
+    },
     markTranslation: (documentId, page, status) =>
       patchFacts(storage, documentId, page, translationPatch(status)),
   };

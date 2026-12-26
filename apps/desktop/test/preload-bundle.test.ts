@@ -32,6 +32,38 @@ it("inlines the generated preload module into one cjs file", () => {
   }
 });
 
+it("inlines the page image vault into the same cjs file", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "oi-preload-bundle-"));
+  try {
+    writeFileSync(
+      path.join(root, "oi.generated.js"),
+      "exports.createOi = function createOi() { return { ready: true }; };\n",
+    );
+    writeFileSync(
+      path.join(root, "page-image-vault.js"),
+      "exports.createPageImageVault = function createPageImageVault() { return { ready: true }; };\n",
+    );
+    writeFileSync(
+      path.join(root, "index.js"),
+      'const generated = require("./oi.generated.js");\nconst vault = require("./page-image-vault.js");\nexports.createOi = generated.createOi;\nexports.createPageImageVault = vault.createPageImageVault;\n',
+    );
+    execFileSync(process.execPath, [script, root], { stdio: "pipe" });
+    const bundled = readFileSync(path.join(root, "index.cjs"), "utf8");
+    expect(bundled).not.toContain('require("./oi.generated.js")');
+    expect(bundled).not.toContain('require("./page-image-vault.js")');
+    const loaded = createRequire(import.meta.url)(
+      path.join(root, "index.cjs"),
+    ) as {
+      createOi: () => { ready: boolean };
+      createPageImageVault: () => { ready: boolean };
+    };
+    expect(loaded.createOi()).toEqual({ ready: true });
+    expect(loaded.createPageImageVault()).toEqual({ ready: true });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 it("fails the preload bundle when the generated module is not required", () => {
   const root = mkdtempSync(path.join(tmpdir(), "oi-preload-bundle-"));
   try {

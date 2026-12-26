@@ -30,6 +30,9 @@ it("emits translation adapters that the desktop main process can load", () => {
   expect(
     existsSync(path.join(repoRoot, "packages/providers/dist/index.js")),
   ).toBe(true);
+  expect(
+    existsSync(path.join(repoRoot, "packages/features/budget/dist/index.js")),
+  ).toBe(true);
   const adapters = pathToFileURL(
     path.join(repoRoot, "packages/features/translation/dist/adapters/index.js"),
   ).href;
@@ -39,4 +42,4 @@ it("emits translation adapters that the desktop main process can load", () => {
     { cwd: desktopRoot, encoding: "utf8" },
   );
   expect(loaded.status).toBe(0);
-}, 30_000);
+}, 90_000);

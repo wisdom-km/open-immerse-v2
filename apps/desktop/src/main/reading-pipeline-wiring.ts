@@ -1,12 +1,24 @@
 import type { LibraryMain } from "@oi/feature-library/main";
+import {
+  applyTranslationMigrations,
+  createSqliteTranslationStore,
+} from "@oi/feature-translation/adapters";
 
+import { readStoredBinding } from "./ai-binding-reader.js";
 import { createDocumentPipelineLock } from "./document-pipeline-lock.js";
+import { createExtractEvents } from "./extract-events.js";
+import { ingestEgressTargets } from "./ingest-egress-targets.js";
 import {
   createIngestHost,
   ingestCommandHandlers,
   type IngestHost,
 } from "./ingest-wiring.js";
+import { createIngestReadingEvents } from "./ingest-events-wiring.js";
 import type { IpcCommandHandler } from "./ipc/ipc-router.js";
+import { createPageCountResolver } from "./page-count-resolver.js";
+import { createReadingEvents, type ReadingEvents } from "./reading-events.js";
+import { createReadingPorts, type ReadingPorts } from "./reading-ports.js";
+import type { SettingsEgressHost } from "./settings-egress-host.js";
 import {
   createTranslationHost,
   translationCommandHandlers,
@@ -16,28 +28,91 @@ import {
 export type ReadingPipeline = {
   readonly ingest: IngestHost;
   readonly translation: TranslationHost;
+  readonly events: ReadingEvents;
+  readonly ports: ReadingPorts | null;
   readonly close: () => void;
 };
 
-export function createReadingPipeline(main: LibraryMain): ReadingPipeline {
+export type ReadingPipelineOptions = {
+  readonly egress?: SettingsEgressHost;
+};
+
+export function createReadingPipeline(
+  main: LibraryMain,
+  options: ReadingPipelineOptions = {},
+): ReadingPipeline {
   const lock = createDocumentPipelineLock();
+  const events = createReadingEvents();
+  const countsRef: {
+    current: ReturnType<typeof createPageCountResolver> | undefined;
+  } = { current: undefined };
+  const ports = openPorts(main, options.egress, (documentId, pageCount) => {
+    countsRef.current?.remember(documentId, pageCount);
+  });
+  const counts = createPageCountResolver({
+    storage: main.storage,
+    adopter: ports?.adopter ?? emptyAdopter(),
+    extractor: ports?.extractor ?? missingExtractor(),
+  });
+  countsRef.current = counts;
   const ingest = createIngestHost({
     storage: main.storage,
     lock,
     documentExists: (documentId) => libraryHas(main, documentId),
-    pageCountFor: () => 1,
+    pageCountFor: (documentId) => counts.resolve(documentId),
+    ...(options.egress === undefined ? {} : { egressHost: options.egress }),
+    ...(ports === null
+      ? {}
+      : {
+          deps: {
+            extractor: ports.extractor,
+            recognizer: ports.recognizer,
+            translator: ports.translator,
+            adopter: ports.adopter,
+            facts: ports.facts,
+            ...(main.storage === null
+              ? {}
+              : { egressTargets: ingestEgressTargets(main.storage) }),
+            events: createIngestReadingEvents({
+              events,
+              lock,
+              pageCountOf: (documentId) =>
+                ports.extract.pageCountOf(documentId) ??
+                counts.recorded(documentId) ??
+                0,
+            }),
+          },
+        }),
   });
   const translation = createTranslationHost({
     storage: main.storage,
     adopter: ingest.adopter,
     lock,
+    documentExists: (documentId) => libraryHas(main, documentId),
+    pageCountOf: (documentId) =>
+      ports?.extract.pageCountOf(documentId) ?? counts.recorded(documentId),
+    ...(ports?.retranslateBlock === undefined
+      ? {}
+      : {
+          retranslateBlock: ports.retranslateBlock,
+          providerConfigured: () => translationReady(main),
+        }),
   });
+  bindEgressEvents(options.egress, events);
   return {
     ingest,
     translation,
+    events,
+    ports,
     close() {
+      try {
+        ports?.close();
+      } catch {
+        // 窗口关闭时提取宿主释放失败不得打断退出。
+      }
       ingest.close();
       translation.close();
+      events.release();
     },
   };
 }
@@ -54,7 +129,89 @@ export function readingPipelineCommandHandlers(
   )) {
     commands.set(channel, handler);
   }
+  if (pipeline.ports !== null) {
+    commands.set("pdfExtract.submitPageExtract", (payload) =>
+      pipeline.ports === null
+        ? Promise.resolve({
+            ok: false,
+            error: { code: "handler_threw", retryable: true },
+          })
+        : pipeline.ports.extract.submit(payload),
+    );
+  }
   return commands;
+}
+
+function openPorts(
+  main: LibraryMain,
+  egress: SettingsEgressHost | undefined,
+  rememberPageCount: (documentId: string, pageCount: number) => void,
+): ReadingPorts | null {
+  if (main.storage === null || egress === undefined) {
+    return null;
+  }
+  applyTranslationMigrations(main.storage);
+  return createReadingPorts({
+    storage: main.storage,
+    egress,
+    events: createExtractEvents(),
+    store: createSqliteTranslationStore(main.storage),
+    documentExists: (documentId) => libraryHas(main, documentId),
+    rememberPageCount,
+  });
+}
+
+function bindEgressEvents(
+  egress: SettingsEgressHost | undefined,
+  events: ReadingEvents,
+): void {
+  if (egress === undefined) {
+    return;
+  }
+  egress.subscribeConsentRequired((payload) => {
+    events.emitEgressConsentRequired(payload);
+  });
+}
+
+function emptyAdopter() {
+  return {
+    readAdopted() {
+      return { ok: true as const, value: null };
+    },
+    listAdopted() {
+      return { ok: true as const, value: [] };
+    },
+    adoptRecognition() {
+      return {
+        ok: false as const,
+        error: { code: "rejected" as const, retryable: false },
+      };
+    },
+    adoptTextLayer() {
+      return {
+        ok: false as const,
+        error: { code: "rejected" as const, retryable: false },
+      };
+    },
+  };
+}
+
+function missingExtractor() {
+  return {
+    extract() {
+      return Promise.resolve({
+        ok: false as const,
+        error: { code: "rejected" as const, retryable: false },
+      });
+    },
+  };
+}
+
+function translationReady(main: LibraryMain): boolean {
+  if (main.storage === null) {
+    return false;
+  }
+  return readStoredBinding(main.storage, "translation") !== null;
 }
 
 function libraryHas(main: LibraryMain, documentId: string): boolean {

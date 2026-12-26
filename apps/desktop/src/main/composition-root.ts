@@ -5,6 +5,7 @@ import { createFileLogger } from "@oi/platform-node";
 
 import { startDiagnostics } from "./diagnostic-host.js";
 import { wireIpc } from "./ipc/wire-ipc.js";
+import { wireInternalIpc } from "./internal-ipc-wiring.js";
 import { startLibrary } from "./library-wiring.js";
 import type { ViewMenuEpoch } from "./view-menu-epoch.js";
 
@@ -19,13 +20,14 @@ export function startMainLogger(epoch?: ViewMenuEpoch): void {
     clock: { nowMs: () => Date.now() },
   });
   processLogger.current = logger;
+  const handlers = startLibrary(
+    dataRoot,
+    undefined,
+    epoch,
+    startDiagnostics(logger, dataRoot),
+  );
   wireIpc({
-    handlers: startLibrary(
-      dataRoot,
-      undefined,
-      epoch,
-      startDiagnostics(logger, dataRoot),
-    ),
+    handlers,
     logOversize: (record) => {
       processLogger.current?.log(record);
     },
@@ -33,4 +35,5 @@ export function startMainLogger(epoch?: ViewMenuEpoch): void {
       stderr.write(`${JSON.stringify(record)}\n`);
     },
   });
+  wireInternalIpc({ handlers });
 }
