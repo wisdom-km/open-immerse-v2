@@ -37,6 +37,12 @@ emitTree({
   emittedFromSrc: path.join("packages/features/parsing/src"),
   label: "parsing",
 });
+emitTree({
+  srcRoot: path.join(repoRoot, "packages/features/document/src"),
+  dist: path.join(repoRoot, "packages/features/document/dist"),
+  emittedFromSrc: path.join("packages/features/document/src"),
+  label: "document",
+});
 rewriteTranslationProviderImports(
   path.join(repoRoot, "packages/features/translation/dist"),
 );
