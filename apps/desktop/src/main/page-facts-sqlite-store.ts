@@ -14,9 +14,14 @@ const rejected: IngestResult<never> = {
   error: { code: "rejected", retryable: false },
 };
 
+export type PageFactsSqliteStore = PageFactsStore & {
+  readonly dropDocument: (documentId: string) => void;
+  readonly dropAll: () => void;
+};
+
 export function createPageFactsSqliteStore(
   storage: AppStorage,
-): PageFactsStore {
+): PageFactsSqliteStore {
   storage.execute(factsTableSql());
   const images = new Map<string, ExtractedPage["image"]>();
   return {
@@ -25,11 +30,8 @@ export function createPageFactsSqliteStore(
       writeExtracted(storage, images, documentId, extracted),
     readExtracted: (documentId, page) =>
       readExtracted(storage, images, documentId, page),
-    writeRecognition: (documentId, recognition) => {
-      const written = writeRecognition(storage, documentId, recognition);
-      images.delete(pageKey(documentId, recognition.page));
-      return written;
-    },
+    writeRecognition: (documentId, recognition) =>
+      writeRecognition(storage, documentId, recognition),
     readRecognition: (documentId, page) =>
       readRecognition(storage, documentId, page),
     markRecognitionFailure: (documentId, page, retryable) => {
@@ -48,6 +50,12 @@ export function createPageFactsSqliteStore(
     },
     markTranslation: (documentId, page, status) =>
       patchFacts(storage, documentId, page, translationPatch(status)),
+    dropDocument(documentId) {
+      dropDocumentImages(images, documentId);
+    },
+    dropAll() {
+      images.clear();
+    },
   };
 }
 
@@ -416,6 +424,18 @@ function validKey(documentId: string, page: number): boolean {
 
 function pageKey(documentId: string, page: number): string {
   return `${documentId}:${String(page)}`;
+}
+
+function dropDocumentImages(
+  images: Map<string, ExtractedPage["image"]>,
+  documentId: string,
+): void {
+  const prefix = `${documentId}:`;
+  for (const key of [...images.keys()]) {
+    if (key.startsWith(prefix)) {
+      images.delete(key);
+    }
+  }
 }
 
 function bit(value: boolean): SqlValue {

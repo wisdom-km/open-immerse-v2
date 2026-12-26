@@ -85,12 +85,13 @@ export function createReadingPorts(input: {
         readSecret,
       }),
   });
+  const facts = createPageFactsSqliteStore(input.storage);
   return {
     extractor: extract.extractor,
     recognizer,
     translator,
     adopter: createAdoptedPageAdopter(input.storage),
-    facts: createPageFactsSqliteStore(input.storage),
+    facts,
     extract,
     budget,
     retranslateBlock: (request) =>
@@ -106,6 +107,7 @@ export function createReadingPorts(input: {
       ),
     close() {
       extract.close();
+      facts.dropAll();
     },
   };
 }

@@ -100,7 +100,7 @@ export function createReadingPipeline(
   });
   bindEgressEvents(options.egress, events);
   return {
-    ingest,
+    ingest: releaseFactsOnCancel(ingest, ports),
     translation,
     events,
     ports,
@@ -113,6 +113,26 @@ export function createReadingPipeline(
       ingest.close();
       translation.close();
       events.release();
+    },
+  };
+}
+
+function releaseFactsOnCancel(
+  ingest: IngestHost,
+  ports: ReadingPorts | null,
+): IngestHost {
+  if (ports === null) {
+    return ingest;
+  }
+  return {
+    ...ingest,
+    async cancelDocument(input) {
+      const documentId = ingest.lock.documentFor(input.jobId);
+      const result = await ingest.cancelDocument(input);
+      if (documentId !== undefined) {
+        ports.facts.dropDocument(documentId);
+      }
+      return result;
     },
   };
 }

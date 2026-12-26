@@ -7,8 +7,12 @@ export function ingestEgressTargets(
   storage: AppStorage,
 ): PipelineDeps["egressTargets"] {
   return {
-    recognition: targetOf(storage, "multimodal"),
-    translation: targetOf(storage, "translation"),
+    get recognition() {
+      return targetOf(storage, "multimodal");
+    },
+    get translation() {
+      return targetOf(storage, "translation");
+    },
   };
 }
 
