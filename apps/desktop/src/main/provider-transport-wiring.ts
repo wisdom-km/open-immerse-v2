@@ -55,6 +55,8 @@ export type MemoryPageImages = ChatImageSource & {
   put(
     image: PageImageBytes,
   ): ReturnType<LlmMultimodalProviderDeps["images"]["put"]>;
+  drop(assetId: string): void;
+  clear(): void;
 };
 
 /** 无配置时诚实返回 unconfigured，不创建可出网的 transport。 */
@@ -116,6 +118,12 @@ export function createMemoryPageImages(): MemoryPageImages {
     },
     read(assetId) {
       return Promise.resolve(images.get(assetId) ?? null);
+    },
+    drop(assetId) {
+      images.delete(assetId);
+    },
+    clear() {
+      images.clear();
     },
   };
 }

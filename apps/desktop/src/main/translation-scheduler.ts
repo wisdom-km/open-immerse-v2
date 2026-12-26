@@ -168,7 +168,9 @@ function statusFromStored(
   input: { readonly documentId: string; readonly revisionId: string },
   expectedIds: readonly string[] | undefined,
 ): PageTranslationStatus {
-  const stored = store.listRevisionBlocks(input.documentId, input.revisionId);
+  const stored = latestBlocks(
+    store.listRevisionBlocks(input.documentId, input.revisionId),
+  );
   const failed = stored.filter((block) => block.status === "failed");
   if (failed.length > 0) {
     return {
@@ -180,13 +182,26 @@ function statusFromStored(
   if (expectedIds === undefined) {
     return { complete: false, failed: false, retryable: false };
   }
-  const done = new Set(
+  const done = new Set<string>(
     stored
       .filter((block) => block.status === "success")
-      .map((block) => String(block.sourceBlockId)),
+      .map((block) => block.sourceBlockId),
   );
   const complete = expectedIds.every((id) => done.has(id));
   return { complete, failed: false, retryable: false };
+}
+
+function latestBlocks<
+  T extends { readonly sourceBlockId: string; readonly version: number },
+>(stored: readonly T[]): T[] {
+  const latest = new Map<string, T>();
+  for (const block of stored) {
+    const current = latest.get(block.sourceBlockId);
+    if (current === undefined || block.version > current.version) {
+      latest.set(block.sourceBlockId, block);
+    }
+  }
+  return [...latest.values()];
 }
 
 function blockIds(blocks: ReturnType<typeof pageBlocks>): readonly string[] {

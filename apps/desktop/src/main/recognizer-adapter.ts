@@ -66,16 +66,22 @@ async function recognizePage(
       jobIds,
     ),
   );
-  const result = await recognize({
-    pageImage: input.pageImage,
-    textLayer: mutableLayer(input.textLayer),
-    documentId: input.documentId,
-    ...(input.signal === undefined ? {} : { signal: input.signal }),
-  });
-  if (!result.ok) {
-    return { ok: false, error: mapParsingFailure(result.error) };
+  try {
+    const result = await recognize({
+      pageImage: input.pageImage,
+      textLayer: mutableLayer(input.textLayer),
+      documentId: input.documentId,
+      ...(input.signal === undefined
+        ? {}
+        : { signal: asAbortSignal(input.signal) ?? input.signal }),
+    });
+    if (!result.ok) {
+      return { ok: false, error: mapParsingFailure(result.error) };
+    }
+    return { ok: true, value: localRecognition(result.value) };
+  } finally {
+    images.clear();
   }
-  return { ok: true, value: localRecognition(result.value) };
 }
 
 function wrapTransport(
@@ -165,6 +171,7 @@ const LOCAL_KINDS: ReadonlySet<string> = new Set([
   "header",
   "footer",
   "page_number",
+  "other",
 ]);
 
 function localKind(kind: string): WholePageBlock["kind"] {
