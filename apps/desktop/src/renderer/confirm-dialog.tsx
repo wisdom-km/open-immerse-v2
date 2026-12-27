@@ -33,6 +33,9 @@ export function ConfirmDialog(props: {
       if (event.key !== "Escape") {
         return;
       }
+      if (document.querySelector(".oi-egress-dialog") !== null) {
+        return;
+      }
       event.preventDefault();
       event.stopPropagation();
       props.onDismiss();

@@ -46,13 +46,17 @@ export function EgressConsentDialog(props: {
       }
       event.preventDefault();
       event.stopPropagation();
+      event.stopImmediatePropagation();
+      if (props.busy) {
+        return;
+      }
       props.onDismiss();
     };
     window.addEventListener("keydown", onKey, true);
     return () => {
       window.removeEventListener("keydown", onKey, true);
     };
-  }, [props.onDismiss]);
+  }, [props.busy, props.onDismiss]);
   const title = consentTitle(
     props.payload.providerName,
     props.payload.isAddition,

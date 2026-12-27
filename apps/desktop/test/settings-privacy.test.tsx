@@ -57,6 +57,7 @@ it("turns the prompt on immediately and confirms before turning it off", async (
   });
   fireEvent.click(screen.getByRole("button", { name: "隐私与数据" }));
   const toggle = await screen.findByRole("switch", { name: "外发前询问" });
+  expect(await screen.findByText("关")).toBeTruthy();
   expect(toggle.textContent).toBe("关");
   fireEvent.click(toggle);
   expect(
@@ -113,6 +114,74 @@ it("confirms withdraw with default focus on cancel and reports consent_not_grant
   expect(withdraw).toHaveBeenCalledWith("acme");
   expect(screen.queryByText("已同意")).toBeNull();
   expect(listDestinations.mock.calls.length).toBeGreaterThan(1);
+});
+
+it("shows 读取中 and disables the switch while the prompt is unread", async () => {
+  let resolvePrompt:
+    | ((value: { ok: true; value: { enabled: true } }) => void)
+    | undefined;
+  renderPrivacy({
+    readPromptEnabled: () =>
+      new Promise((resolve) => {
+        resolvePrompt = resolve;
+      }),
+  });
+  fireEvent.click(screen.getByRole("button", { name: "隐私与数据" }));
+  const toggle = await screen.findByRole("switch", { name: "外发前询问" });
+  expect(toggle.textContent).toBe("读取中");
+  expect(toggle.textContent).not.toBe("关");
+  expect(toggle).toHaveProperty("disabled", true);
+  expect(toggle.getAttribute("aria-checked")).toBe("mixed");
+  resolvePrompt?.({ ok: true, value: { enabled: true } });
+  expect(await screen.findByText("开")).toBeTruthy();
+  expect(toggle).toHaveProperty("disabled", false);
+});
+
+it("keeps the switch unknown and disabled when the prompt read fails", async () => {
+  renderPrivacy({
+    readPromptEnabled: () =>
+      Promise.resolve({
+        ok: false as const,
+        error: { code: "handler_threw" },
+      }),
+  });
+  fireEvent.click(screen.getByRole("button", { name: "隐私与数据" }));
+  const toggle = await screen.findByRole("switch", { name: "外发前询问" });
+  expect(await screen.findByText("未读取")).toBeTruthy();
+  expect(toggle.textContent).toBe("未读取");
+  expect(toggle.textContent).not.toBe("关");
+  expect(toggle).toHaveProperty("disabled", true);
+  expect(screen.getByRole("alert").textContent).toBe("隐私设置没有读到。");
+});
+
+it("does not show the empty destination copy when the list read fails", async () => {
+  renderPrivacy({
+    listDestinations: () =>
+      Promise.resolve({
+        ok: false as const,
+        error: { code: "handler_threw" },
+      }),
+  });
+  fireEvent.click(screen.getByRole("button", { name: "隐私与数据" }));
+  expect(await screen.findByRole("alert")).toHaveProperty(
+    "textContent",
+    "隐私设置没有读到。",
+  );
+  expect(screen.queryByText("还没有服务商收到过数据")).toBeNull();
+});
+
+it("separates capability name, sends, and status in the destination list", async () => {
+  renderPrivacy({
+    listDestinations: () =>
+      Promise.resolve({ ok: true as const, value: [grantedVendor()] }),
+  });
+  fireEvent.click(screen.getByRole("button", { name: "隐私与数据" }));
+  const row = await screen.findByText("页面识别");
+  const item = row.closest("li");
+  expect(item?.textContent).toContain("页面识别");
+  expect(item?.textContent).toContain("·");
+  expect(item?.textContent).toContain("我们渲染的页面图");
+  expect(item?.textContent).toContain("已同意");
 });
 
 function renderPrivacy(over: Partial<EgressSettingsClient> = {}): void {

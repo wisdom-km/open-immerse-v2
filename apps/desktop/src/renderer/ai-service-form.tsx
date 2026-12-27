@@ -11,6 +11,7 @@ import type { AiServiceStatus } from "./settings-oi.js";
 
 export function AiServiceForm(props: {
   readonly client: AiSettingsClient;
+  readonly onSaved?: (() => void) | undefined;
 }): ReactElement {
   const [status, setStatus] = useState<AiServiceStatus | undefined>(undefined);
   const [error, setError] = useState("");
@@ -45,6 +46,7 @@ export function AiServiceForm(props: {
         client={props.client}
         onSaved={() => {
           setTick((value) => value + 1);
+          props.onSaved?.();
         }}
       />
       <AiCapabilityForm
@@ -56,6 +58,7 @@ export function AiServiceForm(props: {
         client={props.client}
         onSaved={() => {
           setTick((value) => value + 1);
+          props.onSaved?.();
         }}
       />
     </div>

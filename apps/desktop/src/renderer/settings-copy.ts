@@ -32,6 +32,8 @@ export const EGRESS_PROMPT_HINT =
   "开：发送数据前先问你。关：不再询问，直接发送。";
 export const EGRESS_PROMPT_ON = "开";
 export const EGRESS_PROMPT_OFF = "关";
+export const EGRESS_PROMPT_LOADING = "读取中";
+export const EGRESS_PROMPT_UNKNOWN = "未读取";
 export const EGRESS_PROMPT_CLOSE_TITLE = "关闭外发前询问？";
 export const EGRESS_PROMPT_CLOSE_BODY =
   "关闭后，发送数据前不再询问你；此前选了「不允许」或还没同意的功能也会照常发送。你仍可在下方「数据去向」查看。";

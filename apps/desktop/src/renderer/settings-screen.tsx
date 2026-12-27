@@ -21,6 +21,7 @@ export function SettingsScreen(props: {
   readonly ai: AiSettingsClient;
   readonly egress: EgressSettingsClient;
   readonly diagnostics: DiagnosticsClient;
+  readonly onAiSaved?: (() => void) | undefined;
   readonly onClose: () => void;
 }): ReactElement {
   const [group, setGroup] = useState<SettingsGroup>("service");
@@ -71,7 +72,7 @@ export function SettingsScreen(props: {
         {group === "service" ? (
           <>
             <h1>{SETTINGS_NAV_LABEL}</h1>
-            <AiServiceForm client={props.ai} />
+            <AiServiceForm client={props.ai} onSaved={props.onAiSaved} />
           </>
         ) : null}
         {group === "privacy" ? (

@@ -90,6 +90,7 @@ export default tseslint.config(
       "apps/desktop/test/settings-privacy.test.tsx",
       "apps/desktop/test/egress-consent.test.tsx",
       "apps/desktop/test/reader-ai-status.test.ts",
+      "apps/desktop/test/reader-settings-refresh.test.tsx",
     ],
     languageOptions: {
       parserOptions: {

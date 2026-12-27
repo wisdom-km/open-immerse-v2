@@ -11,6 +11,8 @@ import { createElement } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { EgressConsentHost } from "../src/renderer/egress-consent-host.js";
+import { PrivacyPage } from "../src/renderer/privacy-page.js";
+import type { EgressSettingsClient } from "../src/renderer/settings-client.js";
 import type { EgressConsentRequired } from "../src/renderer/settings-oi.js";
 
 afterEach(() => {
@@ -122,6 +124,74 @@ it("queues distinct consent requests and restores deny focus", async () => {
   expect(host.answer).toHaveBeenCalledTimes(2);
 });
 
+it("closes only the top consent dialog when Escape hits stacked confirms", async () => {
+  const host = installOi();
+  render(
+    createElement(
+      "div",
+      null,
+      createElement(PrivacyPage, { client: privacyClient() }),
+      createElement(EgressConsentHost),
+    ),
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "撤回同意" }));
+  expect(await screen.findByText("撤回对 Acme 的同意？")).toBeTruthy();
+  act(() => {
+    host.emit(payload());
+  });
+  expect(await screen.findByText("允许向 Acme 发送数据？")).toBeTruthy();
+  fireEvent.keyDown(window, { key: "Escape" });
+  await waitFor(() => {
+    expect(host.answer).toHaveBeenCalledWith({
+      requestId: "req-1",
+      granted: null,
+    });
+  });
+  expect(screen.queryByText("允许向 Acme 发送数据？")).toBeNull();
+  expect(screen.getByText("撤回对 Acme 的同意？")).toBeTruthy();
+});
+
+it("ignores Escape while busy and does not leak the error to the next request", async () => {
+  let finish:
+    | ((value: { ok: false; error: { code: string } }) => void)
+    | undefined;
+  const host = installOi({
+    answer: () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  });
+  render(createElement(EgressConsentHost));
+  act(() => {
+    host.emit(payload());
+    host.emit(
+      payload({ requestId: "req-2", vendorId: "beta", providerName: "Beta" }),
+    );
+  });
+  await screen.findByRole("dialog");
+  fireEvent.click(screen.getByRole("button", { name: "允许" }));
+  await waitFor(() => {
+    expect(host.answer).toHaveBeenCalledTimes(1);
+  });
+  fireEvent.keyDown(window, { key: "Escape" });
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(host.answer).toHaveBeenCalledTimes(1);
+  expect(screen.getByText("允许向 Acme 发送数据？")).toBeTruthy();
+  finish?.({ ok: false, error: { code: "handler_threw" } });
+  expect(await screen.findByRole("alert")).toHaveProperty(
+    "textContent",
+    "没有记下这次选择。",
+  );
+  host.answer.mockResolvedValue({
+    ok: true as const,
+    value: { vendorId: "acme" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "允许" }));
+  expect(await screen.findByText("允许向 Beta 发送数据？")).toBeTruthy();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.queryByText("没有记下这次选择。")).toBeNull();
+});
+
 function payload(
   over: Partial<EgressConsentRequired> = {},
 ): EgressConsentRequired {
@@ -141,13 +211,43 @@ function payload(
   };
 }
 
-function installOi(): {
+function privacyClient(): EgressSettingsClient {
+  return {
+    readPromptEnabled: () =>
+      Promise.resolve({ ok: true, value: { enabled: true } }),
+    setPromptEnabled: (enabled) =>
+      Promise.resolve({ ok: true, value: { enabled } }),
+    listDestinations: () =>
+      Promise.resolve({
+        ok: true,
+        value: [
+          {
+            vendorId: "acme",
+            providerName: "Acme",
+            capabilities: [
+              {
+                id: "multimodal",
+                name: "页面识别",
+                sends: ["rendered_page_image"],
+                status: "granted",
+              },
+            ],
+          },
+        ],
+      }),
+    withdraw: (vendorId) => Promise.resolve({ ok: true, value: { vendorId } }),
+  };
+}
+
+function installOi(over: { readonly answer?: () => Promise<unknown> } = {}): {
   readonly emit: (next: EgressConsentRequired) => void;
   readonly answer: ReturnType<typeof vi.fn>;
 } {
   let listener: ((payload: EgressConsentRequired) => void) | undefined;
-  const answer = vi.fn(() =>
-    Promise.resolve({ ok: true as const, value: { vendorId: "acme" } }),
+  const answer = vi.fn(
+    over.answer ??
+      (() =>
+        Promise.resolve({ ok: true as const, value: { vendorId: "acme" } })),
   );
   const host = window as unknown as {
     oi?: {

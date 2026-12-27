@@ -10,10 +10,13 @@ import {
 import type { EgressDestination } from "./settings-oi.js";
 
 export function EgressDestinationList(props: {
-  readonly destinations: readonly EgressDestination[];
+  readonly destinations: readonly EgressDestination[] | undefined;
   readonly promptEnabled: boolean | undefined;
   readonly onWithdraw: (destination: EgressDestination) => void;
-}): ReactElement {
+}): ReactElement | null {
+  if (props.destinations === undefined) {
+    return null;
+  }
   if (props.destinations.length === 0) {
     return (
       <div className="oi-settings-destinations">
@@ -55,10 +58,16 @@ function DestinationRow(props: {
       <p>服务商标识：{props.destination.vendorId}</p>
       <ul>
         {props.destination.capabilities.map((capability) => (
-          <li key={capability.id}>
+          <li key={capability.id} className="oi-settings-capability">
             <span>{capability.name}</span>
+            <span className="oi-settings-cap-sep" aria-hidden="true">
+              ·
+            </span>
             <span>
               {capability.sends.map((kind) => sendKindCopy(kind)).join("、")}
+            </span>
+            <span className="oi-settings-cap-sep" aria-hidden="true">
+              ·
             </span>
             <span>{badgeCopy(capability.status)}</span>
           </li>

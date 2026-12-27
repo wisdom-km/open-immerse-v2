@@ -46,8 +46,6 @@ import {
 import { useMarkdownReader } from "./use-markdown-reader.js";
 import { useMarkdownRecent } from "./use-markdown-recent.js";
 
-const client = desktopReaderClient();
-
 export { createReaderViewReporter, type ReaderViewSlot };
 
 type MenuNav = {
@@ -66,6 +64,10 @@ type MenuNav = {
 export function Shell(): ReactElement {
   const [openId, setOpenId] = useState<string | undefined>(undefined);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [readerClient, setReaderClient] = useState(() => desktopReaderClient());
+  const refreshReaderClient = useCallback(() => {
+    setReaderClient(desktopReaderClient());
+  }, []);
   const [aiClient] = useState(() => desktopAiSettingsClient());
   const [egressClient] = useState(() => desktopEgressSettingsClient());
   const [diagnosticsClient] = useState(() => desktopDiagnosticsClient());
@@ -168,7 +170,7 @@ export function Shell(): ReactElement {
           <ReaderScreen
             id={openId}
             title={title}
-            client={client}
+            client={readerClient}
             onBindLeave={bindLeave}
             onBindNav={bindNav}
             onReportView={reportView}
@@ -200,7 +202,9 @@ export function Shell(): ReactElement {
           ai={aiClient}
           egress={egressClient}
           diagnostics={diagnosticsClient}
+          onAiSaved={refreshReaderClient}
           onClose={() => {
+            refreshReaderClient();
             setSettingsOpen(false);
           }}
         />

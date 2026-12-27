@@ -258,6 +258,17 @@ button.oi-settings-danger {
   padding: 0 0 0 1.2em;
 }
 
+.oi-settings-capability {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35em 0.5em;
+}
+
+.oi-settings-cap-sep {
+  color: var(--oi-text-muted);
+}
+
 .oi-settings-privacy > p[role="alert"],
 .oi-settings-ai > p[role="alert"] {
   color: var(--oi-danger);
@@ -338,5 +349,27 @@ button.oi-settings-danger {
     background: Highlight;
     color: HighlightText;
     forced-color-adjust: none;
+  }
+
+  .oi-settings-dialog,
+  .oi-egress-dialog {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .oi-egress-dialog-backdrop {
+    --oi-surface: Canvas;
+    --oi-text: CanvasText;
+    --oi-line-strong: CanvasText;
+    --oi-danger: CanvasText;
+    color: CanvasText;
+  }
+
+  .oi-settings-dialog :focus-visible,
+  .oi-egress-dialog-backdrop :focus-visible,
+  .oi-settings :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
   }
 }

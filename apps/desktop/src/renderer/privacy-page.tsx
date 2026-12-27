@@ -13,8 +13,10 @@ import {
   EGRESS_PROMPT_HINT,
   EGRESS_PROMPT_KEEP,
   EGRESS_PROMPT_LABEL,
+  EGRESS_PROMPT_LOADING,
   EGRESS_PROMPT_OFF,
   EGRESS_PROMPT_ON,
+  EGRESS_PROMPT_UNKNOWN,
   EGRESS_READ_FAILED,
   EGRESS_WITHDRAW_CANCEL,
   EGRESS_WITHDRAW_FAILED,
@@ -30,9 +32,10 @@ export function PrivacyPage(props: {
   readonly client: EgressSettingsClient;
 }): ReactElement {
   const [enabled, setEnabled] = useState<boolean | undefined>(undefined);
+  const [promptFailed, setPromptFailed] = useState(false);
   const [destinations, setDestinations] = useState<
-    readonly EgressDestination[]
-  >([]);
+    readonly EgressDestination[] | undefined
+  >(undefined);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [confirmClose, setConfirmClose] = useState(false);
@@ -47,6 +50,7 @@ export function PrivacyPage(props: {
         return;
       }
       setEnabled(loaded.enabled);
+      setPromptFailed(loaded.promptFailed);
       setDestinations(loaded.destinations);
       setError(loaded.error);
     });
@@ -66,7 +70,7 @@ export function PrivacyPage(props: {
           role="switch"
           className="oi-settings-switch"
           aria-labelledby="oi-egress-prompt-label"
-          aria-checked={enabled === true}
+          aria-checked={promptChecked(enabled)}
           disabled={
             enabled === undefined || confirmClose || withdrawing !== undefined
           }
@@ -78,7 +82,7 @@ export function PrivacyPage(props: {
             });
           }}
         >
-          {enabled === true ? EGRESS_PROMPT_ON : EGRESS_PROMPT_OFF}
+          {promptSwitchCopy(enabled, promptFailed)}
         </button>
       </div>
       <p>{EGRESS_PROMPT_HINT}</p>
@@ -149,6 +153,29 @@ export function PrivacyPage(props: {
   );
 }
 
+function promptChecked(enabled: boolean | undefined): boolean | "mixed" {
+  if (enabled === undefined) {
+    return "mixed";
+  }
+  return enabled;
+}
+
+function promptSwitchCopy(
+  enabled: boolean | undefined,
+  promptFailed: boolean,
+): string {
+  if (enabled === true) {
+    return EGRESS_PROMPT_ON;
+  }
+  if (enabled === false) {
+    return EGRESS_PROMPT_OFF;
+  }
+  if (promptFailed) {
+    return EGRESS_PROMPT_UNKNOWN;
+  }
+  return EGRESS_PROMPT_LOADING;
+}
+
 function onTogglePrompt(
   enabled: boolean | undefined,
   setConfirmClose: (value: boolean) => void,
@@ -166,7 +193,8 @@ function onTogglePrompt(
 
 async function loadPrivacy(client: EgressSettingsClient): Promise<{
   readonly enabled: boolean | undefined;
-  readonly destinations: readonly EgressDestination[];
+  readonly promptFailed: boolean;
+  readonly destinations: readonly EgressDestination[] | undefined;
   readonly error: string;
 }> {
   const prompt = await client.readPromptEnabled();
@@ -174,12 +202,14 @@ async function loadPrivacy(client: EgressSettingsClient): Promise<{
   if (!prompt.ok || !listed.ok) {
     return {
       enabled: prompt.ok ? prompt.value.enabled : undefined,
-      destinations: listed.ok ? listed.value : [],
+      promptFailed: !prompt.ok,
+      destinations: listed.ok ? listed.value : undefined,
       error: EGRESS_READ_FAILED,
     };
   }
   return {
     enabled: prompt.value.enabled,
+    promptFailed: false,
     destinations: listed.value,
     error: "",
   };
@@ -207,7 +237,7 @@ async function confirmWithdraw(
   vendorId: string,
   setStatus: (value: string) => void,
   setError: (value: string) => void,
-  setDestinations: (value: readonly EgressDestination[]) => void,
+  setDestinations: (value: readonly EgressDestination[] | undefined) => void,
   refresh: () => void,
 ): Promise<void> {
   const result = await client.withdraw(vendorId);
@@ -228,7 +258,7 @@ async function confirmWithdraw(
 
 async function reloadDestinations(
   client: EgressSettingsClient,
-  setDestinations: (value: readonly EgressDestination[]) => void,
+  setDestinations: (value: readonly EgressDestination[] | undefined) => void,
 ): Promise<void> {
   const listed = await client.listDestinations();
   if (listed.ok) {
