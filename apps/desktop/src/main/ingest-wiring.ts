@@ -75,6 +75,22 @@ export type IngestHostOptions = {
   ) => number | Promise<number | undefined>;
   readonly documentExists?: (documentId: string) => boolean;
   readonly egressHost?: SettingsEgressHost;
+  readonly preflight?: (input: {
+    readonly documentId: string;
+    readonly pageCount: number;
+  }) => Promise<
+    | {
+        readonly ok: false;
+        readonly error: { readonly code: string; readonly retryable: false };
+        readonly vendorId?: string;
+      }
+    | undefined
+  >;
+  readonly onConsentWait?: (documentId: string, vendorId: string) => void;
+  readonly onPipelineSettled?: (
+    documentId: string,
+    result: unknown,
+  ) => void | Promise<void>;
 };
 
 export function createIngestHost(options: IngestHostOptions): IngestHost {
@@ -99,33 +115,17 @@ export function createIngestHost(options: IngestHostOptions): IngestHost {
       pageCounts.set(documentId, pageCount);
     },
     startDocument(input) {
-      return launch(input.documentId, async () => {
-        const pageCount = await pageCountOf(
-          input,
-          pageCounts,
-          options.pageCountFor,
-        );
-        if (pageCount === undefined) {
-          return {
-            ok: false,
-            error: { code: "not_found", retryable: false },
-          };
-        }
-        return startPipeline(
-          withSignal(
-            {
-              documentId: input.documentId,
-              pageCount,
-              view: input.view ?? "compare",
-            },
-            currentSignal(lock, input.documentId),
-          ),
-        );
-      });
+      return startAfterPreflight(input);
     },
     resumeDocument(input) {
       const blocked = resumeBlocked(input.documentId, registry, options);
       if (blocked !== undefined) {
+        if (canStartInsteadOfResume(blocked, input.documentId, options)) {
+          return startAfterPreflight({
+            documentId: input.documentId,
+            ...(input.view === undefined ? {} : { view: input.view }),
+          });
+        }
         return Promise.resolve(blocked);
       }
       return launch(input.documentId, () =>
@@ -164,6 +164,69 @@ export function createIngestHost(options: IngestHostOptions): IngestHost {
       lock.wakeWaiters();
     },
   };
+
+  async function startAfterPreflight(input: {
+    readonly documentId: string;
+    readonly pageCount?: number;
+    readonly view?: "compare" | "translation";
+  }): Promise<unknown> {
+    const blocked = startBlocked(input.documentId, options, closed.value);
+    if (blocked !== undefined) {
+      return blocked;
+    }
+    const runningHold = lock.current(input.documentId);
+    if (runningHold?.kind === "pipeline") {
+      return reusePipeline(runningHold.jobId);
+    }
+    const knownPageCount = input.pageCount ?? pageCounts.get(input.documentId);
+    if (options.preflight !== undefined) {
+      const refused = await options.preflight({
+        documentId: input.documentId,
+        pageCount: knownPageCount ?? 1,
+      });
+      if (refused !== undefined) {
+        if (refused.error.code === "consent_required") {
+          if (refused.vendorId !== undefined) {
+            options.onConsentWait?.(input.documentId, refused.vendorId);
+          }
+          if (knownPageCount !== undefined) {
+            registry.register({
+              documentId: input.documentId,
+              pageCount: knownPageCount,
+            });
+            registry.markPipelineStarted(input.documentId);
+          }
+        }
+        return {
+          ok: false,
+          error: refused.error,
+        };
+      }
+    }
+    return launch(input.documentId, async () => {
+      const resolved = await pageCountOf(
+        input,
+        pageCounts,
+        options.pageCountFor,
+      );
+      if (resolved === undefined) {
+        return {
+          ok: false,
+          error: { code: "not_found", retryable: false },
+        };
+      }
+      return startPipeline(
+        withSignal(
+          {
+            documentId: input.documentId,
+            pageCount: resolved,
+            view: input.view ?? "compare",
+          },
+          currentSignal(lock, input.documentId),
+        ),
+      );
+    });
+  }
 
   async function launch(
     documentId: string,
@@ -215,6 +278,9 @@ export function createIngestHost(options: IngestHostOptions): IngestHost {
       }
       jobs.n += 1;
       const task = run()
+        .then(async (result) => {
+          await options.onPipelineSettled?.(documentId, result);
+        })
         .catch(() => undefined)
         .then(() => undefined)
         .finally(() => {
@@ -290,6 +356,54 @@ function egressFromHost(options: IngestHostOptions): PipelineDeps["egress"] {
       return Promise.resolve("ask");
     },
   };
+}
+
+function startBlocked(
+  documentId: string,
+  options: IngestHostOptions,
+  closed: boolean,
+): unknown {
+  if (documentId.length === 0) {
+    return {
+      ok: false,
+      error: { code: "invalid_payload", retryable: false },
+    };
+  }
+  if (closed) {
+    return {
+      ok: false,
+      error: { code: "handler_threw", retryable: true },
+    };
+  }
+  if (
+    options.documentExists !== undefined &&
+    !options.documentExists(documentId)
+  ) {
+    return {
+      ok: false,
+      error: { code: "not_found", retryable: false },
+    };
+  }
+  return undefined;
+}
+
+function canStartInsteadOfResume(
+  blocked: unknown,
+  documentId: string,
+  options: IngestHostOptions,
+): boolean {
+  if (!isRecord(blocked) || blocked.ok !== false || !isRecord(blocked.error)) {
+    return false;
+  }
+  if (blocked.error.code !== "not_found") {
+    return false;
+  }
+  if (documentId.length === 0) {
+    return false;
+  }
+  return (
+    options.documentExists === undefined || options.documentExists(documentId)
+  );
 }
 
 function resumeBlocked(

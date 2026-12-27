@@ -57,8 +57,24 @@ it("allows a request when every cap is unset in unlimited mode", () => {
   expect(result).toEqual({ allowed: true, estimatedAmount: 2 });
 });
 
-it("refuses with budget_cap_unset when limited, price unknown, and no count cap", () => {
+it("allows an unpriced request under placeholder default caps", () => {
   const result = checkBudget(snapshot({ prices: [] }), request());
+  expect(result).toEqual({ allowed: true, estimatedAmount: "unknown" });
+});
+
+it("refuses with budget_cap_unset when limited, price unknown, and no count cap", () => {
+  const result = checkBudget(
+    snapshot({
+      prices: [],
+      limits: {
+        mode: "limited",
+        totalAmount: null,
+        windows: { document: null, day: null, month: null },
+        accounts: [],
+      },
+    }),
+    request(),
+  );
   expect(result).toEqual({
     code: "budget_cap_unset",
     account: ACCOUNT,
@@ -237,3 +253,67 @@ it("does not apply a document window to another document", () => {
   );
   expect(result).toEqual({ allowed: true, estimatedAmount: 2 });
 });
+
+it("refuses with budget_exhausted when placeholder hour requests are used up", () => {
+  const entries = Array.from({ length: 20 }, (_, index) =>
+    settledRequest(`h${String(index)}`, NOW),
+  );
+  const result = checkBudget(snapshot({ prices: [], entries }), request());
+  expect(result).toMatchObject({
+    code: "budget_exhausted",
+    limitKind: "requests",
+  });
+});
+
+it("refuses with budget_exhausted when placeholder document pages are used up", () => {
+  const result = checkBudget(
+    snapshot({
+      prices: [],
+      entries: [
+        {
+          id: "p1",
+          vendorId: ACCOUNT.vendorId,
+          capability: "multimodal",
+          jobId: "job-1",
+          documentId: "doc-a",
+          status: "settled",
+          reserved: { requests: 1, pages: 200, tokens: 0 },
+          reservedAmount: "unknown",
+          settled: { requests: 1, pages: 200, tokens: 0 },
+          settledAmount: "unknown",
+          createdAtMs: NOW,
+          closedAtMs: NOW,
+        },
+      ],
+    }),
+    {
+      vendorId: ACCOUNT.vendorId,
+      capability: "multimodal",
+      documentId: "doc-a",
+      requests: 1,
+      pages: 1,
+      tokens: 0,
+    },
+  );
+  expect(result).toMatchObject({
+    code: "budget_exhausted",
+    limitKind: "pages",
+  });
+});
+
+function settledRequest(id: string, createdAtMs: number) {
+  return {
+    id,
+    vendorId: ACCOUNT.vendorId,
+    capability: ACCOUNT.capability,
+    jobId: id,
+    documentId: "doc-a",
+    status: "settled" as const,
+    reserved: { requests: 1, pages: 0, tokens: 0 },
+    reservedAmount: "unknown" as const,
+    settled: { requests: 1, pages: 0, tokens: 0 },
+    settledAmount: "unknown" as const,
+    createdAtMs,
+    closedAtMs: createdAtMs,
+  };
+}

@@ -315,12 +315,16 @@ it("maps retranslate cancelled onto the command result", async () => {
   });
 });
 
-it("rejects resume before the pipeline has started", async () => {
-  const host = createIngestHost({ storage: null });
-  expect(await host.resumeDocument({ documentId: "doc-ingest-1" })).toEqual({
-    ok: false,
-    error: { code: "not_found", retryable: false },
+it("starts an unregistered document when resume is requested", async () => {
+  const host = createIngestHost({
+    storage: null,
+    pageCountFor: () => 1,
   });
+  expect(await host.resumeDocument({ documentId: "doc-ingest-1" })).toEqual({
+    ok: true,
+    value: { jobId: "pipeline-1", reusedBlocks: 0, queuedBlocks: 0 },
+  });
+  await host.whenIdle("doc-ingest-1");
 });
 
 it("issues unique extract request ids and times out", async () => {

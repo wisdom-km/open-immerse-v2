@@ -62,16 +62,22 @@ it("adopts pages and translates after recognition on the production sqlite facts
     expect(ran.translationBlocks).toBeGreaterThan(0);
     expect(ran.translationCalls).toBeGreaterThan(0);
     expect(ran.recognitionCalls).toBeGreaterThan(0);
+    expect(ran.blockEvents.length).toBeGreaterThan(0);
+    expect(ran.blockEvents[0]).toMatchObject({
+      status: "success",
+      version: 1,
+    });
   } finally {
     ran.close();
   }
 }, 15_000);
 
-it("blocks translation with the budget gate after recognition and adoption", async () => {
-  const ran = await runProductionLoop({ translationRequests: 0 });
+it("returns budget_exhausted from startDocument when the translation cap is zero", async () => {
+  const ran = await runProductionLoop({
+    translationRequests: 0,
+    expectBudgetExhausted: true,
+  });
   try {
-    expect(ran.adoptedPages).toBeGreaterThan(0);
-    expect(ran.recognitionCalls).toBeGreaterThan(0);
     expect(ran.translationCalls).toBe(0);
     expect(ran.translationBlocks).toBe(0);
   } finally {
@@ -120,11 +126,13 @@ it("reads AI config saved after the reading pipeline has already started", async
 
 async function runProductionLoop(input: {
   readonly translationRequests: number;
+  readonly expectBudgetExhausted?: boolean;
 }): Promise<{
   readonly adoptedPages: number;
   readonly translationBlocks: number;
   readonly recognitionCalls: number;
   readonly translationCalls: number;
+  readonly blockEvents: unknown[];
   readonly close: () => void;
 }> {
   const root = mkdtempSync(path.join(tmpdir(), "oitest-prod-loop-"));
@@ -166,7 +174,8 @@ async function runProductionLoop(input: {
     documentId: string;
     page: number;
   }> = [];
-  picked.windows = [extractWindow(extracts)];
+  const blockEvents: unknown[] = [];
+  picked.windows = [extractWindow(extracts, blockEvents)];
   const notices: string[] = [];
   host.subscribeConsentRequired((payload) => {
     notices.push(payload.requestId);
@@ -177,7 +186,16 @@ async function runProductionLoop(input: {
   const pumping = { stop: false };
   const pump = pumpExtracts(ports.extract, extracts, pumping);
   try {
-    await drivePipeline(pipeline, settings, documentId, notices);
+    if (input.expectBudgetExhausted === true) {
+      expect(
+        await pipeline.ingest.startDocument({ documentId, pageCount: 1 }),
+      ).toEqual({
+        ok: false,
+        error: { code: "budget_exhausted", retryable: false },
+      });
+    } else {
+      await drivePipeline(pipeline, settings, documentId, notices);
+    }
     pumping.stop = true;
     await pump;
     return {
@@ -185,6 +203,7 @@ async function runProductionLoop(input: {
       translationBlocks: countRows(storage, "tr_blocks"),
       recognitionCalls: calls.recognition,
       translationCalls: calls.translation,
+      blockEvents,
       close() {
         pipeline.close();
         main.close();
@@ -225,10 +244,23 @@ async function drivePipeline(
   documentId: string,
   notices: string[],
 ): Promise<void> {
-  expect(
-    await pipeline.ingest.startDocument({ documentId, pageCount: 1 }),
-  ).toMatchObject({ ok: true });
-  await pipeline.ingest.whenIdle(documentId);
+  const started = await pipeline.ingest.startDocument({
+    documentId,
+    pageCount: 1,
+  });
+  if (
+    typeof started === "object" &&
+    started !== null &&
+    "ok" in started &&
+    started.ok === true
+  ) {
+    await pipeline.ingest.whenIdle(documentId);
+  } else {
+    expect(started).toMatchObject({
+      ok: false,
+      error: { code: "consent_required" },
+    });
+  }
   for (let step = 0; step < 6; step += 1) {
     const requestId = notices.shift();
     if (requestId === undefined) {
@@ -240,9 +272,6 @@ async function drivePipeline(
         context,
       ),
     ).toMatchObject({ ok: true });
-    expect(await pipeline.ingest.resumeDocument({ documentId })).toMatchObject({
-      ok: true,
-    });
     await pipeline.ingest.whenIdle(documentId);
   }
 }
@@ -278,6 +307,7 @@ async function pumpExtracts(
 
 function extractWindow(
   extracts: Array<{ requestId: string; documentId: string; page: number }>,
+  blockEvents: unknown[],
 ) {
   return {
     isDestroyed: () => false,
@@ -290,6 +320,9 @@ function extractWindow(
           isExtractRequest(payload)
         ) {
           extracts.push(payload);
+        }
+        if (channel === "translation.onBlockChanged") {
+          blockEvents.push(payload);
         }
       },
       executeJavaScript() {

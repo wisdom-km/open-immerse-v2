@@ -1,4 +1,6 @@
-export type TimeWindow = "document" | "day" | "month" | "all";
+export type TimeWindow = "hour" | "document" | "day" | "month" | "all";
+
+const HOUR_MS = 60 * 60 * 1000;
 
 export function utcDayKey(nowMs: number): string {
   return new Date(nowMs).toISOString().slice(0, 10);
@@ -15,6 +17,9 @@ export function inWindow(
 ): boolean {
   if (window === "all" || window === "document") {
     return true;
+  }
+  if (window === "hour") {
+    return createdAtMs <= nowMs && nowMs - createdAtMs < HOUR_MS;
   }
   if (window === "day") {
     return utcDayKey(createdAtMs) === utcDayKey(nowMs);

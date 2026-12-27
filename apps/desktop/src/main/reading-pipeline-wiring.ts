@@ -5,13 +5,20 @@ import {
 } from "@oi/feature-translation/adapters";
 
 import { readAiSecret, readStoredBinding } from "./ai-binding-reader.js";
+import {
+  attachConsentResume,
+  consentStopVendor,
+  createConsentWaitList,
+} from "./consent-resume.js";
 import { createDocumentPipelineLock } from "./document-pipeline-lock.js";
 import { createExtractEvents } from "./extract-events.js";
 import { ingestEgressTargets } from "./ingest-egress-targets.js";
+import { preflightTranslationStart } from "./ingest-start-preflight.js";
 import {
   createIngestHost,
   ingestCommandHandlers,
   type IngestHost,
+  type IngestHostOptions,
 } from "./ingest-wiring.js";
 import { createIngestReadingEvents } from "./ingest-events-wiring.js";
 import type { IpcCommandHandler } from "./ipc/ipc-router.js";
@@ -44,12 +51,22 @@ export function createReadingPipeline(
 ): ReadingPipeline {
   const lock = createDocumentPipelineLock();
   const events = createReadingEvents();
+  const waits = createConsentWaitList();
+  const consent = {
+    starting: undefined as string | undefined,
+    dismissed: new Set<string>(),
+  };
   const countsRef: {
     current: ReturnType<typeof createPageCountResolver> | undefined;
   } = { current: undefined };
-  const ports = openPorts(main, options.egress, (documentId, pageCount) => {
-    countsRef.current?.remember(documentId, pageCount);
-  });
+  const ports = openPorts(
+    main,
+    options.egress,
+    events,
+    (documentId, pageCount) => {
+      countsRef.current?.remember(documentId, pageCount);
+    },
+  );
   const counts = createPageCountResolver({
     storage: main.storage,
     extractor: ports?.extractor ?? missingExtractor(),
@@ -61,6 +78,7 @@ export function createReadingPipeline(
     documentExists: (documentId) => libraryHas(main, documentId),
     pageCountFor: (documentId) => counts.resolve(documentId),
     ...(options.egress === undefined ? {} : { egressHost: options.egress }),
+    ...pipelineGuards(main, options.egress, waits, consent),
     ...(ports === null
       ? {}
       : {
@@ -99,12 +117,30 @@ export function createReadingPipeline(
         }),
   });
   bindEgressEvents(options.egress, events);
+  bindConsentWaits(options.egress, waits, consent);
+  if (options.egress !== undefined) {
+    attachConsentResume(options.egress, {
+      onGranted(vendorId) {
+        consent.dismissed.delete(vendorId);
+        for (const documentId of waits.take(vendorId)) {
+          void ingest.resumeDocument({ documentId });
+        }
+      },
+      onDismissed(vendorId) {
+        waits.clear(vendorId);
+        consent.dismissed.add(vendorId);
+      },
+    });
+  }
   return {
     ingest: releaseFactsOnCancel(ingest, ports),
     translation,
     events,
     ports,
     close() {
+      waits.clearAll();
+      consent.dismissed.clear();
+      consent.starting = undefined;
       try {
         ports?.close();
       } catch {
@@ -165,6 +201,7 @@ export function readingPipelineCommandHandlers(
 function openPorts(
   main: LibraryMain,
   egress: SettingsEgressHost | undefined,
+  readingEvents: ReadingEvents,
   rememberPageCount: (documentId: string, pageCount: number) => void,
 ): ReadingPorts | null {
   if (main.storage === null || egress === undefined) {
@@ -178,6 +215,75 @@ function openPorts(
     store: createSqliteTranslationStore(main.storage),
     documentExists: (documentId) => libraryHas(main, documentId),
     rememberPageCount,
+    readingEvents,
+  });
+}
+
+function pipelineGuards(
+  main: LibraryMain,
+  egress: SettingsEgressHost | undefined,
+  waits: ReturnType<typeof createConsentWaitList>,
+  consent: { starting: string | undefined; dismissed: Set<string> },
+): Pick<
+  IngestHostOptions,
+  "preflight" | "onConsentWait" | "onPipelineSettled"
+> {
+  if (main.storage === null || egress === undefined) {
+    return {};
+  }
+  const storage = main.storage;
+  return {
+    preflight: async (input) => {
+      consent.starting = input.documentId;
+      try {
+        return await preflightTranslationStart({
+          storage,
+          egress,
+          documentId: input.documentId,
+        });
+      } finally {
+        consent.starting = undefined;
+      }
+    },
+    onConsentWait: (documentId, vendorId) => {
+      waits.wait(vendorId, documentId);
+    },
+    onPipelineSettled: (documentId, result) => {
+      if (consentStopVendor(result) === undefined) {
+        return;
+      }
+      rememberConsentWaits(storage, waits, consent.dismissed, documentId);
+    },
+  };
+}
+
+function rememberConsentWaits(
+  storage: NonNullable<LibraryMain["storage"]>,
+  waits: ReturnType<typeof createConsentWaitList>,
+  dismissed: ReadonlySet<string>,
+  documentId: string,
+): void {
+  const targets = ingestEgressTargets(storage);
+  for (const target of [targets.recognition, targets.translation]) {
+    if (!dismissed.has(target.vendorId)) {
+      waits.wait(target.vendorId, documentId);
+    }
+  }
+}
+
+function bindConsentWaits(
+  egress: SettingsEgressHost | undefined,
+  waits: ReturnType<typeof createConsentWaitList>,
+  consent: { starting: string | undefined; dismissed: Set<string> },
+): void {
+  if (egress === undefined) {
+    return;
+  }
+  egress.subscribeConsentRequired((payload) => {
+    consent.dismissed.delete(payload.vendorId);
+    if (consent.starting !== undefined) {
+      waits.wait(payload.vendorId, consent.starting);
+    }
   });
 }
 

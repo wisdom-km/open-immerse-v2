@@ -12,6 +12,8 @@ import { readAiSecret, readStoredBinding } from "./ai-binding-reader.js";
 import { createAdoptedPageAdopter } from "./adopted-page-adopter.js";
 import { createDesktopBudget } from "./budget-wiring.js";
 import type { ExtractEvents } from "./extract-events.js";
+import type { ReadingEvents } from "./reading-events.js";
+import { observeTranslationStore } from "./translation-block-events.js";
 import { createExtractHost, type ExtractHost } from "./extract-host.js";
 import type {
   PageAdopter,
@@ -37,7 +39,12 @@ export type DesktopRetranslateBlock = (
   | Awaited<ReturnType<RetranslateBlock>>
   | {
       readonly ok: false;
-      readonly error: { readonly code: "provider_not_configured" };
+      readonly error: {
+        readonly code:
+          | "provider_not_configured"
+          | "consent_required"
+          | "egress_refused";
+      };
     }
 >;
 
@@ -60,8 +67,13 @@ export function createReadingPorts(input: {
   readonly store: TranslationStore;
   readonly documentExists: (documentId: string) => boolean;
   readonly rememberPageCount: (documentId: string, pageCount: number) => void;
+  readonly readingEvents?: ReadingEvents;
 }): ReadingPorts {
   const budget = createDesktopBudget(input.storage).gate;
+  const store =
+    input.readingEvents === undefined
+      ? input.store
+      : observeTranslationStore(input.store, input.readingEvents);
   const cipher = electronSecretCipher();
   const extract = createExtractHost({
     events: input.events,
@@ -84,7 +96,7 @@ export function createReadingPorts(input: {
   });
   const translator = createTranslationScheduler({
     budget,
-    store: input.store,
+    store,
     resolveTransport: () =>
       resolveLiveTransport({
         storage: input.storage,
@@ -108,7 +120,7 @@ export function createReadingPorts(input: {
       runLiveRetranslate(
         {
           storage: input.storage,
-          store: input.store,
+          store,
           budget,
           egress: input.egress,
           readSecret,
@@ -179,6 +191,10 @@ async function runLiveRetranslate(
   if (resolved.status !== "ready") {
     return { ok: false, error: { code: "provider_not_configured" } };
   }
+  const egress = await retranslateEgress(input);
+  if (egress !== undefined) {
+    return egress;
+  }
   return createRetranslateBlock({
     store: input.store,
     clock: { nowIso: () => new Date().toISOString() },
@@ -191,4 +207,43 @@ async function runLiveRetranslate(
       delay: { wait: () => Promise.resolve() },
     }),
   })(request);
+}
+
+async function retranslateEgress(input: {
+  readonly storage: AppStorage;
+  readonly egress: SettingsEgressHost;
+}): Promise<
+  | {
+      readonly ok: false;
+      readonly error: {
+        readonly code: "consent_required" | "egress_refused";
+      };
+    }
+  | undefined
+> {
+  const binding = readStoredBinding(input.storage, "translation");
+  if (binding === null) {
+    return undefined;
+  }
+  const host = binding.allowedHosts[0] ?? hostOf(binding.baseUrl);
+  const decision = await input.egress.check({
+    vendorId: binding.vendorId,
+    capability: "translation",
+    host,
+  });
+  if (decision === "ask") {
+    return { ok: false, error: { code: "consent_required" } };
+  }
+  if (decision === "refused") {
+    return { ok: false, error: { code: "egress_refused" } };
+  }
+  return undefined;
+}
+
+function hostOf(baseUrl: string): string {
+  try {
+    return new URL(baseUrl).host;
+  } catch {
+    return "unconfigured.invalid";
+  }
 }

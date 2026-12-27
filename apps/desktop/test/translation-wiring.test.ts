@@ -95,6 +95,44 @@ it("returns stored translation for a standalone formula block", () => {
   expect(block.shown?.markdown).toBe("$$a+b$$");
 });
 
+it("returns blocks from every adopted page when revisionId is omitted", () => {
+  const adopter = createDesktopPageAdopter();
+  adoptPage(adopter, 1, "b1", "Hello.");
+  adoptPage(adopter, 2, "b2", "World.");
+  const store = memoryStore();
+  store.writeBlock(
+    successBlock(storeDigest("Hello."), {
+      sourceBlockId: "b1",
+      revisionId: "rev-doc-tr-1-1",
+    }) as unknown as Parameters<TranslationStore["writeBlock"]>[0],
+  );
+  store.writeBlock(
+    successBlock(storeDigest("World."), {
+      sourceBlockId: "b2",
+      revisionId: "rev-doc-tr-1-2",
+      markdown: "世界。",
+    }) as unknown as Parameters<TranslationStore["writeBlock"]>[0],
+  );
+  const host = createTranslationHost({
+    storage: null,
+    adopter,
+    lock: createDocumentPipelineLock(),
+    store,
+  });
+  const result = host.readBlocks({ documentId: DOC });
+  expect(result).toMatchObject({ ok: true });
+  if (!isOk(result)) {
+    return;
+  }
+  expect(result.value).toHaveLength(2);
+  expect(
+    host.readBlocks({ documentId: DOC, revisionId: "rev-old" }),
+  ).toMatchObject({
+    ok: false,
+    error: { code: "revision_stale" },
+  });
+});
+
 it("returns not_found when the document has no adopted pages", () => {
   const host = createTranslationHost({
     storage: null,
@@ -277,17 +315,47 @@ function adoptBlock(block: {
   return adopter;
 }
 
+function adoptPage(
+  adopter: ReturnType<typeof createDesktopPageAdopter>,
+  page: number,
+  blockId: string,
+  text: string,
+): void {
+  adopter.adoptRecognition({
+    documentId: DOC,
+    recognition: {
+      page,
+      blocks: [
+        {
+          blockId,
+          kind: "paragraph",
+          text,
+          latex: null,
+          bbox: { x: 0.1, y: 0.1, width: 0.4, height: 0.05 },
+        },
+      ],
+    },
+    textLayer: {
+      page,
+      textLayer: "trusted",
+      glyphs: [],
+    },
+  });
+}
+
 function successBlock(
   formulaDigest: string,
   extra?: {
     readonly blockKind?: "paragraph" | "formula_display";
     readonly markdown?: string;
+    readonly sourceBlockId?: string;
+    readonly revisionId?: string;
   },
 ) {
   return {
     documentId: DOC,
-    revisionId: REV,
-    sourceBlockId: "b1",
+    revisionId: extra?.revisionId ?? REV,
+    sourceBlockId: extra?.sourceBlockId ?? "b1",
     blockKind: extra?.blockKind ?? ("paragraph" as const),
     version: 1,
     status: "success" as const,

@@ -65,6 +65,30 @@ it("replays the budget migration and keeps a settled entry after reopen", () => 
   }
 });
 
+it("allows the first unpriced reserve on a fresh database with placeholder caps", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "oitest-budget-fresh-"));
+  try {
+    const storage = openBudget(root);
+    const main = createBudgetMain(storage, CLOCK, sequentialIds());
+    expect(
+      storage.query("SELECT id FROM bud_limits WHERE id = 1"),
+    ).toBeUndefined();
+    const reserved = main.reserve({
+      vendorId: "openai",
+      capability: "translation",
+      jobId: "job-1",
+      documentId: "doc-a",
+      requests: 1,
+      pages: 0,
+      tokens: 0,
+    });
+    expect(reserved.ok).toBe(true);
+    storage.close();
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 it("refuses reserve when a used unit price is missing and no count cap is set", () => {
   const root = mkdtempSync(path.join(tmpdir(), "oitest-budget-"));
   try {

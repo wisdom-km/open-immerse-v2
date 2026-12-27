@@ -97,7 +97,7 @@ it("rejects without sending when translation is unconfigured", async () => {
   });
   expect(result).toEqual({
     ok: false,
-    error: { code: "rejected", retryable: false },
+    error: { code: "provider_not_configured", retryable: false },
   });
   expect(mocked.calls).toHaveLength(0);
 });
