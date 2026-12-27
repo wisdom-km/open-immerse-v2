@@ -71,6 +71,16 @@ export function settingsErrorCopy(code: string): string {
   return SETTINGS_READ_FAILED;
 }
 
+export function settingsSaveErrorCopy(code: string): string {
+  if (code === "storage_corrupt") {
+    return SETTINGS_STORAGE_CORRUPT;
+  }
+  if (code === "secret_unavailable") {
+    return SETTINGS_SECRET_UNAVAILABLE;
+  }
+  return SETTINGS_SAVE_FAILED;
+}
+
 export function sendKindCopy(kind: string): string {
   if (kind === "region_crop_and_candidates") {
     return "区域裁图与候选文本";

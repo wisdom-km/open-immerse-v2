@@ -94,6 +94,23 @@ it("keeps the key and shows an inline alert when save fails", async () => {
   expect(screen.queryByText("已设置")).toBeNull();
 });
 
+it("shows a save failure instead of a read failure for other save errors", async () => {
+  renderScreen({
+    save: () =>
+      Promise.resolve({
+        ok: false as const,
+        error: { code: "invalid_payload" },
+      }),
+  });
+  await screen.findAllByText("未设置");
+  fill("页面识别");
+  fireEvent.click(saveButtons()[0] ?? missingSave());
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent).toBe("没有保存。");
+  expect(alert.textContent).not.toBe("状态没有读到。");
+  expect(secretInputs()[0]?.value).toBe(SECRET);
+});
+
 function renderScreen(over: Partial<AiSettingsClient> = {}): void {
   render(
     <SettingsScreen

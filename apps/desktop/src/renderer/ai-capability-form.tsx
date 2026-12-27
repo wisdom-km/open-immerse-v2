@@ -11,7 +11,7 @@ import {
   SETTINGS_STATUS_SET,
   SETTINGS_STATUS_UNSET,
   SETTINGS_VENDOR_LABEL,
-  settingsErrorCopy,
+  settingsSaveErrorCopy,
 } from "./settings-copy.js";
 import type { AiSettingsClient } from "./settings-client.js";
 import {
@@ -139,7 +139,7 @@ async function submit(
   const result = await props.client.save(draft);
   setSaving(false);
   if (!result.ok) {
-    setError(settingsErrorCopy(result.error.code));
+    setError(settingsSaveErrorCopy(result.error.code));
     return;
   }
   setFields({ ...fields, secret: "" });

@@ -134,6 +134,7 @@ export function PrivacyPage(props: {
               vendorId,
               setStatus,
               setError,
+              setDestinations,
               () => {
                 setTick((value) => value + 1);
               },
@@ -206,6 +207,7 @@ async function confirmWithdraw(
   vendorId: string,
   setStatus: (value: string) => void,
   setError: (value: string) => void,
+  setDestinations: (value: readonly EgressDestination[]) => void,
   refresh: () => void,
 ): Promise<void> {
   const result = await client.withdraw(vendorId);
@@ -216,9 +218,20 @@ async function confirmWithdraw(
         ? EGRESS_NOT_GRANTED
         : EGRESS_WITHDRAW_FAILED,
     );
+    await reloadDestinations(client, setDestinations);
     return;
   }
   setError("");
   setStatus(EGRESS_WITHDRAWN);
   refresh();
+}
+
+async function reloadDestinations(
+  client: EgressSettingsClient,
+  setDestinations: (value: readonly EgressDestination[]) => void,
+): Promise<void> {
+  const listed = await client.listDestinations();
+  if (listed.ok) {
+    setDestinations(listed.value);
+  }
 }

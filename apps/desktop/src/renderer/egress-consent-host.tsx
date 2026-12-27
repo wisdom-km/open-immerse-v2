@@ -7,11 +7,10 @@ import {
 import { readSettingsOi, type EgressConsentRequired } from "./settings-oi.js";
 
 export function EgressConsentHost(): ReactElement | null {
-  const [payload, setPayload] = useState<EgressConsentRequired | undefined>(
-    undefined,
-  );
+  const [queue, setQueue] = useState<readonly EgressConsentRequired[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const current = queue[0];
   useEffect(() => {
     const settings = readSettingsOi();
     if (settings === undefined) {
@@ -21,36 +20,53 @@ export function EgressConsentHost(): ReactElement | null {
       return;
     }
     return settings.onEgressConsentRequired((next) => {
-      setError("");
-      setBusy(false);
-      setPayload(next);
+      setQueue((prev) => enqueueConsent(prev, next));
     });
   }, []);
-  if (payload === undefined) {
+  useEffect(() => {
+    setError("");
+    setBusy(false);
+  }, [current?.requestId]);
+  if (current === undefined) {
     return null;
   }
   return (
     <EgressConsentDialog
-      payload={payload}
+      key={current.requestId}
+      payload={current}
       error={error}
       busy={busy}
       onDeny={() => {
-        void answer(payload.requestId, false, setPayload, setError, setBusy);
+        void answer(current.requestId, false, setQueue, setError, setBusy);
       }}
       onAllow={() => {
-        void answer(payload.requestId, true, setPayload, setError, setBusy);
+        void answer(current.requestId, true, setQueue, setError, setBusy);
       }}
       onDismiss={() => {
-        void answer(payload.requestId, null, setPayload, setError, setBusy);
+        void answer(current.requestId, null, setQueue, setError, setBusy);
       }}
     />
   );
 }
 
+export function enqueueConsent(
+  queue: readonly EgressConsentRequired[],
+  next: EgressConsentRequired,
+): readonly EgressConsentRequired[] {
+  if (queue.some((item) => item.requestId === next.requestId)) {
+    return queue;
+  }
+  return [...queue, next];
+}
+
 async function answer(
   requestId: string,
   granted: boolean | null,
-  setPayload: (value: EgressConsentRequired | undefined) => void,
+  setQueue: (
+    update: (
+      prev: readonly EgressConsentRequired[],
+    ) => readonly EgressConsentRequired[],
+  ) => void,
   setError: (value: string) => void,
   setBusy: (value: boolean) => void,
 ): Promise<void> {
@@ -67,5 +83,5 @@ async function answer(
     return;
   }
   setError("");
-  setPayload(undefined);
+  setQueue((prev) => prev.filter((item) => item.requestId !== requestId));
 }

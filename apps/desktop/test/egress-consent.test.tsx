@@ -80,7 +80,51 @@ it("answers allow, deny, and Escape without a second confirm", async () => {
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
-function payload(): EgressConsentRequired {
+it("queues distinct consent requests and restores deny focus", async () => {
+  const host = installOi();
+  render(createElement(EgressConsentHost));
+  act(() => {
+    host.emit(payload());
+    host.emit(
+      payload({ requestId: "req-2", vendorId: "beta", providerName: "Beta" }),
+    );
+    host.emit(payload());
+  });
+  expect(await screen.findByText("允许向 Acme 发送数据？")).toBeTruthy();
+  expect(screen.queryByText("允许向 Beta 发送数据？")).toBeNull();
+  await waitFor(() => {
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "不允许" }),
+    );
+  });
+  fireEvent.click(screen.getByRole("button", { name: "允许" }));
+  await waitFor(() => {
+    expect(host.answer).toHaveBeenCalledWith({
+      requestId: "req-1",
+      granted: true,
+    });
+  });
+  expect(await screen.findByText("允许向 Beta 发送数据？")).toBeTruthy();
+  expect(screen.queryByText("允许向 Acme 发送数据？")).toBeNull();
+  await waitFor(() => {
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "不允许" }),
+    );
+  });
+  fireEvent.click(screen.getByRole("button", { name: "不允许" }));
+  await waitFor(() => {
+    expect(host.answer).toHaveBeenCalledWith({
+      requestId: "req-2",
+      granted: false,
+    });
+  });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(host.answer).toHaveBeenCalledTimes(2);
+});
+
+function payload(
+  over: Partial<EgressConsentRequired> = {},
+): EgressConsentRequired {
   return {
     requestId: "req-1",
     vendorId: "acme",
@@ -93,6 +137,7 @@ function payload(): EgressConsentRequired {
       },
     ],
     isAddition: false,
+    ...over,
   };
 }
 

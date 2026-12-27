@@ -87,9 +87,14 @@ it("confirms withdraw with default focus on cancel and reports consent_not_grant
       error: { code: "consent_not_granted" },
     }),
   );
+  const listDestinations = vi.fn(() =>
+    Promise.resolve({
+      ok: true as const,
+      value: withdraw.mock.calls.length === 0 ? [grantedVendor()] : [],
+    }),
+  );
   renderPrivacy({
-    listDestinations: () =>
-      Promise.resolve({ ok: true as const, value: [grantedVendor()] }),
+    listDestinations,
     withdraw,
   });
   fireEvent.click(screen.getByRole("button", { name: "隐私与数据" }));
@@ -101,9 +106,13 @@ it("confirms withdraw with default focus on cancel and reports consent_not_grant
   fireEvent.click(screen.getByRole("button", { name: "撤回同意" }));
   const dialog = await screen.findByRole("dialog");
   fireEvent.click(within(dialog).getByRole("button", { name: "撤回同意" }));
-  const alert = await screen.findByRole("alert");
-  expect(alert.textContent).toBe("该服务商没有已同意的记录");
+  expect(await screen.findByText("还没有服务商收到过数据")).toBeTruthy();
+  expect(screen.getByRole("alert").textContent).toBe(
+    "该服务商没有已同意的记录",
+  );
   expect(withdraw).toHaveBeenCalledWith("acme");
+  expect(screen.queryByText("已同意")).toBeNull();
+  expect(listDestinations.mock.calls.length).toBeGreaterThan(1);
 });
 
 function renderPrivacy(over: Partial<EgressSettingsClient> = {}): void {
