@@ -17,6 +17,6 @@ export function zoomSpoken(percent: number): string {
   return `${String(percent)}%`;
 }
 
-export const VIEW_EMPTY_COPY = "本阶段暂不提供译文，请先阅读原文。";
+export const VIEW_EMPTY_COPY = "这篇论文还没有译文。可以先读原文文字层";
 export const VIEW_ORIGINAL_LINK_WIN = "切到原文（Ctrl+1）";
 export const VIEW_ORIGINAL_LINK_MAC = "切到原文（⌘1）";

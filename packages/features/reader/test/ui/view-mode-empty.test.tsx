@@ -4,9 +4,12 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { ViewModeEmpty } from "../../src/ui/view-mode-empty.js";
 
-const APPROVED_EMPTY = "本阶段暂不提供译文，请先阅读原文。";
+const APPROVED_EMPTY = "这篇论文还没有译文。可以先读原文文字层";
 const APPROVED_WIN = "切到原文（Ctrl+1）";
 const APPROVED_MAC = "切到原文（⌘1）";
+const OLD_EMPTY = "本阶段暂不提供译文，请先阅读原文。";
+const OLD_DEGRADE = "解析服务尚未配置。";
+const APPROVED_DEGRADE = "AI 服务尚未配置。";
 
 afterEach(() => {
   cleanup();
@@ -22,6 +25,7 @@ it("uses the approved Windows sentence and a text link", () => {
   expect(region.style.alignItems).toBe("");
   expect(region.style.justifyContent).toBe("");
   expect(copyText(region)).toBe(APPROVED_EMPTY);
+  expect(screen.queryByText(OLD_EMPTY)).toBeNull();
   expect(
     region.querySelector("[data-slot='view-mode-empty-degrade']")?.textContent,
   ).toBe("");
@@ -37,7 +41,7 @@ it("uses the approved Windows sentence and a text link", () => {
 it("shows the unconfigured sentence as plain status text between the empty copy and the original link", () => {
   setAgent("Windows");
   render(
-    <ViewModeEmpty degrade="解析服务尚未配置。" onOriginal={() => undefined} />,
+    <ViewModeEmpty degrade={APPROVED_DEGRADE} onOriginal={() => undefined} />,
   );
   const region = emptyRegion();
   const copy = region.querySelector("[data-slot='view-mode-empty-copy']");
@@ -50,7 +54,8 @@ it("shows the unconfigured sentence as plain status text between the empty copy 
   ) {
     throw new Error("empty order");
   }
-  expect(degrade.textContent).toBe("解析服务尚未配置。");
+  expect(degrade.textContent).toBe(APPROVED_DEGRADE);
+  expect(screen.queryByText(OLD_DEGRADE)).toBeNull();
   expect(degrade.getAttribute("role")).toBe("status");
   expect(degrade.querySelector("a, button")).toBeNull();
   expect(degrade.closest("a, button")).toBeNull();
@@ -60,7 +65,7 @@ it("shows the unconfigured sentence as plain status text between the empty copy 
   expect(
     degrade.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
-  expect(screen.queryByRole("link", { name: "解析服务尚未配置。" })).toBeNull();
+  expect(screen.queryByRole("link", { name: APPROVED_DEGRADE })).toBeNull();
   expect(screen.queryByRole("button", { name: "开始翻译" })).toBeNull();
   expect(screen.queryByText("去设置")).toBeNull();
 });
@@ -70,6 +75,7 @@ it("uses the approved mac link sentence", () => {
   render(<ViewModeEmpty onOriginal={() => undefined} />);
   const region = emptyRegion();
   expect(copyText(region)).toBe(APPROVED_EMPTY);
+  expect(screen.queryByText(OLD_EMPTY)).toBeNull();
   const link = screen.getByRole("link", { name: APPROVED_MAC });
   expect(link.textContent).toBe(APPROVED_MAC);
   expect(screen.queryByRole("link", { name: APPROVED_WIN })).toBeNull();
@@ -80,7 +86,7 @@ it("places 去设置 after the degrade sentence only while that sentence is show
   const { rerender } = render(
     <ViewModeEmpty
       onOriginal={() => undefined}
-      degrade="解析服务尚未配置。"
+      degrade={APPROVED_DEGRADE}
       onOpenSettings={onOpenSettings}
     />,
   );
@@ -88,7 +94,8 @@ it("places 去设置 after the degrade sentence only while that sentence is show
   const degrade = region.querySelector("[data-slot='view-mode-empty-degrade']");
   const settings = screen.getByRole("link", { name: "去设置" });
   const original = region.querySelector("[data-view-mode-return]");
-  expect(degrade?.textContent).toBe("解析服务尚未配置。");
+  expect(degrade?.textContent).toBe(APPROVED_DEGRADE);
+  expect(screen.queryByText(OLD_DEGRADE)).toBeNull();
   expect(settings.closest("button")).toBeNull();
   expect(degrade?.querySelector("a, button")).toBeNull();
   if (degrade === null || original === null) {

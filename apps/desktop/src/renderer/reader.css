@@ -9,6 +9,10 @@
   font-family: var(--oi-font-ui, sans-serif);
 }
 
+.oi-under-settings {
+  visibility: hidden;
+}
+
 .oi-reader-bar {
   display: flex;
   align-items: center;
