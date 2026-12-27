@@ -150,6 +150,144 @@ it("returns egress_refused from startDocument after consent is refused", async (
   }
 });
 
+it("does not resume a dismissed document when the same vendor is later granted", async () => {
+  const session = await openSession({ configureAi: true, pump: true });
+  try {
+    const notices: string[] = [];
+    session.host.subscribeConsentRequired((payload) => {
+      notices.push(payload.requestId);
+    });
+    expect(
+      await session.pipeline.ingest.startDocument({
+        documentId: session.documentId,
+      }),
+    ).toMatchObject({ error: { code: "consent_required" } });
+    expect(
+      await session.settings.get("settings.answerEgressConsent")?.(
+        { requestId: notices[0] ?? "", granted: false },
+        context,
+      ),
+    ).toMatchObject({ ok: true });
+    session.storage.execute("DELETE FROM set_egress_consents");
+    expect(
+      await session.pipeline.ingest.startDocument({
+        documentId: session.otherDocumentId,
+      }),
+    ).toMatchObject({ error: { code: "consent_required" } });
+    expect(
+      await session.settings.get("settings.answerEgressConsent")?.(
+        { requestId: notices[1] ?? "", granted: true },
+        context,
+      ),
+    ).toMatchObject({ ok: true });
+    await waitForAdopted(session, session.otherDocumentId);
+    expect(session.pipeline.ingest.lock.current(session.documentId)).toBe(
+      undefined,
+    );
+    expect(adoptedCount(session, session.documentId)).toBe(0);
+    expect(adoptedCount(session, session.otherDocumentId)).toBeGreaterThan(0);
+  } finally {
+    session.close();
+  }
+}, 15_000);
+
+it("does not resume a document dismissed with Esc when the same vendor is later granted", async () => {
+  const session = await openSession({ configureAi: true, pump: true });
+  try {
+    const notices: string[] = [];
+    session.host.subscribeConsentRequired((payload) => {
+      notices.push(payload.requestId);
+    });
+    expect(
+      await session.pipeline.ingest.startDocument({
+        documentId: session.documentId,
+      }),
+    ).toMatchObject({ error: { code: "consent_required" } });
+    expect(
+      await session.settings.get("settings.answerEgressConsent")?.(
+        { requestId: notices[0] ?? "", granted: null },
+        context,
+      ),
+    ).toMatchObject({ ok: true });
+    expect(
+      await session.pipeline.ingest.startDocument({
+        documentId: session.otherDocumentId,
+      }),
+    ).toMatchObject({ error: { code: "consent_required" } });
+    expect(
+      await session.settings.get("settings.answerEgressConsent")?.(
+        { requestId: notices[1] ?? "", granted: true },
+        context,
+      ),
+    ).toMatchObject({ ok: true });
+    await waitForAdopted(session, session.otherDocumentId);
+    expect(session.pipeline.ingest.lock.current(session.documentId)).toBe(
+      undefined,
+    );
+    expect(adoptedCount(session, session.documentId)).toBe(0);
+    expect(adoptedCount(session, session.otherDocumentId)).toBeGreaterThan(0);
+  } finally {
+    session.close();
+  }
+}, 15_000);
+
+it("resumes when consent is granted before startDocument returns", async () => {
+  const session = await openSession({ configureAi: true, pump: true });
+  try {
+    session.host.subscribeConsentRequired((payload) => {
+      void session.settings.get("settings.answerEgressConsent")?.(
+        { requestId: payload.requestId, granted: true },
+        context,
+      );
+    });
+    await session.pipeline.ingest.startDocument({
+      documentId: session.documentId,
+    });
+    await waitForAdopted(session, session.documentId);
+    expect(adoptedCount(session, session.documentId)).toBeGreaterThan(0);
+  } finally {
+    session.close();
+  }
+}, 15_000);
+
+it("does not emit a second consent dialog after the pipeline stops for consent", async () => {
+  const session = await openSession({ configureAi: true, pump: true });
+  try {
+    const notices: string[] = [];
+    session.host.subscribeConsentRequired((payload) => {
+      notices.push(payload.requestId);
+    });
+    await session.pipeline.ingest.startDocument({
+      documentId: session.documentId,
+      pageCount: 1,
+    });
+    expect(
+      await session.settings.get("settings.answerEgressConsent")?.(
+        { requestId: notices[0] ?? "", granted: true },
+        context,
+      ),
+    ).toMatchObject({ ok: true });
+    expect(
+      await session.settings.get("settings.withdrawEgressConsent")?.(
+        { vendorId: "vendor-a" },
+        context,
+      ),
+    ).toMatchObject({ ok: true });
+    await waitForNotice(notices, 2);
+    expect(
+      await session.settings.get("settings.answerEgressConsent")?.(
+        { requestId: notices[1] ?? "", granted: null },
+        context,
+      ),
+    ).toMatchObject({ ok: true });
+    await session.pipeline.ingest.whenIdle(session.documentId);
+    await sleep(30);
+    expect(notices).toHaveLength(2);
+  } finally {
+    session.close();
+  }
+}, 15_000);
+
 it("maps retranslate egress ask and refuse onto consent_required and egress_refused", async () => {
   const session = await openSession({ configureAi: true });
   try {
@@ -255,6 +393,8 @@ async function openSession(input: {
   readonly pump?: boolean;
 }): Promise<{
   readonly documentId: string;
+  readonly otherDocumentId: string;
+  readonly storage: Parameters<typeof createDesktopBudget>[0];
   readonly pipeline: ReadingPipeline;
   readonly host: ReturnType<typeof createSettingsEgressHost>;
   readonly settings: ReadonlyMap<
@@ -265,7 +405,9 @@ async function openSession(input: {
 }> {
   const root = mkdtempSync(path.join(tmpdir(), "oitest-backend-gaps-"));
   const source = path.join(root, "Paper.pdf");
+  const other = path.join(root, "Other.pdf");
   writeFileSync(source, "%PDF-1.4\n% paper\n");
+  writeFileSync(other, "%PDF-1.4\n% other\n");
   const { openWiredLibrary } = await import("../../src/main/library-wiring.js");
   const { createReadingPipeline } = await import(
     "../../src/main/reading-pipeline-wiring.js"
@@ -294,6 +436,10 @@ async function openSession(input: {
   if (!imported.ok || !("entry" in imported.value)) {
     throw new Error("import failed");
   }
+  const importedOther = await main.handlers.importDropped(other);
+  if (!importedOther.ok || !("entry" in importedOther.value)) {
+    throw new Error("second import failed");
+  }
   const extracts: Array<{
     requestId: string;
     documentId: string;
@@ -310,6 +456,8 @@ async function openSession(input: {
       : pumpExtracts(pipeline.ports.extract, extracts, pumping);
   return {
     documentId: imported.value.entry.id,
+    otherDocumentId: importedOther.value.entry.id,
+    storage,
     pipeline,
     host,
     settings,
@@ -488,6 +636,40 @@ function accountCap(capability: string) {
       windows: { document: null, day: null, month: null },
     },
   };
+}
+
+function adoptedCount(
+  session: Awaited<ReturnType<typeof openSession>>,
+  documentId: string,
+): number {
+  const adopted = session.pipeline.ingest.adopter.listAdopted(documentId);
+  return adopted.ok ? adopted.value.length : 0;
+}
+
+async function waitForAdopted(
+  session: Awaited<ReturnType<typeof openSession>>,
+  documentId: string,
+): Promise<void> {
+  for (let step = 0; step < 80; step += 1) {
+    if (adoptedCount(session, documentId) > 0) {
+      return;
+    }
+    await sleep(25);
+  }
+  throw new Error("adopted page missing");
+}
+
+async function waitForNotice(
+  notices: readonly string[],
+  count: number,
+): Promise<void> {
+  for (let step = 0; step < 80; step += 1) {
+    if (notices.length >= count) {
+      return;
+    }
+    await sleep(25);
+  }
+  throw new Error("consent notice missing");
 }
 
 function sleep(ms: number): Promise<void> {

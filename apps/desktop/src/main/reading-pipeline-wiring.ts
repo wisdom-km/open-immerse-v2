@@ -52,6 +52,10 @@ export function createReadingPipeline(
   const lock = createDocumentPipelineLock();
   const events = createReadingEvents();
   const waits = createConsentWaitList();
+  const consent = {
+    starting: undefined as string | undefined,
+    dismissed: new Set<string>(),
+  };
   const countsRef: {
     current: ReturnType<typeof createPageCountResolver> | undefined;
   } = { current: undefined };
@@ -74,7 +78,7 @@ export function createReadingPipeline(
     documentExists: (documentId) => libraryHas(main, documentId),
     pageCountFor: (documentId) => counts.resolve(documentId),
     ...(options.egress === undefined ? {} : { egressHost: options.egress }),
-    ...pipelineGuards(main, options.egress, waits),
+    ...pipelineGuards(main, options.egress, waits, consent),
     ...(ports === null
       ? {}
       : {
@@ -113,11 +117,19 @@ export function createReadingPipeline(
         }),
   });
   bindEgressEvents(options.egress, events);
+  bindConsentWaits(options.egress, waits, consent);
   if (options.egress !== undefined) {
-    attachConsentResume(options.egress, (vendorId) => {
-      for (const documentId of waits.take(vendorId)) {
-        void ingest.resumeDocument({ documentId });
-      }
+    attachConsentResume(options.egress, {
+      onGranted(vendorId) {
+        consent.dismissed.delete(vendorId);
+        for (const documentId of waits.take(vendorId)) {
+          void ingest.resumeDocument({ documentId });
+        }
+      },
+      onDismissed(vendorId) {
+        waits.clear(vendorId);
+        consent.dismissed.add(vendorId);
+      },
     });
   }
   return {
@@ -126,6 +138,9 @@ export function createReadingPipeline(
     events,
     ports,
     close() {
+      waits.clearAll();
+      consent.dismissed.clear();
+      consent.starting = undefined;
       try {
         ports?.close();
       } catch {
@@ -208,6 +223,7 @@ function pipelineGuards(
   main: LibraryMain,
   egress: SettingsEgressHost | undefined,
   waits: ReturnType<typeof createConsentWaitList>,
+  consent: { starting: string | undefined; dismissed: Set<string> },
 ): Pick<
   IngestHostOptions,
   "preflight" | "onConsentWait" | "onPipelineSettled"
@@ -217,36 +233,58 @@ function pipelineGuards(
   }
   const storage = main.storage;
   return {
-    preflight: (input) =>
-      preflightTranslationStart({
-        storage,
-        egress,
-        documentId: input.documentId,
-      }),
+    preflight: async (input) => {
+      consent.starting = input.documentId;
+      try {
+        return await preflightTranslationStart({
+          storage,
+          egress,
+          documentId: input.documentId,
+        });
+      } finally {
+        consent.starting = undefined;
+      }
+    },
     onConsentWait: (documentId, vendorId) => {
       waits.wait(vendorId, documentId);
     },
-    onPipelineSettled: async (documentId, result) => {
+    onPipelineSettled: (documentId, result) => {
       if (consentStopVendor(result) === undefined) {
         return;
       }
-      await rememberConsentWaits(storage, egress, waits, documentId);
+      rememberConsentWaits(storage, waits, consent.dismissed, documentId);
     },
   };
 }
 
-async function rememberConsentWaits(
+function rememberConsentWaits(
   storage: NonNullable<LibraryMain["storage"]>,
-  egress: SettingsEgressHost,
   waits: ReturnType<typeof createConsentWaitList>,
+  dismissed: ReadonlySet<string>,
   documentId: string,
-): Promise<void> {
+): void {
   const targets = ingestEgressTargets(storage);
   for (const target of [targets.recognition, targets.translation]) {
-    if ((await egress.check(target)) === "ask") {
+    if (!dismissed.has(target.vendorId)) {
       waits.wait(target.vendorId, documentId);
     }
   }
+}
+
+function bindConsentWaits(
+  egress: SettingsEgressHost | undefined,
+  waits: ReturnType<typeof createConsentWaitList>,
+  consent: { starting: string | undefined; dismissed: Set<string> },
+): void {
+  if (egress === undefined) {
+    return;
+  }
+  egress.subscribeConsentRequired((payload) => {
+    consent.dismissed.delete(payload.vendorId);
+    if (consent.starting !== undefined) {
+      waits.wait(payload.vendorId, consent.starting);
+    }
+  });
 }
 
 function bindEgressEvents(

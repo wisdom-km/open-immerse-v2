@@ -3,6 +3,13 @@ import type { SettingsEgressHost } from "./settings-egress-host.js";
 export type ConsentWaitList = {
   readonly wait: (vendorId: string, documentId: string) => void;
   readonly take: (vendorId: string) => readonly string[];
+  readonly clear: (vendorId: string) => void;
+  readonly clearAll: () => void;
+};
+
+export type ConsentResumeHandlers = {
+  readonly onGranted: (vendorId: string) => void;
+  readonly onDismissed: (vendorId: string) => void;
 };
 
 export function createConsentWaitList(): ConsentWaitList {
@@ -18,12 +25,18 @@ export function createConsentWaitList(): ConsentWaitList {
       waiting.delete(vendorId);
       return current === undefined ? [] : [...current];
     },
+    clear(vendorId) {
+      waiting.delete(vendorId);
+    },
+    clearAll() {
+      waiting.clear();
+    },
   };
 }
 
 export function attachConsentResume(
   host: SettingsEgressHost,
-  resumeVendor: (vendorId: string) => void,
+  handlers: ConsentResumeHandlers,
 ): void {
   const original = host.answer.bind(host);
   Object.assign(host, {
@@ -32,11 +45,14 @@ export function attachConsentResume(
       readonly granted: boolean | null;
     }) {
       const result = original(input);
+      const vendorId = answeredVendorId(result);
+      if (vendorId === undefined) {
+        return result;
+      }
       if (input.granted === true) {
-        const vendorId = grantedVendorId(result);
-        if (vendorId !== undefined) {
-          resumeVendor(vendorId);
-        }
+        handlers.onGranted(vendorId);
+      } else {
+        handlers.onDismissed(vendorId);
       }
       return result;
     },
@@ -66,7 +82,7 @@ export function consentStopVendor(
   return undefined;
 }
 
-function grantedVendorId(result: unknown): string | undefined {
+function answeredVendorId(result: unknown): string | undefined {
   if (!isRecord(result) || result.ok !== true || !isRecord(result.value)) {
     return undefined;
   }

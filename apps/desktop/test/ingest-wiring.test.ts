@@ -91,6 +91,48 @@ it("returns handler_threw after the host is closed", async () => {
   });
 });
 
+it("returns consent_required without waiting for page count", async () => {
+  const waited: string[] = [];
+  const host = createIngestHost({
+    storage: null,
+    pageCountFor: () =>
+      new Promise<number | undefined>(() => {
+        return undefined;
+      }),
+    preflight: () =>
+      Promise.resolve({
+        ok: false,
+        error: { code: "consent_required", retryable: false },
+        vendorId: "vendor-a",
+      }),
+    onConsentWait: (documentId, vendorId) => {
+      waited.push(`${vendorId}:${documentId}`);
+    },
+  });
+  const started = await Promise.race([
+    host.startDocument({ documentId: DOC }),
+    sleep(200).then(() => "timed-out"),
+  ]);
+  expect(started).toEqual({
+    ok: false,
+    error: { code: "consent_required", retryable: false },
+  });
+  expect(waited).toEqual([`vendor-a:${DOC}`]);
+});
+
+it("starts an unregistered document when resume is requested", async () => {
+  const extractor = countingExtractor();
+  const host = createIngestHost({
+    storage: null,
+    pageCountFor: () => 1,
+    deps: happyDeps(extractor),
+  });
+  const resumed = await host.resumeDocument({ documentId: DOC });
+  expect(resumed).toMatchObject({ ok: true, value: { jobId: "pipeline-1" } });
+  await host.whenIdle(DOC);
+  expect(extractor.calls).toBe(1);
+});
+
 it("resumes a document that already started the pipeline", async () => {
   const extractor = countingExtractor();
   const host = createIngestHost({
@@ -234,6 +276,12 @@ function deferred(): { promise: Promise<void>; resolve: () => void } {
       held.resolve();
     },
   };
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 }
 
 async function waitFor(ready: () => boolean): Promise<void> {

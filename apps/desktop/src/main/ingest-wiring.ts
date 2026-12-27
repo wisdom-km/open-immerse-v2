@@ -120,6 +120,12 @@ export function createIngestHost(options: IngestHostOptions): IngestHost {
     resumeDocument(input) {
       const blocked = resumeBlocked(input.documentId, registry, options);
       if (blocked !== undefined) {
+        if (canStartInsteadOfResume(blocked, input.documentId, options)) {
+          return startAfterPreflight({
+            documentId: input.documentId,
+            ...(input.view === undefined ? {} : { view: input.view }),
+          });
+        }
         return Promise.resolve(blocked);
       }
       return launch(input.documentId, () =>
@@ -180,18 +186,15 @@ export function createIngestHost(options: IngestHostOptions): IngestHost {
       });
       if (refused !== undefined) {
         if (refused.error.code === "consent_required") {
-          const pageCount =
-            knownPageCount ??
-            (await pageCountOf(input, pageCounts, options.pageCountFor));
-          if (pageCount !== undefined) {
-            registry.register({
-              documentId: input.documentId,
-              pageCount,
-            });
-            registry.markPipelineStarted(input.documentId);
-          }
           if (refused.vendorId !== undefined) {
             options.onConsentWait?.(input.documentId, refused.vendorId);
+          }
+          if (knownPageCount !== undefined) {
+            registry.register({
+              documentId: input.documentId,
+              pageCount: knownPageCount,
+            });
+            registry.markPipelineStarted(input.documentId);
           }
         }
         return {
@@ -382,6 +385,25 @@ function startBlocked(
     };
   }
   return undefined;
+}
+
+function canStartInsteadOfResume(
+  blocked: unknown,
+  documentId: string,
+  options: IngestHostOptions,
+): boolean {
+  if (!isRecord(blocked) || blocked.ok !== false || !isRecord(blocked.error)) {
+    return false;
+  }
+  if (blocked.error.code !== "not_found") {
+    return false;
+  }
+  if (documentId.length === 0) {
+    return false;
+  }
+  return (
+    options.documentExists === undefined || options.documentExists(documentId)
+  );
 }
 
 function resumeBlocked(
