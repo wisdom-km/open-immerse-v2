@@ -19,6 +19,17 @@ it("covers the generated registry with the production command list", () => {
   handlers.set("parsing.getParseCapabilities", unusedHandler);
   handlers.set("settings.getParseServiceStatus", unusedHandler);
   handlers.set("settings.saveParseService", unusedHandler);
+  handlers.set("settings.saveAiService", unusedHandler);
+  handlers.set("settings.getAiServiceStatus", unusedHandler);
+  handlers.set("settings.answerEgressConsent", unusedHandler);
+  handlers.set("settings.withdrawEgressConsent", unusedHandler);
+  handlers.set("settings.setEgressPromptEnabled", unusedHandler);
+  handlers.set("settings.getEgressPromptEnabled", unusedHandler);
+  handlers.set("settings.listEgressDestinations", unusedHandler);
+  handlers.set("translation.startDocument", unusedHandler);
+  handlers.set("translation.cancelDocument", unusedHandler);
+  handlers.set("translation.getBlocks", unusedHandler);
+  handlers.set("translation.retranslateBlock", unusedHandler);
   handlers.set("diagnostics.clearDebugLogs", unusedHandler);
   handlers.set("diagnostics.exportPack", unusedHandler);
   handlers.set("diagnostics.getState", unusedHandler);

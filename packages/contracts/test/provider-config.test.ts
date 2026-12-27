@@ -57,12 +57,12 @@ it("accepts a registry record without a secret", () => {
   ).toBe(true);
 });
 
-it("keeps AI service commands unexposed and parse save format open", () => {
+it("exposes AI service commands and keeps parse save format open", () => {
   for (const descriptor of settingsAiIpc) {
-    expect(descriptor.expose).toBe(false);
+    expect(descriptor.expose).toBe(true);
   }
-  expect(saveAiService.expose).toBe(false);
-  expect(getAiServiceStatus.expose).toBe(false);
+  expect(saveAiService.expose).toBe(true);
+  expect(getAiServiceStatus.expose).toBe(true);
   expect(saveParseService.expose).toBe(true);
   expect(
     Value.Check(saveParseService.request, {

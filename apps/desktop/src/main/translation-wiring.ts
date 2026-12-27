@@ -313,9 +313,33 @@ function mapRetranslate(
     ) {
       return fail(result.error.code);
     }
-    return fail(result.error.code);
+    if (isDeclaredRetranslateCode(result.error.code)) {
+      return fail(result.error.code);
+    }
+    return {
+      ok: false,
+      error: { code: "handler_threw", retryable: true },
+    };
   }
   return { ok: true, value: { version: result.value.block.version } };
+}
+
+const declaredRetranslateCodes = new Set([
+  "not_found",
+  "provider_not_configured",
+  "budget_exhausted",
+  "budget_cap_unset",
+  "consent_required",
+  "egress_refused",
+  "revision_stale",
+  "block_not_translatable",
+  "already_retranslating",
+  "cancelled",
+  "rejected",
+]);
+
+function isDeclaredRetranslateCode(code: string): boolean {
+  return declaredRetranslateCodes.has(code);
 }
 
 function asGet(payload: unknown): {

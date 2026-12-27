@@ -756,6 +756,47 @@ export function createOi(bridge: IpcBridge) {
       },
     },
     settings: {
+      /** idempotent: false */
+      answerEgressConsent(
+        input: Readonly<{ granted: boolean | null; requestId: string }>,
+      ): Promise<
+        Result<
+          Readonly<{ vendorId: string }>,
+          | { readonly code: "unknown_request"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "settings.answerEgressConsent", input);
+      },
+      /** idempotent: true */
+      getAiServiceStatus(input: Readonly<{}>): Promise<
+        Result<
+          Readonly<{
+            multimodal: "configured" | "unconfigured";
+            translation: "configured" | "unconfigured";
+          }>,
+          | { readonly code: "storage_corrupt"; readonly retryable: false }
+          | { readonly code: "secret_unavailable"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "settings.getAiServiceStatus", input);
+      },
+      /** idempotent: true */
+      getEgressPromptEnabled(): Promise<
+        Result<
+          Readonly<{ enabled: boolean }>,
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "settings.getEgressPromptEnabled", undefined);
+      },
       /** idempotent: true */
       getParseServiceStatus(
         input: Readonly<{}>,
@@ -770,6 +811,92 @@ export function createOi(bridge: IpcBridge) {
         >
       > {
         return call(bridge, "settings.getParseServiceStatus", input);
+      },
+      /** idempotent: true */
+      listEgressDestinations(): Promise<
+        Result<
+          Readonly<
+            readonly Readonly<{
+              capabilities: readonly Readonly<{
+                id: string;
+                name: string;
+                sends: readonly (
+                  | "region_crop_and_candidates"
+                  | "rendered_page_image"
+                  | "text_to_translate"
+                  | "qa_context"
+                )[];
+                status: "granted" | "prompt_disabled" | "refused";
+              }>[];
+              providerName: string;
+              vendorId: string;
+            }>[]
+          >,
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "settings.listEgressDestinations", undefined);
+      },
+      onEgressConsentRequired(
+        listener: (
+          payload: Readonly<{
+            capabilities: readonly Readonly<{
+              id: string;
+              name: string;
+              sends: readonly (
+                | "region_crop_and_candidates"
+                | "rendered_page_image"
+                | "text_to_translate"
+                | "qa_context"
+              )[];
+            }>[];
+            isAddition: boolean;
+            providerName: string;
+            requestId: string;
+            vendorId: string;
+          }>,
+        ) => void,
+      ): () => void {
+        return listen(bridge, "settings.onEgressConsentRequired", listener);
+      },
+      /** idempotent: false */
+      saveAiService(
+        input: Readonly<{
+          allowedHosts: readonly string[];
+          baseUrl: string;
+          capability: "multimodal" | "translation" | "term-extraction";
+          format:
+            | "openai-chat"
+            | "anthropic-messages"
+            | "gemini-generate-content";
+          modelId: string;
+          secret: string;
+          vendorId: string;
+        }>,
+      ): Promise<
+        Result<
+          Readonly<{
+            allowedHosts: readonly string[];
+            baseUrl: string;
+            capability: "multimodal" | "translation" | "term-extraction";
+            format:
+              | "openai-chat"
+              | "anthropic-messages"
+              | "gemini-generate-content";
+            modelId: string;
+            vendorId: string;
+          }>,
+          | { readonly code: "storage_corrupt"; readonly retryable: false }
+          | { readonly code: "secret_unavailable"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+          | { readonly code: "save_failed"; readonly retryable: false }
+        >
+      > {
+        return call(bridge, "settings.saveAiService", input);
       },
       /** idempotent: false */
       saveParseService(
@@ -794,6 +921,33 @@ export function createOi(bridge: IpcBridge) {
       > {
         return call(bridge, "settings.saveParseService", input);
       },
+      /** idempotent: true */
+      setEgressPromptEnabled(
+        input: Readonly<{ enabled: boolean }>,
+      ): Promise<
+        Result<
+          Readonly<{ enabled: boolean }>,
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "settings.setEgressPromptEnabled", input);
+      },
+      /** idempotent: false */
+      withdrawEgressConsent(
+        input: Readonly<{ vendorId: string }>,
+      ): Promise<
+        Result<
+          Readonly<{ vendorId: string }>,
+          | { readonly code: "consent_not_granted"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "settings.withdrawEgressConsent", input);
+      },
     },
     shell: {
       /** idempotent: false */
@@ -817,6 +971,247 @@ export function createOi(bridge: IpcBridge) {
         >
       > {
         return call(bridge, "shell.reportViewMenu", input);
+      },
+    },
+    translation: {
+      /** idempotent: true */
+      cancelDocument(
+        input: Readonly<{ jobId: string }>,
+      ): Promise<
+        Result<
+          Readonly<{ jobId: string }>,
+          | { readonly code: "not_found"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "translation.cancelDocument", input);
+      },
+      /** idempotent: true */
+      getBlocks(
+        input: Readonly<{
+          documentId: string;
+          revisionId?: string;
+          sourceBlockIds?: readonly string[];
+        }>,
+      ): Promise<
+        Result<
+          Readonly<
+            readonly Readonly<{
+              display:
+                | "current"
+                | "retranslating"
+                | "previous_with_failure"
+                | "never_succeeded"
+                | "pending";
+              doc: Readonly<{
+                blocks: readonly unknown[];
+                fileId: string | null;
+                headings: readonly unknown[];
+                links: readonly unknown[];
+                revision: string;
+                title: string;
+                truncated: boolean;
+              }> | null;
+              formulaMarks: readonly Readonly<{
+                fragmentId: string;
+                mark: "verified" | "source_checked" | "format_checked";
+              }>[];
+              latest: Readonly<{
+                blockKind:
+                  | "paragraph"
+                  | "heading"
+                  | "caption"
+                  | "footnote"
+                  | "list_item"
+                  | "quote";
+                cacheKey: string;
+                check: Readonly<{
+                  codes: readonly string[];
+                  result: "passed" | "failed" | "not_run";
+                }>;
+                crops: readonly (
+                  | Readonly<{
+                      assetId: string;
+                      at: number;
+                      display: "inline" | "block";
+                      fragmentId: string;
+                      kind: "crop";
+                    }>
+                  | Readonly<{
+                      at: number;
+                      display: "inline" | "block";
+                      fragmentId: string;
+                      kind: "page_link";
+                      page: number;
+                    }>
+                )[];
+                documentId: string;
+                failureKind: "check_failed" | "network" | "model_error" | null;
+                formatVersion: "oi-md/1";
+                formulaDigest: string;
+                markdown: string | null;
+                model: Readonly<{ modelId: string; providerId: string }>;
+                revisionId: string;
+                sourceBlockId: string;
+                status: "success" | "failed" | "retranslating";
+                targetLang: "zh-CN";
+                updatedAt: string;
+                version: number;
+              }>;
+              shown: Readonly<{
+                blockKind:
+                  | "paragraph"
+                  | "heading"
+                  | "caption"
+                  | "footnote"
+                  | "list_item"
+                  | "quote";
+                cacheKey: string;
+                check: Readonly<{
+                  codes: readonly string[];
+                  result: "passed" | "failed" | "not_run";
+                }>;
+                crops: readonly (
+                  | Readonly<{
+                      assetId: string;
+                      at: number;
+                      display: "inline" | "block";
+                      fragmentId: string;
+                      kind: "crop";
+                    }>
+                  | Readonly<{
+                      at: number;
+                      display: "inline" | "block";
+                      fragmentId: string;
+                      kind: "page_link";
+                      page: number;
+                    }>
+                )[];
+                documentId: string;
+                failureKind: "check_failed" | "network" | "model_error" | null;
+                formatVersion: "oi-md/1";
+                formulaDigest: string;
+                markdown: string | null;
+                model: Readonly<{ modelId: string; providerId: string }>;
+                revisionId: string;
+                sourceBlockId: string;
+                status: "success" | "failed" | "retranslating";
+                targetLang: "zh-CN";
+                updatedAt: string;
+                version: number;
+              }> | null;
+            }>[]
+          >,
+          | { readonly code: "not_found"; readonly retryable: false }
+          | ({
+              readonly code: "revision_stale";
+              readonly retryable: false;
+            } & Readonly<{ currentRevisionId: string }>)
+          | { readonly code: "rejected"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "translation.getBlocks", input);
+      },
+      onBlockChanged(
+        listener: (
+          payload: Readonly<{
+            documentId: string;
+            failureKind: "check_failed" | "network" | "model_error" | null;
+            revisionId: string;
+            sourceBlockId: string;
+            status: "success" | "failed" | "retranslating";
+            version: number;
+          }>,
+        ) => void,
+      ): () => void {
+        return listen(bridge, "translation.onBlockChanged", listener);
+      },
+      onProgress(
+        listener: (
+          payload: Readonly<{
+            documentId: string;
+            done: number;
+            jobId: string;
+            step: "recognize" | "translate";
+            total: number;
+            unit: "pages" | "blocks";
+          }>,
+        ) => void,
+      ): () => void {
+        return listen(bridge, "translation.onProgress", listener);
+      },
+      /** idempotent: false */
+      retranslateBlock(
+        input: Readonly<{
+          documentId: string;
+          revisionId?: string;
+          sourceBlockId: string;
+        }>,
+      ): Promise<
+        Result<
+          Readonly<{ version: number }>,
+          | { readonly code: "not_found"; readonly retryable: false }
+          | {
+              readonly code: "provider_not_configured";
+              readonly retryable: false;
+            }
+          | { readonly code: "budget_exhausted"; readonly retryable: false }
+          | { readonly code: "budget_cap_unset"; readonly retryable: false }
+          | { readonly code: "consent_required"; readonly retryable: false }
+          | { readonly code: "egress_refused"; readonly retryable: false }
+          | ({
+              readonly code: "revision_stale";
+              readonly retryable: false;
+            } & Readonly<{ currentRevisionId: string }>)
+          | {
+              readonly code: "block_not_translatable";
+              readonly retryable: false;
+            }
+          | ({
+              readonly code: "already_retranslating";
+              readonly retryable: false;
+            } & Readonly<{ version: number }>)
+          | { readonly code: "cancelled"; readonly retryable: false }
+          | { readonly code: "rejected"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "translation.retranslateBlock", input);
+      },
+      /** idempotent: true */
+      startDocument(input: Readonly<{ documentId: string }>): Promise<
+        Result<
+          Readonly<{
+            jobId: string;
+            queuedBlocks: number;
+            reusedBlocks: number;
+          }>,
+          | { readonly code: "not_found"; readonly retryable: false }
+          | {
+              readonly code: "provider_not_configured";
+              readonly retryable: false;
+            }
+          | { readonly code: "budget_exhausted"; readonly retryable: false }
+          | { readonly code: "budget_cap_unset"; readonly retryable: false }
+          | { readonly code: "consent_required"; readonly retryable: false }
+          | { readonly code: "egress_refused"; readonly retryable: false }
+          | ({
+              readonly code: "revision_stale";
+              readonly retryable: false;
+            } & Readonly<{ currentRevisionId: string }>)
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "translation.startDocument", input);
       },
     },
   };

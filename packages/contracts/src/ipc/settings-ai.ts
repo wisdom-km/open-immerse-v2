@@ -16,7 +16,7 @@ const nonEmpty = Type.String({ minLength: 1 });
 /**
  * 写入多模态或翻译服务。secret 只在这条请求里。
  * 响应不带 secret、secretRef 或路径。
- * 阶段 3 接线前 expose 为 false。不改已暴露的解析服务通道。
+ * 不改已暴露的解析服务通道。
  */
 const saveAiServiceRequest = Type.Object(
   {
@@ -42,7 +42,7 @@ export const saveAiService = {
   response: aiServiceBindingSchema,
   errors: [...parseServiceReadErrors, saveFailed] as const,
   idempotent: false as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -53,7 +53,7 @@ export const getAiServiceStatus = {
   response: aiServiceStatusSchema,
   errors: parseServiceReadErrors,
   idempotent: true as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 

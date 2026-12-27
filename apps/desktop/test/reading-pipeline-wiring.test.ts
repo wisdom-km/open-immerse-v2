@@ -49,7 +49,7 @@ const context: IpcCommandContext = {
   senderWebContentsId: 0,
 };
 
-it("assembles unexposed pipeline handlers and cleans them up on quit", async () => {
+it("assembles pipeline handlers and cleans them up on quit", async () => {
   const root = mkdtempSync(path.join(tmpdir(), "oitest-reading-pipeline-"));
   const source = path.join(root, "Paper.pdf");
   writeFileSync(source, "%PDF-1.4\n% paper\n");
@@ -64,12 +64,12 @@ it("assembles unexposed pipeline handlers and cleans them up on quit", async () 
     expect(handlers.has("settings.getEgressPromptEnabled")).toBe(true);
     expect(
       ipcRegistry.some((entry) => entry.channel === startDocumentChannel),
-    ).toBe(false);
+    ).toBe(true);
     expect(
       ipcRegistry.some(
         (entry) => entry.channel === "settings.getEgressPromptEnabled",
       ),
-    ).toBe(false);
+    ).toBe(true);
     expect(await call(handlers, "settings.getEgressPromptEnabled", {})).toEqual(
       {
         ok: true,

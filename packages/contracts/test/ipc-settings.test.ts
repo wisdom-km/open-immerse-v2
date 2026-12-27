@@ -64,9 +64,9 @@ it("uses the settings egress channel literals", () => {
   ]);
 });
 
-it("keeps every settings descriptor unexposed", () => {
+it("exposes every settings egress descriptor", () => {
   for (const descriptor of settingsIpc) {
-    expect(descriptor.expose).toBe(false);
+    expect(descriptor.expose).toBe(true);
   }
 });
 
@@ -174,7 +174,7 @@ it("derives listEgressDestinations with no request argument", () => {
 });
 
 it("reads the egress prompt switch with the setter response shape", () => {
-  expect(getEgressPromptEnabled.expose).toBe(false);
+  expect(getEgressPromptEnabled.expose).toBe(true);
   expect(getEgressPromptEnabled.idempotent).toBe(true);
   expectTypeOf<
     "request" extends keyof typeof getEgressPromptEnabled ? true : false

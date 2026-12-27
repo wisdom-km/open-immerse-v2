@@ -69,7 +69,17 @@ it("starts composition-root wiring and cleans up on quit", async () => {
     expect(shell.handled.length).toBeGreaterThan(0);
     expect(shell.handled).toContain("library.list");
     expect(shell.handled).toContain("translation.startDocument");
+    expect(shell.handled).toContain("settings.saveAiService");
     expect(shell.handled).toContain("pdfExtract.submitPageExtract");
+    expect(
+      shell.handled.filter(
+        (channel) => channel === "translation.startDocument",
+      ),
+    ).toHaveLength(1);
+    expect(
+      shell.handled.filter((channel) => channel === "settings.saveAiService"),
+    ).toHaveLength(1);
+    expect(new Set(shell.handled).size).toBe(shell.handled.length);
     expect(shell.onQuit.length).toBeGreaterThan(0);
     for (const listener of shell.onQuit.splice(0)) {
       listener();

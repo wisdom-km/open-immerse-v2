@@ -35,10 +35,27 @@ it("lists the exposed library commands", () => {
     "markdown.revealInFolder",
     "markdown.revealRecentInFolder",
     "parsing.getParseCapabilities",
+    "settings.answerEgressConsent",
+    "settings.getAiServiceStatus",
+    "settings.getEgressPromptEnabled",
     "settings.getParseServiceStatus",
+    "settings.listEgressDestinations",
+    "settings.onEgressConsentRequired",
+    "settings.saveAiService",
     "settings.saveParseService",
+    "settings.setEgressPromptEnabled",
+    "settings.withdrawEgressConsent",
     "shell.reportViewMenu",
+    "translation.cancelDocument",
+    "translation.getBlocks",
+    "translation.onBlockChanged",
+    "translation.onProgress",
+    "translation.retranslateBlock",
+    "translation.startDocument",
   ]);
+  expect(keyPaths(oi)).toHaveLength(43);
+  expect("terms" in oi).toBe(false);
+  expect("pdfExtract" in oi).toBe(false);
   expect("invoke" in oi).toBe(false);
   expect("invokeDropped" in oi).toBe(false);
 });

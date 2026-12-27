@@ -30,7 +30,10 @@ it("puts secret only on the save request", () => {
     expect(response, entry.channel).not.toContain("secretRef");
     const request = schemaNames(entry.request);
     expect(request, entry.channel).not.toContain("secretRef");
-    if (entry.channel === "settings.saveParseService") {
+    if (
+      entry.channel === "settings.saveParseService" ||
+      entry.channel === "settings.saveAiService"
+    ) {
       expect(request).toContain("secret");
     } else {
       expect(request, entry.channel).not.toContain("secret");
