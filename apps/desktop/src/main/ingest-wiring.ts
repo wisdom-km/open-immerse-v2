@@ -1,5 +1,6 @@
-import { createSettingsEgressCore } from "@oi/feature-settings/main";
 import type { AppStorage } from "@oi/platform-node";
+
+import type { SettingsEgressHost } from "./settings-egress-host.js";
 
 import {
   createDocumentPipelineLock,
@@ -69,8 +70,11 @@ export type IngestHostOptions = {
     readonly events?: PipelineDeps["events"];
     readonly clock?: PipelineDeps["clock"];
   };
-  readonly pageCountFor?: (documentId: string) => number;
+  readonly pageCountFor?: (
+    documentId: string,
+  ) => number | Promise<number | undefined>;
   readonly documentExists?: (documentId: string) => boolean;
+  readonly egressHost?: SettingsEgressHost;
 };
 
 export function createIngestHost(options: IngestHostOptions): IngestHost {
@@ -79,6 +83,7 @@ export function createIngestHost(options: IngestHostOptions): IngestHost {
   const deps = assembleDeps(options, adopter);
   const startPipeline = lazyStart(deps);
   const resumeIngest = lazyResume(deps);
+  const registry = deps.registry;
   const pageCounts = new Map<string, number>();
   const running = new Map<string, Promise<void>>();
   const jobs = { n: 0 };
@@ -94,20 +99,35 @@ export function createIngestHost(options: IngestHostOptions): IngestHost {
       pageCounts.set(documentId, pageCount);
     },
     startDocument(input) {
-      return launch(input.documentId, () =>
-        startPipeline(
+      return launch(input.documentId, async () => {
+        const pageCount = await pageCountOf(
+          input,
+          pageCounts,
+          options.pageCountFor,
+        );
+        if (pageCount === undefined) {
+          return {
+            ok: false,
+            error: { code: "not_found", retryable: false },
+          };
+        }
+        return startPipeline(
           withSignal(
             {
               documentId: input.documentId,
-              pageCount: pageCountOf(input, pageCounts, options.pageCountFor),
+              pageCount,
               view: input.view ?? "compare",
             },
             currentSignal(lock, input.documentId),
           ),
-        ),
-      );
+        );
+      });
     },
     resumeDocument(input) {
+      const blocked = resumeBlocked(input.documentId, registry, options);
+      if (blocked !== undefined) {
+        return Promise.resolve(blocked);
+      }
       return launch(input.documentId, () =>
         resumeIngest(
           withSignal(
@@ -253,26 +273,59 @@ function assembleDeps(
     adopter,
     translator: overrides.translator ?? createUnavailableTranslator(),
     facts: overrides.facts ?? createDesktopPageFactsStore(),
-    egress: overrides.egress ?? egressFromStorage(options.storage),
+    egress: overrides.egress ?? egressFromHost(options),
     egressTargets: overrides.egressTargets ?? defaultEgressTargets(),
     events: overrides.events ?? createDesktopIngestEvents(),
     clock: overrides.clock ?? { nowMs: () => Date.now() },
   };
 }
 
-function egressFromStorage(storage: AppStorage | null): PipelineDeps["egress"] {
-  if (storage === null) {
+function egressFromHost(options: IngestHostOptions): PipelineDeps["egress"] {
+  if (options.egressHost !== undefined) {
+    const host = options.egressHost;
+    return { check: (input) => host.check(input) };
+  }
+  return {
+    check() {
+      return Promise.resolve("ask");
+    },
+  };
+}
+
+function resumeBlocked(
+  documentId: string,
+  registry: PipelineDeps["registry"],
+  options: IngestHostOptions,
+): unknown {
+  if (documentId.length === 0) {
     return {
-      check() {
-        return Promise.resolve("ask");
-      },
+      ok: false,
+      error: { code: "invalid_payload", retryable: false },
     };
   }
-  return createSettingsEgressCore(storage, {
-    consentRequired() {
-      return undefined;
-    },
-  }).check;
+  if (
+    options.documentExists !== undefined &&
+    !options.documentExists(documentId)
+  ) {
+    return {
+      ok: false,
+      error: { code: "not_found", retryable: false },
+    };
+  }
+  const registered = registry.read(documentId);
+  if (!registered.ok || registered.value === null) {
+    return {
+      ok: false,
+      error: { code: "not_found", retryable: false },
+    };
+  }
+  if (!registered.value.pipelineStarted) {
+    return {
+      ok: false,
+      error: { code: "not_found", retryable: false },
+    };
+  }
+  return undefined;
 }
 
 function defaultEgressTargets(): PipelineDeps["egressTargets"] {
@@ -284,17 +337,19 @@ function defaultEgressTargets(): PipelineDeps["egressTargets"] {
     },
     translation: {
       vendorId: "unconfigured",
-      capability: "translate",
+      capability: "translation",
       host: "unconfigured.invalid",
     },
   };
 }
 
-function pageCountOf(
+async function pageCountOf(
   input: { readonly documentId: string; readonly pageCount?: number },
   remembered: ReadonlyMap<string, number>,
-  lookup: ((documentId: string) => number) | undefined,
-): number {
+  lookup:
+    | ((documentId: string) => number | Promise<number | undefined>)
+    | undefined,
+): Promise<number | undefined> {
   if (input.pageCount !== undefined) {
     return input.pageCount;
   }
@@ -302,10 +357,11 @@ function pageCountOf(
   if (stored !== undefined) {
     return stored;
   }
-  if (lookup !== undefined) {
-    return lookup(input.documentId);
+  if (lookup === undefined) {
+    return undefined;
   }
-  return 1;
+  const found = await lookup(input.documentId);
+  return typeof found === "number" && found >= 1 ? found : undefined;
 }
 
 function reusePipeline(jobId: string): unknown {

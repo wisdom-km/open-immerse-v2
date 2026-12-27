@@ -15,6 +15,7 @@ import type { DocumentPipelineLock } from "./document-pipeline-lock.js";
 import type { PageAdopter } from "./ingest-local-types.js";
 import type { IpcCommandHandler } from "./ipc/ipc-router.js";
 import { createParseJobIds, type ParseJobIds } from "./parse-job-ids.js";
+import type { DesktopRetranslateBlock } from "./reading-ports.js";
 import { readCurrentBlocks } from "./translation-current-blocks.js";
 
 export const getBlocksChannel = "translation.getBlocks";
@@ -25,7 +26,7 @@ export type TranslationHost = {
   readonly store: TranslationStore | null;
   readonly readBlocks: (input: {
     readonly documentId: string;
-    readonly revisionId: string;
+    readonly revisionId?: string;
     readonly sourceBlockIds?: readonly string[];
   }) => unknown;
   readonly retranslate: (payload: unknown) => Promise<unknown>;
@@ -37,7 +38,10 @@ export type TranslationHostOptions = {
   readonly adopter: PageAdopter;
   readonly lock: DocumentPipelineLock;
   readonly store?: TranslationStore;
-  readonly retranslateBlock?: RetranslateBlock;
+  readonly retranslateBlock?: DesktopRetranslateBlock;
+  readonly documentExists?: (documentId: string) => boolean;
+  readonly pageCountOf?: (documentId: string) => number | undefined;
+  readonly providerConfigured?: () => boolean;
 };
 
 export function createTranslationHost(
@@ -57,7 +61,7 @@ export function createTranslationHost(
     getBlocks,
     store,
     readBlocks(input) {
-      return readBlocks(options.adopter, getBlocks, input);
+      return readBlocks(options, getBlocks, input);
     },
     retranslate(payload) {
       return runRetranslate(options, jobIds, payload);
@@ -81,18 +85,31 @@ export function translationCommandHandlers(
 }
 
 function readBlocks(
-  adopter: PageAdopter,
+  options: TranslationHostOptions,
   getBlocks: GetBlocks,
   input: {
     readonly documentId: string;
-    readonly revisionId: string;
+    readonly revisionId?: string;
     readonly sourceBlockIds?: readonly string[];
   },
 ): unknown {
-  const view = readCurrentBlocks(adopter, input.documentId, input.revisionId);
+  const checked = checkDocument(options, input.documentId);
+  if (checked !== undefined) {
+    return checked;
+  }
+  const revisionId = resolveRevisionId(
+    options.adopter,
+    input.documentId,
+    input.revisionId,
+    input.sourceBlockIds,
+  );
+  if (revisionId === undefined) {
+    return fail("not_found");
+  }
+  const view = readCurrentBlocks(options.adopter, input.documentId, revisionId);
   const result = getBlocks({
     documentId: input.documentId,
-    revisionId: input.revisionId,
+    revisionId,
     currentRevisionId: view.currentRevisionId,
     currentBlocks: view.currentBlocks,
     ...(input.sourceBlockIds === undefined
@@ -134,6 +151,10 @@ async function runRetranslate(
   if (request === null) {
     return fail("invalid_payload");
   }
+  const checked = checkDocument(options, request.documentId);
+  if (checked !== undefined) {
+    return checked;
+  }
   const jobId = jobIds.next();
   const abort = new AbortController();
   if (
@@ -146,7 +167,7 @@ async function runRetranslate(
     return alreadyRetranslating();
   }
   try {
-    return await retranslateHeld(options, request, jobId);
+    return await retranslateHeld(options, request, jobId, abort.signal);
   } finally {
     options.lock.end(request.documentId, jobId);
   }
@@ -156,16 +177,18 @@ async function retranslateHeld(
   options: TranslationHostOptions,
   request: {
     readonly documentId: string;
-    readonly revisionId: string;
+    readonly revisionId?: string;
     readonly sourceBlockId: string;
   },
   jobId: string,
+  signal: AbortSignal,
 ): Promise<unknown> {
   const current = currentBlock(options.adopter, request);
   if (current === null) {
     return fail("not_found");
   }
-  if (current.revisionId !== request.revisionId) {
+  const revisionId = request.revisionId ?? current.revisionId;
+  if (current.revisionId !== revisionId) {
     return {
       ok: false,
       error: {
@@ -175,12 +198,15 @@ async function retranslateHeld(
       },
     };
   }
-  if (options.retranslateBlock === undefined) {
+  if (
+    options.retranslateBlock === undefined ||
+    options.providerConfigured?.() === false
+  ) {
     return fail("provider_not_configured");
   }
   const result = await options.retranslateBlock({
     documentId: request.documentId,
-    revisionId: request.revisionId,
+    revisionId,
     currentRevisionId: current.revisionId,
     sourceBlockId: request.sourceBlockId,
     blockKind: current.kind,
@@ -194,6 +220,7 @@ async function retranslateHeld(
     polish: false,
     contextBefore: "",
     contextAfter: "",
+    signal,
   });
   return mapRetranslate(result);
 }
@@ -240,9 +267,12 @@ function currentBlock(
 }
 
 function mapRetranslate(
-  result: Awaited<ReturnType<RetranslateBlock>>,
+  result: Awaited<ReturnType<DesktopRetranslateBlock>>,
 ): unknown {
   if (!result.ok) {
+    if (result.error.code === "provider_not_configured") {
+      return fail("provider_not_configured");
+    }
     if (result.error.code === "already_retranslating") {
       return {
         ok: false,
@@ -263,6 +293,9 @@ function mapRetranslate(
         },
       };
     }
+    if (result.error.code === "cancelled") {
+      return fail("cancelled");
+    }
     return fail(result.error.code);
   }
   return { ok: true, value: { version: result.value.block.version } };
@@ -270,31 +303,33 @@ function mapRetranslate(
 
 function asGet(payload: unknown): {
   readonly documentId: string;
-  readonly revisionId: string;
+  readonly revisionId?: string;
   readonly sourceBlockIds?: readonly string[];
 } {
   if (!isRecord(payload)) {
-    return { documentId: "", revisionId: "" };
+    return { documentId: "" };
   }
   const documentId =
     typeof payload.documentId === "string" ? payload.documentId : "";
   const revisionId =
-    typeof payload.revisionId === "string" ? payload.revisionId : "";
-  if (!Array.isArray(payload.sourceBlockIds)) {
-    return { documentId, revisionId };
-  }
+    typeof payload.revisionId === "string" && payload.revisionId.length > 0
+      ? payload.revisionId
+      : undefined;
+  const sourceBlockIds = Array.isArray(payload.sourceBlockIds)
+    ? payload.sourceBlockIds.filter(
+        (item): item is string => typeof item === "string",
+      )
+    : undefined;
   return {
     documentId,
-    revisionId,
-    sourceBlockIds: payload.sourceBlockIds.filter(
-      (item): item is string => typeof item === "string",
-    ),
+    ...(revisionId === undefined ? {} : { revisionId }),
+    ...(sourceBlockIds === undefined ? {} : { sourceBlockIds }),
   };
 }
 
 function asRetranslate(payload: unknown): {
   readonly documentId: string;
-  readonly revisionId: string;
+  readonly revisionId?: string;
   readonly sourceBlockId: string;
 } | null {
   if (!isRecord(payload)) {
@@ -302,16 +337,69 @@ function asRetranslate(payload: unknown): {
   }
   if (
     typeof payload.documentId !== "string" ||
-    typeof payload.revisionId !== "string" ||
     typeof payload.sourceBlockId !== "string"
   ) {
     return null;
   }
-  return {
-    documentId: payload.documentId,
-    revisionId: payload.revisionId,
-    sourceBlockId: payload.sourceBlockId,
-  };
+  if (
+    payload.revisionId !== undefined &&
+    (typeof payload.revisionId !== "string" || payload.revisionId.length === 0)
+  ) {
+    return null;
+  }
+  return payload.revisionId === undefined
+    ? {
+        documentId: payload.documentId,
+        sourceBlockId: payload.sourceBlockId,
+      }
+    : {
+        documentId: payload.documentId,
+        revisionId: payload.revisionId,
+        sourceBlockId: payload.sourceBlockId,
+      };
+}
+
+function resolveRevisionId(
+  adopter: PageAdopter,
+  documentId: string,
+  revisionId: string | undefined,
+  sourceBlockIds: readonly string[] | undefined,
+): string | undefined {
+  if (revisionId !== undefined) {
+    return revisionId;
+  }
+  const listed = adopter.listAdopted(documentId);
+  if (!listed.ok || listed.value.length === 0) {
+    return undefined;
+  }
+  if (sourceBlockIds !== undefined && sourceBlockIds.length > 0) {
+    for (const page of listed.value) {
+      if (page.blocks.some((block) => sourceBlockIds.includes(block.blockId))) {
+        return page.revisionId;
+      }
+    }
+  }
+  return listed.value[0]?.revisionId;
+}
+
+function checkDocument(
+  options: TranslationHostOptions,
+  documentId: string,
+): unknown {
+  if (documentId.length === 0) {
+    return fail("invalid_payload");
+  }
+  if (
+    options.documentExists !== undefined &&
+    !options.documentExists(documentId)
+  ) {
+    return fail("not_found");
+  }
+  const pageCount = options.pageCountOf?.(documentId);
+  if (pageCount !== undefined && pageCount < 1) {
+    return fail("rejected");
+  }
+  return undefined;
 }
 
 function emptyStore(): TranslationStore {

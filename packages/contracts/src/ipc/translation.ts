@@ -100,10 +100,15 @@ const cancelDocumentResponse = Type.Object(
   closed,
 );
 
+/**
+ * getBlocks 与 retranslateBlock 的 revisionId 可省略。
+ * 省略时由主进程按当前采用页解析。
+ * 传入时仍须 minLength 1；与当前采用页不一致时返回 revision_stale。
+ */
 const getBlocksRequest = Type.Object(
   {
     documentId: documentIdSchema,
-    revisionId: revisionIdSchema,
+    revisionId: Type.Optional(revisionIdSchema),
     sourceBlockIds: Type.Optional(Type.Array(blockIdSchema)),
   },
   closed,
@@ -112,7 +117,7 @@ const getBlocksRequest = Type.Object(
 const retranslateBlockRequest = Type.Object(
   {
     documentId: documentIdSchema,
-    revisionId: revisionIdSchema,
+    revisionId: Type.Optional(revisionIdSchema),
     sourceBlockId: blockIdSchema,
   },
   closed,
@@ -257,4 +262,8 @@ export type TranslationStartDocumentRequest = Static<
 >;
 export type TranslationStartDocumentResponse = Static<
   typeof startDocumentResponse
+>;
+export type TranslationGetBlocksRequest = Static<typeof getBlocksRequest>;
+export type TranslationRetranslateBlockRequest = Static<
+  typeof retranslateBlockRequest
 >;

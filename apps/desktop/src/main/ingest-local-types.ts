@@ -82,7 +82,8 @@ export type WholePageBlock = {
     | "figure"
     | "header"
     | "footer"
-    | "page_number";
+    | "page_number"
+    | "other";
   readonly text: string | null;
   readonly latex: string | null;
   readonly bbox: {

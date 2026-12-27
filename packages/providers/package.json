@@ -6,6 +6,7 @@
   "exports": {
     ".": {
       "types": "./src/index.js",
+      "development": "./src/index.ts",
       "default": "./dist/index.js"
     }
   },
