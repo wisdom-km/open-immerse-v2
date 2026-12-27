@@ -28,6 +28,11 @@ export type BudgetLimits = Readonly<{
   totalAmount: CapValue;
   windows: WindowCaps;
   accounts: readonly AccountLimit[];
+  /**
+   * 仅新安装默认上限为 true。用户写入 `bud_limits` 后不再带此标记。
+   * 为 true 时启用占位次数窗口（每小时 / 每日 / 单篇页数）。
+   */
+  placeholderCounts?: boolean;
 }>;
 
 export const UNSET_WINDOWS: WindowCaps = {

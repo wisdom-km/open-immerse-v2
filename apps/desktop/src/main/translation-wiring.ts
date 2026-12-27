@@ -17,6 +17,7 @@ import type { IpcCommandHandler } from "./ipc/ipc-router.js";
 import { createParseJobIds, type ParseJobIds } from "./parse-job-ids.js";
 import type { DesktopRetranslateBlock } from "./reading-ports.js";
 import { readCurrentBlocks } from "./translation-current-blocks.js";
+import { readAdoptedDocumentBlocks } from "./translation-document-blocks.js";
 
 export const getBlocksChannel = "translation.getBlocks";
 export const retranslateBlockChannel = "translation.retranslateBlock";
@@ -96,6 +97,16 @@ function readBlocks(
   const checked = checkDocument(options, input.documentId);
   if (checked !== undefined) {
     return checked;
+  }
+  if (input.revisionId === undefined) {
+    return readAdoptedDocumentBlocks({
+      adopter: options.adopter,
+      getBlocks,
+      documentId: input.documentId,
+      ...(input.sourceBlockIds === undefined
+        ? {}
+        : { sourceBlockIds: input.sourceBlockIds }),
+    });
   }
   const revisionId = resolveRevisionId(
     options.adopter,
@@ -295,6 +306,12 @@ function mapRetranslate(
     }
     if (result.error.code === "cancelled") {
       return fail("cancelled");
+    }
+    if (
+      result.error.code === "consent_required" ||
+      result.error.code === "egress_refused"
+    ) {
+      return fail(result.error.code);
     }
     return fail(result.error.code);
   }

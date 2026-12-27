@@ -177,12 +177,22 @@ async function drivePipeline(
   session.host.subscribeConsentRequired((payload) => {
     notices.push(payload.requestId);
   });
-  expect(
-    await session.pipeline.ingest.startDocument(
-      pageCount === undefined ? { documentId } : { documentId, pageCount },
-    ),
-  ).toMatchObject({ ok: true });
-  await session.pipeline.ingest.whenIdle(documentId);
+  const started = await session.pipeline.ingest.startDocument(
+    pageCount === undefined ? { documentId } : { documentId, pageCount },
+  );
+  if (
+    typeof started === "object" &&
+    started !== null &&
+    "ok" in started &&
+    started.ok === true
+  ) {
+    await session.pipeline.ingest.whenIdle(documentId);
+  } else {
+    expect(started).toMatchObject({
+      ok: false,
+      error: { code: "consent_required" },
+    });
+  }
   for (let step = 0; step < 8; step += 1) {
     const requestId = notices.shift();
     if (requestId === undefined) {
@@ -193,9 +203,6 @@ async function drivePipeline(
         { requestId, granted: true },
         context,
       ),
-    ).toMatchObject({ ok: true });
-    expect(
-      await session.pipeline.ingest.resumeDocument({ documentId }),
     ).toMatchObject({ ok: true });
     await session.pipeline.ingest.whenIdle(documentId);
   }

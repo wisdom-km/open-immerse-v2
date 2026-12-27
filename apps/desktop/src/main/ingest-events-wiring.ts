@@ -37,8 +37,11 @@ export function createIngestReadingEvents(input: {
 }
 
 function progressStep(step: string): "recognize" | "translate" | undefined {
-  if (step === "recognize" || step === "translate") {
-    return step;
+  if (step === "recognize" || step === "recognize_whole_page") {
+    return "recognize";
+  }
+  if (step === "translate" || step === "translate_page") {
+    return "translate";
   }
   return undefined;
 }

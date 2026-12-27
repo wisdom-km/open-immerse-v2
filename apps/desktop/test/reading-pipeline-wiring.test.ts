@@ -81,9 +81,9 @@ it("assembles unexposed pipeline handlers and cleans them up on quit", async () 
     const id = entryId(imported);
     expect(
       await call(handlers, startDocumentChannel, { documentId: id }),
-    ).toMatchObject({
-      ok: true,
-      value: { jobId: "pipeline-1", reusedBlocks: 0, queuedBlocks: 0 },
+    ).toEqual({
+      ok: false,
+      error: { code: "provider_not_configured", retryable: false },
     });
     expect(
       await call(handlers, startDocumentChannel, {

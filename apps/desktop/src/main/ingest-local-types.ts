@@ -10,7 +10,8 @@ export type IngestPortFailure = {
     | "provider_failed"
     | "budget_exhausted"
     | "consent_required"
-    | "egress_refused";
+    | "egress_refused"
+    | "provider_not_configured";
   readonly retryable: boolean;
 };
 

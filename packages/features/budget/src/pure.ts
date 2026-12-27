@@ -8,6 +8,9 @@ export type {
 export {
   defaultBudgetLimits,
   PLACEHOLDER_CAPS_PENDING,
+  PLACEHOLDER_DAY_REQUESTS,
+  PLACEHOLDER_DOCUMENT_PAGES,
+  PLACEHOLDER_HOUR_REQUESTS,
 } from "./domain/default-caps.js";
 export { estimateAmount, priceKnown } from "./domain/price-book.js";
 export type {

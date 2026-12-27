@@ -5,13 +5,18 @@ import type {
   UsageAmount,
 } from "@oi/contracts";
 
+import type { LedgerEntry } from "./budget-ledger.js";
 import {
   findAccountCaps,
   type AccountCaps,
   type BudgetLimits,
   type CapValue,
 } from "./budget-limits.js";
-import type { LedgerEntry } from "./budget-ledger.js";
+import {
+  PLACEHOLDER_DAY_REQUESTS,
+  PLACEHOLDER_DOCUMENT_PAGES,
+  PLACEHOLDER_HOUR_REQUESTS,
+} from "./default-caps.js";
 import {
   estimateAmount,
   findUnitPrice,
@@ -65,9 +70,13 @@ export function checkBudget(
   );
   if (
     estimatedAmount === "unknown" &&
-    !unpricedUsageCovered(price, usage, caps)
+    !unpricedUsageCovered(price, usage, caps, snapshot.limits)
   ) {
     return capUnset(request);
+  }
+  const placeholderRefusal = placeholderCountExceeded(snapshot, request, usage);
+  if (placeholderRefusal !== undefined) {
+    return placeholderRefusal;
   }
   const refusal = firstExceeded(
     snapshot,
@@ -100,16 +109,95 @@ function unpricedUsageCovered(
   price: UnitPrice | undefined,
   usage: BillableUsage,
   caps: AccountCaps,
+  limits: BudgetLimits,
 ): boolean {
+  const placeholders = placeholderCountsActive(limits);
   return (
     dimensionCovered(
       usage.requests,
       price?.perRequest ?? null,
-      caps.requests,
+      placeholders ? PLACEHOLDER_DAY_REQUESTS : caps.requests,
     ) &&
-    dimensionCovered(usage.pages, price?.perPage ?? null, caps.pages) &&
+    dimensionCovered(
+      usage.pages,
+      price?.perPage ?? null,
+      placeholders ? PLACEHOLDER_DOCUMENT_PAGES : caps.pages,
+    ) &&
     dimensionCovered(usage.tokens, price?.perToken ?? null, caps.tokens)
   );
+}
+
+function placeholderCountsActive(limits: BudgetLimits): boolean {
+  return limits.placeholderCounts === true;
+}
+
+function placeholderCountExceeded(
+  snapshot: CheckBudgetSnapshot,
+  request: CheckBudgetRequest,
+  usage: BillableUsage,
+): BudgetRefusal | undefined {
+  if (!placeholderCountsActive(snapshot.limits)) {
+    return undefined;
+  }
+  if (
+    wouldExceed(
+      windowRequests(snapshot, request, "hour"),
+      usage.requests,
+      PLACEHOLDER_HOUR_REQUESTS,
+    )
+  ) {
+    return exhausted(request, "requests");
+  }
+  if (
+    wouldExceed(
+      windowRequests(snapshot, request, "day"),
+      usage.requests,
+      PLACEHOLDER_DAY_REQUESTS,
+    )
+  ) {
+    return exhausted(request, "requests");
+  }
+  if (
+    request.documentId !== null &&
+    wouldExceed(
+      documentPages(snapshot, request),
+      usage.pages,
+      PLACEHOLDER_DOCUMENT_PAGES,
+    )
+  ) {
+    return exhausted(request, "pages");
+  }
+  return undefined;
+}
+
+function windowRequests(
+  snapshot: CheckBudgetSnapshot,
+  request: CheckBudgetRequest,
+  window: "hour" | "day",
+): number {
+  return summarizeUsage(snapshot.entries, {
+    window,
+    nowMs: snapshot.nowMs,
+    documentId: null,
+    vendorId: request.vendorId,
+    capability: request.capability,
+  }).requests;
+}
+
+function documentPages(
+  snapshot: CheckBudgetSnapshot,
+  request: CheckBudgetRequest,
+): number {
+  if (request.documentId === null) {
+    return 0;
+  }
+  return summarizeUsage(snapshot.entries, {
+    window: "document",
+    nowMs: snapshot.nowMs,
+    documentId: request.documentId,
+    vendorId: null,
+    capability: null,
+  }).pages;
 }
 
 function dimensionCovered(

@@ -75,7 +75,7 @@ async function translateAdoptedPage(
   }
   const resolved = deps.resolveTransport();
   if (resolved.status === "unconfigured") {
-    return { ok: false, error: portFailure("rejected") };
+    return { ok: false, error: portFailure("provider_not_configured") };
   }
   const blocks = pageBlocks(input.blocks);
   expected.set(
