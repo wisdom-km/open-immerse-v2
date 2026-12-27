@@ -80,6 +80,8 @@ export type PdfExtractBridgeDeps = Readonly<{
     readonly mimeType: "image/png" | "image/jpeg";
     readonly bytes: Uint8Array;
   }): Promise<string>;
+  dropPageImage?(assetId: string): void;
+  clearPageImages?(): void;
   render: PdfExtractRenderOptions;
   classifyTextLayer?(input: {
     readonly glyphs: readonly TextLayerGlyph[];
@@ -99,6 +101,7 @@ type Inflight = {
   cancelled: boolean;
   submitted: boolean;
   pageCount: number | null;
+  assetId: string | null;
 };
 
 export function createPdfExtractBridge(
@@ -120,9 +123,11 @@ export function createPdfExtractBridge(
       unsubscribe();
       for (const ticket of inflight.values()) {
         cancelTicket(ticket);
+        releaseAsset(ticket);
       }
       inflight.clear();
       completed.clear();
+      deps.clearPageImages?.();
     },
   };
 
@@ -135,12 +140,12 @@ export function createPdfExtractBridge(
       return;
     }
     if (!isClosedRequest(payload)) {
-      await submit(failure(request, "invalid_options", null));
+      await submit(failure(request, "invalid_options", null), undefined);
       return;
     }
     const cached = completed.get(request.requestId);
     if (cached !== undefined) {
-      await submit(cached);
+      await submit(cached, undefined);
       return;
     }
     if (inflight.has(request.requestId)) {
@@ -151,12 +156,14 @@ export function createPdfExtractBridge(
       cancelled: false,
       submitted: false,
       pageCount: null,
+      assetId: null,
     };
     inflight.set(request.requestId, ticket);
     try {
       const result = await extractPage(ticket);
       finish(ticket, result);
     } catch {
+      releaseAsset(ticket);
       finish(ticket, failure(request, "render_failed", ticket.pageCount));
     } finally {
       inflight.delete(request.requestId);
@@ -216,9 +223,10 @@ export function createPdfExtractBridge(
     if (!image.ok) {
       return failure(request, image.error.code, pageCount);
     }
-    const assetId = await registerImage(request, image.value);
+    const assetId = await registerImage(ticket, image.value);
     const afterRegister = aborted(ticket, pageCount);
     if (afterRegister !== null) {
+      releaseAsset(ticket);
       return afterRegister;
     }
     if (assetId === null) {
@@ -239,12 +247,13 @@ export function createPdfExtractBridge(
   }
 
   async function registerImage(
-    request: PdfExtractPageRequest,
+    ticket: Inflight,
     image: {
       readonly mimeType: "image/png" | "image/jpeg";
       readonly bytes: Uint8Array;
     },
   ): Promise<string | null> {
+    const request = ticket.request;
     try {
       const assetId = await deps.registerPageImage({
         documentId: request.documentId,
@@ -252,6 +261,7 @@ export function createPdfExtractBridge(
         mimeType: image.mimeType,
         bytes: image.bytes,
       });
+      ticket.assetId = assetId;
       return ASSET_ID.test(assetId) ? assetId : null;
     } catch {
       return null;
@@ -293,9 +303,12 @@ export function createPdfExtractBridge(
     const payload = ticket.cancelled
       ? failure(ticket.request, "cancelled", ticket.pageCount)
       : result;
+    if (!payload.ok) {
+      releaseAsset(ticket);
+    }
     ticket.submitted = true;
     completed.set(ticket.request.requestId, payload);
-    void submit(payload);
+    void submit(payload, ticket);
   }
 
   function cancelTicket(ticket: Inflight): void {
@@ -304,17 +317,33 @@ export function createPdfExtractBridge(
       return;
     }
     ticket.submitted = true;
+    releaseAsset(ticket);
     const payload = failure(ticket.request, "cancelled", ticket.pageCount);
     completed.set(ticket.request.requestId, payload);
-    void submit(payload);
+    void submit(payload, ticket);
   }
 
-  async function submit(payload: PdfExtractSubmitRequest): Promise<void> {
+  async function submit(
+    payload: PdfExtractSubmitRequest,
+    ticket: Inflight | undefined,
+  ): Promise<void> {
     try {
       await deps.submitPageExtract(payload);
     } catch {
+      if (ticket !== undefined) {
+        releaseAsset(ticket);
+      }
       // 提交失败留给同一 requestId 的再次投递；这里不重试、不记正文。
     }
+  }
+
+  function releaseAsset(ticket: Inflight): void {
+    const assetId = ticket.assetId;
+    if (assetId === null) {
+      return;
+    }
+    ticket.assetId = null;
+    deps.dropPageImage?.(assetId);
   }
 }
 

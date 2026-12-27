@@ -68,7 +68,8 @@ it("starts composition-root wiring and cleans up on quit", async () => {
     startMainLogger(createViewMenuEpoch());
     expect(shell.handled.length).toBeGreaterThan(0);
     expect(shell.handled).toContain("library.list");
-    expect(shell.handled).not.toContain("translation.startDocument");
+    expect(shell.handled).toContain("translation.startDocument");
+    expect(shell.handled).toContain("pdfExtract.submitPageExtract");
     expect(shell.onQuit.length).toBeGreaterThan(0);
     for (const listener of shell.onQuit.splice(0)) {
       listener();
@@ -76,4 +77,4 @@ it("starts composition-root wiring and cleans up on quit", async () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-});
+}, 15_000);

@@ -23,6 +23,8 @@ import {
 import { installRoutedLibraryOpens } from "./open-target-router.js";
 
 import type { IpcCommandHandler } from "./ipc/ipc-router.js";
+import { settingsAiCommandHandlers } from "./settings-ai-wiring.js";
+import { createSettingsEgressHost } from "./settings-egress-host.js";
 import { settingsCommandHandlers } from "./settings-wiring.js";
 import {
   attachDiagnosticCommands,
@@ -85,7 +87,14 @@ export function startLibrary(
     register ?? registerReadingAsset,
     markdown.lookupAsset,
   );
-  const pipeline = createReadingPipeline(main);
+  const egress =
+    main.storage === null
+      ? undefined
+      : createSettingsEgressHost({ storage: main.storage });
+  const pipeline = createReadingPipeline(
+    main,
+    egress === undefined ? {} : { egress },
+  );
   app.on("will-quit", () => {
     pipeline.close();
     markdown.closeHost();
@@ -94,7 +103,7 @@ export function startLibrary(
   const installed = installApplicationMenu(epoch);
   void installed.ready.catch(() => undefined);
   const commands = withReadingPipeline(
-    hostCommands(main, markdown, events, diagnostics),
+    hostCommands(main, markdown, events, diagnostics, egress),
     pipeline,
   );
   if (epoch === undefined) return commands;
@@ -126,9 +135,10 @@ function hostCommands(
   markdown: ReturnType<typeof createMarkdownHost>,
   events: ReturnType<typeof createMarkdownFileEvents>,
   diagnostics?: DiagnosticHost,
+  egress?: ReturnType<typeof createSettingsEgressHost>,
 ): ReadonlyMap<string, IpcCommandHandler> {
   const commands = withMarkdownCommands(
-    wiredLibraryCommands(main, diagnostics),
+    wiredLibraryCommands(main, diagnostics, egress),
     markdown,
     events,
   );
@@ -168,9 +178,14 @@ function withMarkdownCommands(
 export function wiredLibraryCommands(
   main: LibraryMain,
   diagnostics?: DiagnosticHost,
+  egress?: ReturnType<typeof createSettingsEgressHost>,
 ): ReadonlyMap<string, IpcCommandHandler> {
   return attachDiagnosticCommands(
-    withParseCapabilities(withOpenDocument(commandMap(main), main), main),
+    withParseCapabilities(
+      withOpenDocument(commandMap(main), main),
+      main,
+      egress,
+    ),
     main.storage,
     diagnostics,
   );
@@ -179,9 +194,19 @@ export function wiredLibraryCommands(
 function withParseCapabilities(
   commands: ReadonlyMap<string, IpcCommandHandler>,
   main: LibraryMain,
+  egress?: ReturnType<typeof createSettingsEgressHost>,
 ): ReadonlyMap<string, IpcCommandHandler> {
   const merged = new Map(commands);
-  for (const [channel, handler] of settingsCommandHandlers(main.storage)) {
+  for (const [channel, handler] of settingsCommandHandlers(
+    main.storage,
+    egress,
+  )) {
+    merged.set(channel, handler);
+  }
+  for (const [channel, handler] of settingsAiCommandHandlers(
+    main.storage,
+    egress,
+  )) {
     merged.set(channel, handler);
   }
   return merged;

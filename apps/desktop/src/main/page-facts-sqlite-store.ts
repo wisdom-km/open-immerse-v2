@@ -14,9 +14,14 @@ const rejected: IngestResult<never> = {
   error: { code: "rejected", retryable: false },
 };
 
+export type PageFactsSqliteStore = PageFactsStore & {
+  readonly dropDocument: (documentId: string) => void;
+  readonly dropAll: () => void;
+};
+
 export function createPageFactsSqliteStore(
   storage: AppStorage,
-): PageFactsStore {
+): PageFactsSqliteStore {
   storage.execute(factsTableSql());
   const images = new Map<string, ExtractedPage["image"]>();
   return {
@@ -29,18 +34,28 @@ export function createPageFactsSqliteStore(
       writeRecognition(storage, documentId, recognition),
     readRecognition: (documentId, page) =>
       readRecognition(storage, documentId, page),
-    markRecognitionFailure: (documentId, page, retryable) =>
-      patchFacts(storage, documentId, page, {
+    markRecognitionFailure: (documentId, page, retryable) => {
+      images.delete(pageKey(documentId, page));
+      return patchFacts(storage, documentId, page, {
         recognitionFailed: true,
         recognitionRetryable: retryable,
-      }),
-    markAdopted: (documentId, page) =>
-      patchFacts(storage, documentId, page, {
+      });
+    },
+    markAdopted: (documentId, page) => {
+      images.delete(pageKey(documentId, page));
+      return patchFacts(storage, documentId, page, {
         adopted: true,
         recognized: true,
-      }),
+      });
+    },
     markTranslation: (documentId, page, status) =>
       patchFacts(storage, documentId, page, translationPatch(status)),
+    dropDocument(documentId) {
+      dropDocumentImages(images, documentId);
+    },
+    dropAll() {
+      images.clear();
+    },
   };
 }
 
@@ -409,6 +424,18 @@ function validKey(documentId: string, page: number): boolean {
 
 function pageKey(documentId: string, page: number): string {
   return `${documentId}:${String(page)}`;
+}
+
+function dropDocumentImages(
+  images: Map<string, ExtractedPage["image"]>,
+  documentId: string,
+): void {
+  const prefix = `${documentId}:`;
+  for (const key of [...images.keys()]) {
+    if (key.startsWith(prefix)) {
+      images.delete(key);
+    }
+  }
 }
 
 function bit(value: boolean): SqlValue {

@@ -43,7 +43,14 @@ describe("page facts sqlite store", () => {
           ],
         }).ok,
       ).toBe(true);
+      expect(store.readExtracted(DOCUMENT_ID, 1).ok).toBe(true);
+      const kept = store.readExtracted(DOCUMENT_ID, 1);
+      expect(kept.ok && kept.value?.image.bytes.byteLength).toBeGreaterThan(0);
       expect(store.markAdopted(DOCUMENT_ID, 1).ok).toBe(true);
+      expect(store.readExtracted(DOCUMENT_ID, 1)).toEqual({
+        ok: true,
+        value: null,
+      });
       expect(
         store.markTranslation(DOCUMENT_ID, 1, {
           complete: true,
@@ -96,6 +103,23 @@ describe("page facts sqlite store", () => {
         .queryAll("PRAGMA table_info(ing_page_facts)")
         .map((row) => String(row.name));
       expect(columns.some((name) => name.includes("image"))).toBe(false);
+      store.markRecognitionFailure(DOCUMENT_ID, 1, true);
+      expect(store.readExtracted(DOCUMENT_ID, 1)).toEqual({
+        ok: true,
+        value: null,
+      });
+      store.writeExtracted(DOCUMENT_ID, extracted);
+      store.dropDocument(DOCUMENT_ID);
+      expect(store.readExtracted(DOCUMENT_ID, 1)).toEqual({
+        ok: true,
+        value: null,
+      });
+      store.writeExtracted(DOCUMENT_ID, extracted);
+      store.dropAll();
+      expect(store.readExtracted(DOCUMENT_ID, 1)).toEqual({
+        ok: true,
+        value: null,
+      });
       const payload = storage.query(
         "SELECT text_layer_json AS payload FROM ing_page_facts WHERE document_id = ?",
         [DOCUMENT_ID],
