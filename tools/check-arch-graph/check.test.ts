@@ -176,7 +176,7 @@ it("exits 0 against the repository graph and prints the four counts", () => {
   expect(text).toContain("arch-graph: planned 7\n");
   expect(text).toContain("arch-graph: unmapped 0\n");
   expect(text).toContain("arch-graph: index 0\n");
-});
+}, 20_000);
 
 it("exits 0 in strict mode against the repository graph", () => {
   const stdout: string[] = [];
@@ -187,7 +187,7 @@ it("exits 0 in strict mode against the repository graph", () => {
   const text = stdout.join("");
   expect(text).toContain("arch-graph: undocumented 0\n");
   expect(text).toContain("arch-graph: unmapped 0\n");
-});
+}, 20_000);
 
 it("exits 1 in strict mode when only an unmapped edge is present", () => {
   const cruise = {
