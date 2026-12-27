@@ -112,6 +112,10 @@ textarea.oi-settings-field {
   resize: vertical;
 }
 
+select.oi-settings-field {
+  height: 28px;
+}
+
 .oi-settings-side button {
   box-sizing: border-box;
   height: 28px;
@@ -230,6 +234,83 @@ button.oi-settings-danger {
   display: flex;
   gap: 8px;
   justify-content: flex-end;
+}
+
+.oi-settings-ai,
+.oi-settings-privacy,
+.oi-settings-destinations {
+  display: flex;
+  flex-direction: column;
+  gap: var(--oi-space-3);
+}
+
+.oi-settings-ai h2,
+.oi-settings-privacy h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.oi-settings-destination ul,
+.oi-settings-destinations > ul {
+  margin: 0;
+  padding: 0 0 0 1.2em;
+}
+
+.oi-settings-privacy > p[role="alert"],
+.oi-settings-ai > p[role="alert"] {
+  color: var(--oi-danger);
+}
+
+.oi-egress-dialog-backdrop {
+  --oi-surface: #fcfaf6;
+  --oi-text: #22201c;
+  --oi-line-strong: #8a806c;
+  --oi-danger: #b3261e;
+  --oi-radius-md: 6px;
+  --oi-font-ui:
+    system-ui, -apple-system, "Segoe UI Variable", "Segoe UI", "PingFang SC",
+    "Microsoft YaHei UI", sans-serif;
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 35%);
+  color: var(--oi-text);
+  font-family: var(--oi-font-ui);
+}
+
+.oi-egress-dialog {
+  box-sizing: border-box;
+  width: min(30em, calc(100% - 32px));
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--oi-line-strong);
+  border-radius: var(--oi-radius-md);
+  background: var(--oi-surface);
+}
+
+.oi-egress-dialog h2,
+.oi-egress-dialog p,
+.oi-egress-dialog ul {
+  margin: 0 0 12px;
+}
+
+.oi-egress-dialog-backdrop :focus-visible {
+  outline: 2px solid AccentColor;
+  outline-offset: 2px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .oi-egress-dialog-backdrop {
+    --oi-surface: #24262a;
+    --oi-text: #eceae6;
+    --oi-line-strong: #8a8f98;
+    --oi-danger: #f2b8b5;
+  }
 }
 
 .oi-settings-diagnostics > p[role="status"]:empty {

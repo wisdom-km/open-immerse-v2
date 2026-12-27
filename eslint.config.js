@@ -66,6 +66,10 @@ export default tseslint.config(
             "apps/desktop/test/markdown-shell.test.ts",
             "apps/desktop/test/markdown-reader-flow.test.ts",
             "apps/desktop/test/settings-entry.test.tsx",
+            "apps/desktop/test/settings-ai-service.test.tsx",
+            "apps/desktop/test/settings-privacy.test.tsx",
+            "apps/desktop/test/egress-consent.test.tsx",
+            "apps/desktop/test/reader-ai-status.test.ts",
             "packages/ui-kit/src/*.ts",
             "packages/ui-kit/src/markdown/*.ts",
             "packages/ui-kit/src/markdown/*.tsx",
@@ -85,6 +89,11 @@ export default tseslint.config(
     files: [
       "packages/features/markdown/src/ui/*.{ts,tsx}",
       "packages/features/markdown/test/ui/*.{ts,tsx}",
+      "apps/desktop/src/renderer/*.{ts,tsx}",
+      "apps/desktop/test/settings-ai-service.test.tsx",
+      "apps/desktop/test/settings-privacy.test.tsx",
+      "apps/desktop/test/egress-consent.test.tsx",
+      "apps/desktop/test/reader-ai-status.test.ts",
     ],
     languageOptions: {
       parserOptions: {

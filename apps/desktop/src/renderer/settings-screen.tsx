@@ -1,0 +1,105 @@
+import type { DiagnosticsClient } from "@oi/feature-settings/ui";
+import { useEffect, useState, type ReactElement } from "react";
+
+import { AboutDiagnosticsForm } from "../../../../packages/features/settings/src/ui/about-diagnostics-form.js";
+import { AiServiceForm } from "./ai-service-form.js";
+import { PrivacyPage } from "./privacy-page.js";
+import {
+  SETTINGS_ABOUT_LABEL,
+  SETTINGS_BACK_LABEL,
+  SETTINGS_NAV_LABEL,
+  SETTINGS_PRIVACY_LABEL,
+} from "./settings-copy.js";
+import type {
+  AiSettingsClient,
+  EgressSettingsClient,
+} from "./settings-client.js";
+
+type SettingsGroup = "service" | "privacy" | "about";
+
+export function SettingsScreen(props: {
+  readonly ai: AiSettingsClient;
+  readonly egress: EgressSettingsClient;
+  readonly diagnostics: DiagnosticsClient;
+  readonly onClose: () => void;
+}): ReactElement {
+  const [group, setGroup] = useState<SettingsGroup>("service");
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key !== "Escape" || event.defaultPrevented) {
+        return;
+      }
+      event.preventDefault();
+      props.onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [props.onClose]);
+  return (
+    <section className="oi-settings" aria-label="设置">
+      <div className="oi-settings-side">
+        <button type="button" onClick={props.onClose}>
+          {SETTINGS_BACK_LABEL}
+        </button>
+        <nav className="oi-settings-nav" aria-label="设置">
+          <NavButton
+            current={group === "service"}
+            label={SETTINGS_NAV_LABEL}
+            onClick={() => {
+              setGroup("service");
+            }}
+          />
+          <NavButton
+            current={group === "privacy"}
+            label={SETTINGS_PRIVACY_LABEL}
+            onClick={() => {
+              setGroup("privacy");
+            }}
+          />
+          <NavButton
+            current={group === "about"}
+            label={SETTINGS_ABOUT_LABEL}
+            onClick={() => {
+              setGroup("about");
+            }}
+          />
+        </nav>
+      </div>
+      <div className="oi-settings-main">
+        {group === "service" ? (
+          <>
+            <h1>{SETTINGS_NAV_LABEL}</h1>
+            <AiServiceForm client={props.ai} />
+          </>
+        ) : null}
+        {group === "privacy" ? (
+          <>
+            <h1>{SETTINGS_PRIVACY_LABEL}</h1>
+            <PrivacyPage client={props.egress} />
+          </>
+        ) : null}
+        {group === "about" ? (
+          <AboutDiagnosticsForm client={props.diagnostics} />
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+function NavButton(props: {
+  readonly current: boolean;
+  readonly label: string;
+  readonly onClick: () => void;
+}): ReactElement {
+  return (
+    <button
+      type="button"
+      aria-current={props.current ? "page" : undefined}
+      onClick={props.onClick}
+    >
+      {props.label}
+    </button>
+  );
+}

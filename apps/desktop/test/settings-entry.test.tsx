@@ -61,29 +61,28 @@ it("opens settings over the current screen and restores the reading position", a
   const host = window as unknown as {
     oi?: {
       readonly settings: {
-        getParseServiceStatus: () => Promise<{
+        getAiServiceStatus: () => Promise<{
           readonly ok: true;
-          readonly value: { readonly state: "unconfigured" };
+          readonly value: {
+            readonly multimodal: "unconfigured";
+            readonly translation: "unconfigured";
+          };
         }>;
-        saveParseService: () => Promise<{
-          readonly ok: true;
-          readonly value: { readonly state: "configured" };
-        }>;
+        onEgressConsentRequired: () => () => void;
       };
     };
   };
   host.oi = {
     settings: {
-      getParseServiceStatus: () =>
+      getAiServiceStatus: () =>
         Promise.resolve({
           ok: true as const,
-          value: { state: "unconfigured" as const },
+          value: {
+            multimodal: "unconfigured" as const,
+            translation: "unconfigured" as const,
+          },
         }),
-      saveParseService: () =>
-        Promise.resolve({
-          ok: true as const,
-          value: { state: "configured" as const },
-        }),
+      onEgressConsentRequired: () => () => undefined,
     },
   };
   const { Shell } = await import("../src/renderer/shell.js");

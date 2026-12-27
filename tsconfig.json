@@ -34,6 +34,10 @@
     "apps/desktop/test/markdown-shell.test.ts",
     "apps/desktop/test/markdown-reader-flow.test.ts",
     "apps/desktop/test/settings-entry.test.tsx",
+    "apps/desktop/test/settings-ai-service.test.tsx",
+    "apps/desktop/test/settings-privacy.test.tsx",
+    "apps/desktop/test/egress-consent.test.tsx",
+    "apps/desktop/test/reader-ai-status.test.ts",
     "apps/desktop/test/pdf-extract/**",
     "packages/ui-kit/**"
   ]

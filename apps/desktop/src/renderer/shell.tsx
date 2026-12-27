@@ -1,6 +1,5 @@
 import { LibraryApp } from "@oi/feature-library/app";
 import { ReaderScreen } from "@oi/feature-reader/ui";
-import { SettingsScreen } from "@oi/feature-settings/ui";
 import {
   useCallback,
   useEffect,
@@ -17,6 +16,7 @@ import {
   selectedTitle,
 } from "./library-scene.js";
 import { MarkdownShell } from "./markdown-shell.js";
+import { EgressConsentHost } from "./egress-consent-host.js";
 import { desktopReaderClient } from "./reader-client.js";
 import {
   createReaderViewReporter,
@@ -24,9 +24,11 @@ import {
   type ReaderViewSlot,
 } from "./reader-view-report.js";
 import {
+  desktopAiSettingsClient,
   desktopDiagnosticsClient,
-  desktopSettingsClient,
+  desktopEgressSettingsClient,
 } from "./settings-client.js";
+import { SettingsScreen } from "./settings-screen.js";
 import {
   goToPageEvent,
   historyBackEvent,
@@ -64,7 +66,8 @@ type MenuNav = {
 export function Shell(): ReactElement {
   const [openId, setOpenId] = useState<string | undefined>(undefined);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [settingsClient] = useState(() => desktopSettingsClient());
+  const [aiClient] = useState(() => desktopAiSettingsClient());
+  const [egressClient] = useState(() => desktopEgressSettingsClient());
   const [diagnosticsClient] = useState(() => desktopDiagnosticsClient());
   const [reportView] = useState(() =>
     createReaderViewReporter(readViewMenuShell),
@@ -194,13 +197,15 @@ export function Shell(): ReactElement {
       ) : null}
       {settingsOpen ? (
         <SettingsScreen
-          client={settingsClient}
+          ai={aiClient}
+          egress={egressClient}
           diagnostics={diagnosticsClient}
           onClose={() => {
             setSettingsOpen(false);
           }}
         />
       ) : null}
+      <EgressConsentHost />
     </>
   );
 }
