@@ -46,9 +46,23 @@ it("registers one handle for each exposed library command", () => {
     "markdown.revealInFolder",
     "markdown.revealRecentInFolder",
     "parsing.getParseCapabilities",
+    "settings.answerEgressConsent",
+    "settings.getAiServiceStatus",
+    "settings.getEgressPromptEnabled",
     "settings.getParseServiceStatus",
+    "settings.listEgressDestinations",
+    "settings.onEgressConsentRequired",
+    "settings.saveAiService",
     "settings.saveParseService",
+    "settings.setEgressPromptEnabled",
+    "settings.withdrawEgressConsent",
     "shell.reportViewMenu",
+    "translation.cancelDocument",
+    "translation.getBlocks",
+    "translation.onBlockChanged",
+    "translation.onProgress",
+    "translation.retranslateBlock",
+    "translation.startDocument",
   ]);
   const commands = ipcRegistry
     .filter((entry) => entry.kind === "command")

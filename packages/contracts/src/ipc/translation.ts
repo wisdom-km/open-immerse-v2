@@ -13,10 +13,12 @@ import {
   BLOCK_NOT_TRANSLATABLE,
   BUDGET_CAP_UNSET,
   BUDGET_EXHAUSTED,
+  CANCELLED,
   CONSENT_REQUIRED,
   EGRESS_REFUSED,
   NOT_FOUND,
   PROVIDER_NOT_CONFIGURED,
+  REJECTED,
   REVISION_STALE,
   ipcTransportErrors,
 } from "./error-codes.js";
@@ -69,6 +71,8 @@ const alreadyRetranslating = {
   retryable: false as const,
   detail: Type.Object({ version: Type.Integer({ minimum: 1 }) }, closed),
 };
+const cancelled = { code: CANCELLED, retryable: false as const };
+const rejected = { code: REJECTED, retryable: false as const };
 
 const startDocumentRequest = Type.Object(
   {
@@ -144,7 +148,6 @@ const progressPayloadSchema = Type.Object(
 
 /**
  * 用户切到「对照」或「译文」后按需启动。打开 PDF 停在「原文」时不调用。
- * 阶段 3 接线前 expose 为 false。
  */
 export const startDocument = {
   channel: "translation.startDocument" as const,
@@ -162,7 +165,7 @@ export const startDocument = {
     ...ipcTransportErrors,
   ] as const,
   idempotent: true as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -173,7 +176,7 @@ export const cancelDocument = {
   response: cancelDocumentResponse,
   errors: [notFound, ...ipcTransportErrors] as const,
   idempotent: true as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -182,9 +185,9 @@ export const getBlocks = {
   kind: "command" as const,
   request: getBlocksRequest,
   response: Type.Array(translationBlockViewSchema),
-  errors: [notFound, revisionStale, ...ipcTransportErrors] as const,
+  errors: [notFound, revisionStale, rejected, ...ipcTransportErrors] as const,
   idempotent: true as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -203,10 +206,12 @@ export const retranslateBlock = {
     revisionStale,
     blockNotTranslatable,
     alreadyRetranslating,
+    cancelled,
+    rejected,
     ...ipcTransportErrors,
   ] as const,
   idempotent: false as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -215,7 +220,7 @@ export const onBlockChanged = {
   kind: "event" as const,
   payload: translationBlockChangedSchema,
   errors: [] as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -224,7 +229,7 @@ export const onProgress = {
   kind: "event" as const,
   payload: progressPayloadSchema,
   errors: [] as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 

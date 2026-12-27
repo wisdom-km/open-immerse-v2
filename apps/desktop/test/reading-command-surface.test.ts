@@ -3,7 +3,17 @@ import { expect, expectTypeOf, it } from "vitest";
 import { ipcRegistry } from "../src/main/ipc/registry.generated.js";
 import { createOi } from "../src/preload/oi.generated.js";
 
-const hidden = ["settings.answerEgressConsent"] as const;
+const hidden = [
+  "terms.get",
+  "terms.answerExtractionConsent",
+  "terms.retry",
+  "terms.listGlossary",
+  "terms.addGlossaryEntry",
+  "terms.onChanged",
+  "pdfExtract.onExtractPage",
+  "pdfExtract.submitPageExtract",
+  "reader.setZoom",
+] as const;
 
 const exposed = [
   "diagnostics.clearDebugLogs",
@@ -32,15 +42,32 @@ const exposed = [
   "markdown.revealInFolder",
   "markdown.revealRecentInFolder",
   "parsing.getParseCapabilities",
+  "settings.answerEgressConsent",
+  "settings.getAiServiceStatus",
+  "settings.getEgressPromptEnabled",
   "settings.getParseServiceStatus",
+  "settings.listEgressDestinations",
+  "settings.onEgressConsentRequired",
+  "settings.saveAiService",
   "settings.saveParseService",
+  "settings.setEgressPromptEnabled",
+  "settings.withdrawEgressConsent",
   "shell.reportViewMenu",
+  "translation.cancelDocument",
+  "translation.getBlocks",
+  "translation.onBlockChanged",
+  "translation.onProgress",
+  "translation.retranslateBlock",
+  "translation.startDocument",
 ] as const;
 
 it("keeps internal commands off the registry and the preload object", () => {
   const channels = ipcRegistry.map((entry) => entry.channel);
   const keys = keyPaths(preload());
   expect(keys).toEqual([...exposed]);
+  expect(keys).toHaveLength(43);
+  expect("terms" in (preload() as object)).toBe(false);
+  expect("pdfExtract" in (preload() as object)).toBe(false);
   for (const channel of hidden) {
     expect(channels).not.toContain(channel);
     expect(keys).not.toContain(channel);
@@ -56,6 +83,7 @@ it("types the window and the preload return as the same exposed commands", () =>
     | "parsing"
     | "settings"
     | "shell"
+    | "translation"
   >();
   expectTypeOf<keyof Window["oi"]["diagnostics"]>().toEqualTypeOf<
     "clearDebugLogs" | "exportPack" | "getState" | "revealLogs" | "setDebugMode"
@@ -79,9 +107,26 @@ it("types the window and the preload return as the same exposed commands", () =>
     keyof Window["oi"]["parsing"]
   >().toEqualTypeOf<"getParseCapabilities">();
   expectTypeOf<keyof Window["oi"]["settings"]>().toEqualTypeOf<
-    "getParseServiceStatus" | "saveParseService"
+    | "answerEgressConsent"
+    | "getAiServiceStatus"
+    | "getEgressPromptEnabled"
+    | "getParseServiceStatus"
+    | "listEgressDestinations"
+    | "onEgressConsentRequired"
+    | "saveAiService"
+    | "saveParseService"
+    | "setEgressPromptEnabled"
+    | "withdrawEgressConsent"
   >();
   expectTypeOf<keyof Window["oi"]["shell"]>().toEqualTypeOf<"reportViewMenu">();
+  expectTypeOf<keyof Window["oi"]["translation"]>().toEqualTypeOf<
+    | "cancelDocument"
+    | "getBlocks"
+    | "onBlockChanged"
+    | "onProgress"
+    | "retranslateBlock"
+    | "startDocument"
+  >();
   expectTypeOf<PreloadName>().toEqualTypeOf<ExposedName>();
   expectTypeOf<PreloadIngest>().toEqualTypeOf<"openDocument">();
   expectTypeOf<PreloadShell>().toEqualTypeOf<"reportViewMenu">();

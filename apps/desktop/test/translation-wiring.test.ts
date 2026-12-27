@@ -146,6 +146,78 @@ it("returns not_found when the document has no adopted pages", () => {
   });
 });
 
+it("returns rejected when the document page count is below one", async () => {
+  const host = createTranslationHost({
+    storage: null,
+    adopter: adoptParagraph("Hello."),
+    lock: createDocumentPipelineLock(),
+    store: memoryStore(),
+    pageCountOf: () => 0,
+  });
+  expect(host.readBlocks({ documentId: DOC, revisionId: REV })).toEqual({
+    ok: false,
+    error: { code: "rejected", retryable: false },
+  });
+  expect(
+    await host.retranslate({
+      documentId: DOC,
+      revisionId: REV,
+      sourceBlockId: "b1",
+    }),
+  ).toEqual({
+    ok: false,
+    error: { code: "rejected", retryable: false },
+  });
+});
+
+it("returns cancelled when retranslate is cancelled", async () => {
+  const host = createTranslationHost({
+    storage: null,
+    adopter: adoptParagraph("Hello."),
+    lock: createDocumentPipelineLock(),
+    store: memoryStore(),
+    retranslateBlock: () =>
+      Promise.resolve({
+        ok: false,
+        error: { code: "cancelled" },
+      }),
+  });
+  expect(
+    await host.retranslate({
+      documentId: DOC,
+      revisionId: REV,
+      sourceBlockId: "b1",
+    }),
+  ).toEqual({
+    ok: false,
+    error: { code: "cancelled", retryable: false },
+  });
+});
+
+it("maps an undeclared retranslate code to handler_threw", async () => {
+  const host = createTranslationHost({
+    storage: null,
+    adopter: adoptParagraph("Hello."),
+    lock: createDocumentPipelineLock(),
+    store: memoryStore(),
+    retranslateBlock: () =>
+      Promise.resolve({
+        ok: false,
+        error: { code: "network", retryable: true },
+      } as never),
+  });
+  expect(
+    await host.retranslate({
+      documentId: DOC,
+      revisionId: REV,
+      sourceBlockId: "b1",
+    }),
+  ).toEqual({
+    ok: false,
+    error: { code: "handler_threw", retryable: true },
+  });
+});
+
 it("returns provider_not_configured when retranslate has no provider", async () => {
   const adopter = adoptParagraph("Hello.");
   const lock = createDocumentPipelineLock();

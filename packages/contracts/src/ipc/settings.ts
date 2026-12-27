@@ -101,7 +101,7 @@ export const answerEgressConsent = {
     ...ipcTransportErrors,
   ] as const,
   idempotent: false as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -115,7 +115,7 @@ export const withdrawEgressConsent = {
     ...ipcTransportErrors,
   ] as const,
   idempotent: false as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -126,7 +126,7 @@ export const setEgressPromptEnabled = {
   response: setEgressPromptEnabledResponse,
   errors: ipcTransportErrors,
   idempotent: true as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -137,7 +137,7 @@ export const getEgressPromptEnabled = {
   response: getEgressPromptEnabledResponse,
   errors: ipcTransportErrors,
   idempotent: true as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -147,7 +147,7 @@ export const listEgressDestinations = {
   response: listEgressDestinationsResponse,
   errors: ipcTransportErrors,
   idempotent: true as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -156,7 +156,7 @@ export const onEgressConsentRequired = {
   kind: "event" as const,
   payload: egressConsentRequiredSchema,
   errors: [] as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 

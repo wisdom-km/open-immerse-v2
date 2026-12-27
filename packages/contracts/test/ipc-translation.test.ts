@@ -18,9 +18,9 @@ import { translationIpc as exportedTranslationIpc } from "../src/index.js";
 
 const documentId = "ab".repeat(32);
 
-it("keeps every translation descriptor unexposed", () => {
+it("exposes every translation descriptor", () => {
   for (const descriptor of translationIpc) {
-    expect(descriptor.expose).toBe(false);
+    expect(descriptor.expose).toBe(true);
   }
   expect(exportedTranslationIpc).toBe(translationIpc);
 });
@@ -78,6 +78,8 @@ it("lists budget_cap_unset and egress_refused on paid translation commands", () 
     "revision_stale",
     "block_not_translatable",
     "already_retranslating",
+    "cancelled",
+    "rejected",
     "sender_rejected",
     "invalid_payload",
     "handler_threw",
@@ -85,6 +87,14 @@ it("lists budget_cap_unset and egress_refused on paid translation commands", () 
   expect(cancelDocument.errors.map((error) => error.code)).not.toContain(
     "budget_cap_unset",
   );
+  expect(getBlocks.errors.map((error) => error.code)).toEqual([
+    "not_found",
+    "revision_stale",
+    "rejected",
+    "sender_rejected",
+    "invalid_payload",
+    "handler_threw",
+  ]);
   expect(getBlocks.errors.map((error) => error.code)).not.toContain(
     "egress_refused",
   );

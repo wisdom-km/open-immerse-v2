@@ -55,7 +55,8 @@ function matchesSchema(
     return false;
   }
   if (schema.type === undefined) {
-    return Object.hasOwn(schema, "const");
+    // TypeBox Unknown serializes as {}. Const-only schemas already matched above.
+    return true;
   }
   return typeMatches(schema, payload, ctx);
 }

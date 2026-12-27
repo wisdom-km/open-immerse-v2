@@ -91,5 +91,8 @@ function primitive(type) {
   if (type === "null") {
     return "null";
   }
+  if (type === undefined) {
+    return "unknown";
+  }
   throw new Error("ipc schema type");
 }

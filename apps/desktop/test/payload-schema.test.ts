@@ -85,6 +85,10 @@ it("keeps non-recursive schema results", () => {
   expect(payloadMatches({ type: "integer" }, 2)).toBe(true);
   expect(payloadMatches({ type: "integer" }, 2.5)).toBe(false);
   expect(payloadMatches({ type: "null" }, null)).toBe(true);
+  expect(payloadMatches({}, { t: "paragraph" })).toBe(true);
+  expect(
+    payloadMatches({ type: "array", items: {} }, [{ t: "paragraph" }]),
+  ).toBe(true);
   expect(
     payloadMatches({ type: "array", items: { type: "string" } }, ["a"]),
   ).toBe(true);

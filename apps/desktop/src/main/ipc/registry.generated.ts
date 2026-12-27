@@ -7400,6 +7400,101 @@ export const ipcRegistry: readonly IpcRegistryEntry[] = [
   },
   {
     kind: "command",
+    channel: "settings.answerEgressConsent",
+    idempotent: false,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        granted: {
+          anyOf: [
+            {
+              type: "boolean",
+            },
+            {
+              type: "null",
+            },
+          ],
+        },
+        requestId: {
+          type: "string",
+        },
+      },
+      required: ["requestId", "granted"],
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        vendorId: {
+          type: "string",
+        },
+      },
+      required: ["vendorId"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "settings.getAiServiceStatus",
+    idempotent: true,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {},
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        multimodal: {
+          anyOf: [
+            {
+              const: "configured",
+              type: "string",
+            },
+            {
+              const: "unconfigured",
+              type: "string",
+            },
+          ],
+        },
+        translation: {
+          anyOf: [
+            {
+              const: "configured",
+              type: "string",
+            },
+            {
+              const: "unconfigured",
+              type: "string",
+            },
+          ],
+        },
+      },
+      required: ["multimodal", "translation"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "settings.getEgressPromptEnabled",
+    idempotent: true,
+    transport: "invoke",
+    request: null,
+    response: {
+      additionalProperties: false,
+      properties: {
+        enabled: {
+          type: "boolean",
+        },
+      },
+      required: ["enabled"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
     channel: "settings.getParseServiceStatus",
     idempotent: true,
     transport: "invoke",
@@ -7425,6 +7520,295 @@ export const ipcRegistry: readonly IpcRegistryEntry[] = [
         },
       },
       required: ["state"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "settings.listEgressDestinations",
+    idempotent: true,
+    transport: "invoke",
+    request: null,
+    response: {
+      items: {
+        additionalProperties: false,
+        properties: {
+          capabilities: {
+            items: {
+              additionalProperties: false,
+              properties: {
+                id: {
+                  type: "string",
+                },
+                name: {
+                  type: "string",
+                },
+                sends: {
+                  items: {
+                    anyOf: [
+                      {
+                        const: "region_crop_and_candidates",
+                        type: "string",
+                      },
+                      {
+                        const: "rendered_page_image",
+                        type: "string",
+                      },
+                      {
+                        const: "text_to_translate",
+                        type: "string",
+                      },
+                      {
+                        const: "qa_context",
+                        type: "string",
+                      },
+                    ],
+                  },
+                  type: "array",
+                },
+                status: {
+                  anyOf: [
+                    {
+                      const: "granted",
+                      type: "string",
+                    },
+                    {
+                      const: "prompt_disabled",
+                      type: "string",
+                    },
+                    {
+                      const: "refused",
+                      type: "string",
+                    },
+                  ],
+                },
+              },
+              required: ["id", "name", "sends", "status"],
+              type: "object",
+            },
+            type: "array",
+          },
+          providerName: {
+            type: "string",
+          },
+          vendorId: {
+            type: "string",
+          },
+        },
+        required: ["vendorId", "providerName", "capabilities"],
+        type: "object",
+      },
+      type: "array",
+    },
+  },
+  {
+    kind: "event",
+    channel: "settings.onEgressConsentRequired",
+    payload: {
+      additionalProperties: false,
+      properties: {
+        capabilities: {
+          items: {
+            additionalProperties: false,
+            properties: {
+              id: {
+                type: "string",
+              },
+              name: {
+                type: "string",
+              },
+              sends: {
+                items: {
+                  anyOf: [
+                    {
+                      const: "region_crop_and_candidates",
+                      type: "string",
+                    },
+                    {
+                      const: "rendered_page_image",
+                      type: "string",
+                    },
+                    {
+                      const: "text_to_translate",
+                      type: "string",
+                    },
+                    {
+                      const: "qa_context",
+                      type: "string",
+                    },
+                  ],
+                },
+                type: "array",
+              },
+            },
+            required: ["id", "name", "sends"],
+            type: "object",
+          },
+          type: "array",
+        },
+        isAddition: {
+          type: "boolean",
+        },
+        providerName: {
+          type: "string",
+        },
+        requestId: {
+          type: "string",
+        },
+        vendorId: {
+          type: "string",
+        },
+      },
+      required: [
+        "requestId",
+        "vendorId",
+        "providerName",
+        "capabilities",
+        "isAddition",
+      ],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "settings.saveAiService",
+    idempotent: false,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        allowedHosts: {
+          items: {
+            minLength: 1,
+            type: "string",
+          },
+          minItems: 1,
+          type: "array",
+        },
+        baseUrl: {
+          minLength: 1,
+          type: "string",
+        },
+        capability: {
+          anyOf: [
+            {
+              const: "multimodal",
+              type: "string",
+            },
+            {
+              const: "translation",
+              type: "string",
+            },
+            {
+              const: "term-extraction",
+              type: "string",
+            },
+          ],
+        },
+        format: {
+          anyOf: [
+            {
+              const: "openai-chat",
+              type: "string",
+            },
+            {
+              const: "anthropic-messages",
+              type: "string",
+            },
+            {
+              const: "gemini-generate-content",
+              type: "string",
+            },
+          ],
+        },
+        modelId: {
+          minLength: 1,
+          type: "string",
+        },
+        secret: {
+          minLength: 1,
+          type: "string",
+        },
+        vendorId: {
+          minLength: 1,
+          type: "string",
+        },
+      },
+      required: [
+        "capability",
+        "vendorId",
+        "format",
+        "baseUrl",
+        "modelId",
+        "allowedHosts",
+        "secret",
+      ],
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        allowedHosts: {
+          items: {
+            minLength: 1,
+            type: "string",
+          },
+          minItems: 1,
+          type: "array",
+        },
+        baseUrl: {
+          minLength: 1,
+          type: "string",
+        },
+        capability: {
+          anyOf: [
+            {
+              const: "multimodal",
+              type: "string",
+            },
+            {
+              const: "translation",
+              type: "string",
+            },
+            {
+              const: "term-extraction",
+              type: "string",
+            },
+          ],
+        },
+        format: {
+          anyOf: [
+            {
+              const: "openai-chat",
+              type: "string",
+            },
+            {
+              const: "anthropic-messages",
+              type: "string",
+            },
+            {
+              const: "gemini-generate-content",
+              type: "string",
+            },
+          ],
+        },
+        modelId: {
+          minLength: 1,
+          type: "string",
+        },
+        vendorId: {
+          minLength: 1,
+          type: "string",
+        },
+      },
+      required: [
+        "capability",
+        "vendorId",
+        "format",
+        "baseUrl",
+        "modelId",
+        "allowedHosts",
+      ],
       type: "object",
     },
   },
@@ -7484,6 +7868,58 @@ export const ipcRegistry: readonly IpcRegistryEntry[] = [
         },
       },
       required: ["state"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "settings.setEgressPromptEnabled",
+    idempotent: true,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        enabled: {
+          type: "boolean",
+        },
+      },
+      required: ["enabled"],
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        enabled: {
+          type: "boolean",
+        },
+      },
+      required: ["enabled"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "settings.withdrawEgressConsent",
+    idempotent: false,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        vendorId: {
+          type: "string",
+        },
+      },
+      required: ["vendorId"],
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        vendorId: {
+          type: "string",
+        },
+      },
+      required: ["vendorId"],
       type: "object",
     },
   },
@@ -7558,6 +7994,870 @@ export const ipcRegistry: readonly IpcRegistryEntry[] = [
         },
       },
       required: ["epoch"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "translation.cancelDocument",
+    idempotent: true,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        jobId: {
+          type: "string",
+        },
+      },
+      required: ["jobId"],
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        jobId: {
+          type: "string",
+        },
+      },
+      required: ["jobId"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "translation.getBlocks",
+    idempotent: true,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        documentId: {
+          pattern: "^[0-9a-f]{64}$",
+          type: "string",
+        },
+        revisionId: {
+          minLength: 1,
+          type: "string",
+        },
+        sourceBlockIds: {
+          items: {
+            minLength: 1,
+            type: "string",
+          },
+          type: "array",
+        },
+      },
+      required: ["documentId"],
+      type: "object",
+    },
+    response: {
+      items: {
+        additionalProperties: false,
+        properties: {
+          display: {
+            anyOf: [
+              {
+                const: "current",
+                type: "string",
+              },
+              {
+                const: "retranslating",
+                type: "string",
+              },
+              {
+                const: "previous_with_failure",
+                type: "string",
+              },
+              {
+                const: "never_succeeded",
+                type: "string",
+              },
+              {
+                const: "pending",
+                type: "string",
+              },
+            ],
+          },
+          doc: {
+            anyOf: [
+              {
+                additionalProperties: false,
+                properties: {
+                  blocks: {
+                    items: {},
+                    type: "array",
+                  },
+                  fileId: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  headings: {
+                    items: {},
+                    type: "array",
+                  },
+                  links: {
+                    items: {},
+                    type: "array",
+                  },
+                  revision: {
+                    type: "string",
+                  },
+                  title: {
+                    type: "string",
+                  },
+                  truncated: {
+                    type: "boolean",
+                  },
+                },
+                required: [
+                  "fileId",
+                  "title",
+                  "revision",
+                  "blocks",
+                  "headings",
+                  "links",
+                  "truncated",
+                ],
+                type: "object",
+              },
+              {
+                type: "null",
+              },
+            ],
+          },
+          formulaMarks: {
+            items: {
+              additionalProperties: false,
+              properties: {
+                fragmentId: {
+                  type: "string",
+                },
+                mark: {
+                  anyOf: [
+                    {
+                      const: "verified",
+                      type: "string",
+                    },
+                    {
+                      const: "source_checked",
+                      type: "string",
+                    },
+                    {
+                      const: "format_checked",
+                      type: "string",
+                    },
+                  ],
+                },
+              },
+              required: ["fragmentId", "mark"],
+              type: "object",
+            },
+            type: "array",
+          },
+          latest: {
+            additionalProperties: false,
+            properties: {
+              blockKind: {
+                anyOf: [
+                  {
+                    const: "paragraph",
+                    type: "string",
+                  },
+                  {
+                    const: "heading",
+                    type: "string",
+                  },
+                  {
+                    const: "caption",
+                    type: "string",
+                  },
+                  {
+                    const: "footnote",
+                    type: "string",
+                  },
+                  {
+                    const: "list_item",
+                    type: "string",
+                  },
+                  {
+                    const: "quote",
+                    type: "string",
+                  },
+                ],
+              },
+              cacheKey: {
+                type: "string",
+              },
+              check: {
+                additionalProperties: false,
+                properties: {
+                  codes: {
+                    items: {
+                      type: "string",
+                    },
+                    type: "array",
+                  },
+                  result: {
+                    anyOf: [
+                      {
+                        const: "passed",
+                        type: "string",
+                      },
+                      {
+                        const: "failed",
+                        type: "string",
+                      },
+                      {
+                        const: "not_run",
+                        type: "string",
+                      },
+                    ],
+                  },
+                },
+                required: ["result", "codes"],
+                type: "object",
+              },
+              crops: {
+                items: {
+                  anyOf: [
+                    {
+                      additionalProperties: false,
+                      properties: {
+                        assetId: {
+                          type: "string",
+                        },
+                        at: {
+                          type: "number",
+                        },
+                        display: {
+                          anyOf: [
+                            {
+                              const: "inline",
+                              type: "string",
+                            },
+                            {
+                              const: "block",
+                              type: "string",
+                            },
+                          ],
+                        },
+                        fragmentId: {
+                          type: "string",
+                        },
+                        kind: {
+                          const: "crop",
+                          type: "string",
+                        },
+                      },
+                      required: [
+                        "fragmentId",
+                        "at",
+                        "display",
+                        "kind",
+                        "assetId",
+                      ],
+                      type: "object",
+                    },
+                    {
+                      additionalProperties: false,
+                      properties: {
+                        at: {
+                          type: "number",
+                        },
+                        display: {
+                          anyOf: [
+                            {
+                              const: "inline",
+                              type: "string",
+                            },
+                            {
+                              const: "block",
+                              type: "string",
+                            },
+                          ],
+                        },
+                        fragmentId: {
+                          type: "string",
+                        },
+                        kind: {
+                          const: "page_link",
+                          type: "string",
+                        },
+                        page: {
+                          minimum: 1,
+                          type: "integer",
+                        },
+                      },
+                      required: ["fragmentId", "at", "display", "kind", "page"],
+                      type: "object",
+                    },
+                  ],
+                },
+                type: "array",
+              },
+              documentId: {
+                type: "string",
+              },
+              failureKind: {
+                anyOf: [
+                  {
+                    const: "check_failed",
+                    type: "string",
+                  },
+                  {
+                    const: "network",
+                    type: "string",
+                  },
+                  {
+                    const: "model_error",
+                    type: "string",
+                  },
+                  {
+                    type: "null",
+                  },
+                ],
+              },
+              formatVersion: {
+                const: "oi-md/1",
+                type: "string",
+              },
+              formulaDigest: {
+                type: "string",
+              },
+              markdown: {
+                anyOf: [
+                  {
+                    type: "string",
+                  },
+                  {
+                    type: "null",
+                  },
+                ],
+              },
+              model: {
+                additionalProperties: false,
+                properties: {
+                  modelId: {
+                    type: "string",
+                  },
+                  providerId: {
+                    type: "string",
+                  },
+                },
+                required: ["providerId", "modelId"],
+                type: "object",
+              },
+              revisionId: {
+                type: "string",
+              },
+              sourceBlockId: {
+                type: "string",
+              },
+              status: {
+                anyOf: [
+                  {
+                    const: "success",
+                    type: "string",
+                  },
+                  {
+                    const: "failed",
+                    type: "string",
+                  },
+                  {
+                    const: "retranslating",
+                    type: "string",
+                  },
+                ],
+              },
+              targetLang: {
+                const: "zh-CN",
+                type: "string",
+              },
+              updatedAt: {
+                type: "string",
+              },
+              version: {
+                minimum: 1,
+                type: "integer",
+              },
+            },
+            required: [
+              "documentId",
+              "revisionId",
+              "sourceBlockId",
+              "blockKind",
+              "version",
+              "status",
+              "failureKind",
+              "markdown",
+              "crops",
+              "formatVersion",
+              "model",
+              "targetLang",
+              "cacheKey",
+              "formulaDigest",
+              "check",
+              "updatedAt",
+            ],
+            type: "object",
+          },
+          shown: {
+            anyOf: [
+              {
+                additionalProperties: false,
+                properties: {
+                  blockKind: {
+                    anyOf: [
+                      {
+                        const: "paragraph",
+                        type: "string",
+                      },
+                      {
+                        const: "heading",
+                        type: "string",
+                      },
+                      {
+                        const: "caption",
+                        type: "string",
+                      },
+                      {
+                        const: "footnote",
+                        type: "string",
+                      },
+                      {
+                        const: "list_item",
+                        type: "string",
+                      },
+                      {
+                        const: "quote",
+                        type: "string",
+                      },
+                    ],
+                  },
+                  cacheKey: {
+                    type: "string",
+                  },
+                  check: {
+                    additionalProperties: false,
+                    properties: {
+                      codes: {
+                        items: {
+                          type: "string",
+                        },
+                        type: "array",
+                      },
+                      result: {
+                        anyOf: [
+                          {
+                            const: "passed",
+                            type: "string",
+                          },
+                          {
+                            const: "failed",
+                            type: "string",
+                          },
+                          {
+                            const: "not_run",
+                            type: "string",
+                          },
+                        ],
+                      },
+                    },
+                    required: ["result", "codes"],
+                    type: "object",
+                  },
+                  crops: {
+                    items: {
+                      anyOf: [
+                        {
+                          additionalProperties: false,
+                          properties: {
+                            assetId: {
+                              type: "string",
+                            },
+                            at: {
+                              type: "number",
+                            },
+                            display: {
+                              anyOf: [
+                                {
+                                  const: "inline",
+                                  type: "string",
+                                },
+                                {
+                                  const: "block",
+                                  type: "string",
+                                },
+                              ],
+                            },
+                            fragmentId: {
+                              type: "string",
+                            },
+                            kind: {
+                              const: "crop",
+                              type: "string",
+                            },
+                          },
+                          required: [
+                            "fragmentId",
+                            "at",
+                            "display",
+                            "kind",
+                            "assetId",
+                          ],
+                          type: "object",
+                        },
+                        {
+                          additionalProperties: false,
+                          properties: {
+                            at: {
+                              type: "number",
+                            },
+                            display: {
+                              anyOf: [
+                                {
+                                  const: "inline",
+                                  type: "string",
+                                },
+                                {
+                                  const: "block",
+                                  type: "string",
+                                },
+                              ],
+                            },
+                            fragmentId: {
+                              type: "string",
+                            },
+                            kind: {
+                              const: "page_link",
+                              type: "string",
+                            },
+                            page: {
+                              minimum: 1,
+                              type: "integer",
+                            },
+                          },
+                          required: [
+                            "fragmentId",
+                            "at",
+                            "display",
+                            "kind",
+                            "page",
+                          ],
+                          type: "object",
+                        },
+                      ],
+                    },
+                    type: "array",
+                  },
+                  documentId: {
+                    type: "string",
+                  },
+                  failureKind: {
+                    anyOf: [
+                      {
+                        const: "check_failed",
+                        type: "string",
+                      },
+                      {
+                        const: "network",
+                        type: "string",
+                      },
+                      {
+                        const: "model_error",
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  formatVersion: {
+                    const: "oi-md/1",
+                    type: "string",
+                  },
+                  formulaDigest: {
+                    type: "string",
+                  },
+                  markdown: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  model: {
+                    additionalProperties: false,
+                    properties: {
+                      modelId: {
+                        type: "string",
+                      },
+                      providerId: {
+                        type: "string",
+                      },
+                    },
+                    required: ["providerId", "modelId"],
+                    type: "object",
+                  },
+                  revisionId: {
+                    type: "string",
+                  },
+                  sourceBlockId: {
+                    type: "string",
+                  },
+                  status: {
+                    anyOf: [
+                      {
+                        const: "success",
+                        type: "string",
+                      },
+                      {
+                        const: "failed",
+                        type: "string",
+                      },
+                      {
+                        const: "retranslating",
+                        type: "string",
+                      },
+                    ],
+                  },
+                  targetLang: {
+                    const: "zh-CN",
+                    type: "string",
+                  },
+                  updatedAt: {
+                    type: "string",
+                  },
+                  version: {
+                    minimum: 1,
+                    type: "integer",
+                  },
+                },
+                required: [
+                  "documentId",
+                  "revisionId",
+                  "sourceBlockId",
+                  "blockKind",
+                  "version",
+                  "status",
+                  "failureKind",
+                  "markdown",
+                  "crops",
+                  "formatVersion",
+                  "model",
+                  "targetLang",
+                  "cacheKey",
+                  "formulaDigest",
+                  "check",
+                  "updatedAt",
+                ],
+                type: "object",
+              },
+              {
+                type: "null",
+              },
+            ],
+          },
+        },
+        required: ["display", "shown", "latest", "doc", "formulaMarks"],
+        type: "object",
+      },
+      type: "array",
+    },
+  },
+  {
+    kind: "event",
+    channel: "translation.onBlockChanged",
+    payload: {
+      additionalProperties: false,
+      properties: {
+        documentId: {
+          type: "string",
+        },
+        failureKind: {
+          anyOf: [
+            {
+              const: "check_failed",
+              type: "string",
+            },
+            {
+              const: "network",
+              type: "string",
+            },
+            {
+              const: "model_error",
+              type: "string",
+            },
+            {
+              type: "null",
+            },
+          ],
+        },
+        revisionId: {
+          type: "string",
+        },
+        sourceBlockId: {
+          type: "string",
+        },
+        status: {
+          anyOf: [
+            {
+              const: "success",
+              type: "string",
+            },
+            {
+              const: "failed",
+              type: "string",
+            },
+            {
+              const: "retranslating",
+              type: "string",
+            },
+          ],
+        },
+        version: {
+          minimum: 1,
+          type: "integer",
+        },
+      },
+      required: [
+        "documentId",
+        "revisionId",
+        "sourceBlockId",
+        "status",
+        "version",
+        "failureKind",
+      ],
+      type: "object",
+    },
+  },
+  {
+    kind: "event",
+    channel: "translation.onProgress",
+    payload: {
+      additionalProperties: false,
+      properties: {
+        documentId: {
+          pattern: "^[0-9a-f]{64}$",
+          type: "string",
+        },
+        done: {
+          minimum: 0,
+          type: "integer",
+        },
+        jobId: {
+          type: "string",
+        },
+        step: {
+          anyOf: [
+            {
+              const: "recognize",
+              type: "string",
+            },
+            {
+              const: "translate",
+              type: "string",
+            },
+          ],
+        },
+        total: {
+          minimum: 0,
+          type: "integer",
+        },
+        unit: {
+          anyOf: [
+            {
+              const: "pages",
+              type: "string",
+            },
+            {
+              const: "blocks",
+              type: "string",
+            },
+          ],
+        },
+      },
+      required: ["jobId", "documentId", "step", "done", "total", "unit"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "translation.retranslateBlock",
+    idempotent: false,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        documentId: {
+          pattern: "^[0-9a-f]{64}$",
+          type: "string",
+        },
+        revisionId: {
+          minLength: 1,
+          type: "string",
+        },
+        sourceBlockId: {
+          minLength: 1,
+          type: "string",
+        },
+      },
+      required: ["documentId", "sourceBlockId"],
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        version: {
+          minimum: 1,
+          type: "integer",
+        },
+      },
+      required: ["version"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "translation.startDocument",
+    idempotent: true,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        documentId: {
+          pattern: "^[0-9a-f]{64}$",
+          type: "string",
+        },
+      },
+      required: ["documentId"],
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        jobId: {
+          type: "string",
+        },
+        queuedBlocks: {
+          minimum: 0,
+          type: "integer",
+        },
+        reusedBlocks: {
+          minimum: 0,
+          type: "integer",
+        },
+      },
+      required: ["jobId", "reusedBlocks", "queuedBlocks"],
       type: "object",
     },
   },

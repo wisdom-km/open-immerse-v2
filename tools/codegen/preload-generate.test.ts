@@ -27,14 +27,14 @@ const generated = [
   "apps/desktop/src/main/ipc/registry.generated.ts",
 ] as const;
 
-it("omits hidden settings channels when preload is generated", () => {
+it("includes exposed settings channels when preload is generated", () => {
   const text = generated.map((file) => readFileSync(file, "utf8")).join("\n");
   for (const file of generated) {
     expect(readFileSync(file, "utf8").startsWith(header)).toBe(true);
   }
   for (const descriptor of settingsIpc) {
-    expect(descriptor.expose).toBe(false);
-    expect(text.includes(descriptor.channel)).toBe(false);
+    expect(descriptor.expose).toBe(true);
+    expect(text.includes(descriptor.channel)).toBe(true);
   }
   expect(text.includes("writeFile")).toBe(false);
   expect(text.includes("ipcRenderer")).toBe(false);

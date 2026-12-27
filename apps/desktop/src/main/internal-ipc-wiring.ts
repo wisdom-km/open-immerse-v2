@@ -8,17 +8,6 @@ import {
 } from "./ipc/sender-frame.js";
 
 export const internalCommandChannels = [
-  "translation.startDocument",
-  "translation.cancelDocument",
-  "translation.getBlocks",
-  "translation.retranslateBlock",
-  "settings.answerEgressConsent",
-  "settings.withdrawEgressConsent",
-  "settings.setEgressPromptEnabled",
-  "settings.getEgressPromptEnabled",
-  "settings.listEgressDestinations",
-  "settings.saveAiService",
-  "settings.getAiServiceStatus",
   "pdfExtract.submitPageExtract",
 ] as const;
 
