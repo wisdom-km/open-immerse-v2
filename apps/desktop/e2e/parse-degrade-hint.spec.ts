@@ -116,6 +116,9 @@ test("hides the sentence when the seam is configured or a W7 error", async ({
     { ok: false, error: { code: "handler_threw", retryable: true } },
   ]) {
     await replaceAiServiceStatus(desktop.app, result);
+    if (result.ok) {
+      await replaceStartDocument(desktop.app);
+    }
     await clickMenu(desktop.app, "返回文献库");
     await expect(page.locator(".oi-reader")).toHaveCount(0);
     await page.getByRole("cell", { name: "sample" }).dblclick();
@@ -212,6 +215,18 @@ async function replaceAiServiceStatus(
     ipcMain.handle("settings.getAiServiceStatus", () => next);
     return true;
   }, result);
+  expect(replaced).toBe(true);
+}
+
+async function replaceStartDocument(app: ElectronApplication): Promise<void> {
+  const replaced: unknown = await app.evaluate(({ ipcMain }) => {
+    ipcMain.removeHandler("translation.startDocument");
+    ipcMain.handle("translation.startDocument", () => ({
+      ok: true,
+      value: { jobId: "e2e-status-stub", queuedBlocks: 0, reusedBlocks: 0 },
+    }));
+    return true;
+  });
   expect(replaced).toBe(true);
 }
 
