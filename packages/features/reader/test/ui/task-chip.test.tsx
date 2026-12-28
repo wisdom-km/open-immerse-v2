@@ -8,6 +8,7 @@ import { TASK_CANCEL, TASK_EMPTY } from "../../src/ui/translation-copy.js";
 afterEach(() => {
   cleanup();
   document.querySelector(".oi-egress-dialog")?.remove();
+  document.querySelector(".oi-settings")?.remove();
 });
 
 const progress = {
@@ -84,6 +85,35 @@ it("leaves Escape to the egress dialog when it is open", () => {
   document.body.appendChild(dialog);
   fireEvent.keyDown(window, { key: "Escape" });
   expect(screen.getByRole("dialog", { name: "翻译任务" })).toBeTruthy();
+});
+
+it("leaves Escape to the settings page when it is open", () => {
+  render(
+    <TaskChip
+      progress={progress}
+      cancelling={false}
+      onCancel={() => undefined}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "翻译 2 / 8 页" }));
+  const settings = document.createElement("section");
+  settings.className = "oi-settings";
+  document.body.appendChild(settings);
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(screen.getByRole("dialog", { name: "翻译任务" })).toBeTruthy();
+  settings.remove();
+});
+
+it("labels block progress without the page unit", () => {
+  render(
+    <TaskChip
+      progress={{ ...progress, done: 4, total: 12, unit: "blocks" }}
+      cancelling={false}
+      onCancel={() => undefined}
+    />,
+  );
+  expect(screen.getByRole("button", { name: "翻译 4 / 12 块" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "翻译 4 / 12 页" })).toBeNull();
 });
 
 it("does not show the empty-task sentence while progress exists", () => {

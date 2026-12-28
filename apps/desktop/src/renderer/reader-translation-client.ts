@@ -1,69 +1,74 @@
 import type { TranslationBlock, TranslationPort } from "@oi/feature-reader/ui";
 
-type CommandResult<T> =
-  | { readonly ok: true; readonly value: T }
-  | { readonly ok: false; readonly error: { readonly code: string } };
+type TranslationApi = Window["oi"]["translation"];
 
-type TranslationOi = {
-  readonly translation: {
-    getBlocks(input: {
-      readonly documentId: string;
-      readonly sourceBlockIds?: readonly string[];
-    }): Promise<CommandResult<readonly TranslationBlock[]>>;
-    startDocument(input: {
-      readonly documentId: string;
-    }): Promise<CommandResult<{ readonly jobId: string }>>;
-    cancelDocument(input: {
-      readonly jobId: string;
-    }): Promise<CommandResult<{ readonly jobId: string }>>;
-    retranslateBlock(input: {
-      readonly documentId: string;
-      readonly sourceBlockId: string;
-    }): Promise<CommandResult<{ readonly version: number }>>;
-    onProgress: TranslationPort["onProgress"];
-    onBlockChanged: TranslationPort["onBlockChanged"];
-  };
-};
+const missing = { ok: false as const, code: "handler_threw" };
+const noop = (): void => undefined;
 
 export function desktopTranslationPort(): TranslationPort {
   return {
     async getBlocks(input) {
-      const result = await translationOi().getBlocks(input);
+      const api = translationApi();
+      if (api === undefined) {
+        return missing;
+      }
+      const result = await api.getBlocks(input);
       if (!result.ok) {
         return { ok: false, code: result.error.code };
       }
-      return { ok: true, blocks: result.value };
+      return { ok: true, blocks: result.value as readonly TranslationBlock[] };
     },
     async startDocument(input) {
-      const result = await translationOi().startDocument(input);
+      const api = translationApi();
+      if (api === undefined) {
+        return missing;
+      }
+      const result = await api.startDocument(input);
       if (!result.ok) {
         return { ok: false, code: result.error.code };
       }
       return { ok: true, jobId: result.value.jobId };
     },
     async cancelDocument(input) {
-      const result = await translationOi().cancelDocument(input);
+      const api = translationApi();
+      if (api === undefined) {
+        return missing;
+      }
+      const result = await api.cancelDocument(input);
       if (!result.ok) {
         return { ok: false, code: result.error.code };
       }
       return { ok: true };
     },
     async retranslateBlock(input) {
-      const result = await translationOi().retranslateBlock(input);
+      const api = translationApi();
+      if (api === undefined) {
+        return missing;
+      }
+      const result = await api.retranslateBlock(input);
       if (!result.ok) {
         return { ok: false, code: result.error.code };
       }
       return { ok: true };
     },
     onProgress(listener) {
-      return translationOi().onProgress(listener);
+      const api = translationApi();
+      if (api === undefined) {
+        return noop;
+      }
+      return api.onProgress(listener);
     },
     onBlockChanged(listener) {
-      return translationOi().onBlockChanged(listener);
+      const api = translationApi();
+      if (api === undefined) {
+        return noop;
+      }
+      return api.onBlockChanged(listener);
     },
   };
 }
 
-function translationOi(): TranslationOi["translation"] {
-  return (window as unknown as { readonly oi: TranslationOi }).oi.translation;
+function translationApi(): TranslationApi | undefined {
+  const host = window as unknown as { oi?: Window["oi"] };
+  return host.oi?.translation;
 }

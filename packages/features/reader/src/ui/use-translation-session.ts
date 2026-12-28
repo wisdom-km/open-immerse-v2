@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { watchConsentDialog } from "./consent-settle.js";
 import type { ReaderClient } from "./reader-client.js";
-import { isConsentStop } from "./translation-copy.js";
+import { isConsentStop, progressComplete } from "./translation-copy.js";
 import { blocksMissing } from "./translation-read.js";
+import { mergeBlocks, needsStart, startIfNeeded } from "./translation-start.js";
 import type {
   TranslationBlock,
-  TranslationPort,
   TranslationProgress,
 } from "./translation-types.js";
 import type { ReaderViewMode } from "./use-view-mode.js";
@@ -69,42 +68,62 @@ export function useTranslationSession(
   const cancelLock = useRef(false);
   const retranslateLock = useRef(new Set<string>());
   const consentWait = useRef<(() => void) | undefined>(undefined);
+  const consentGranted = useRef(false);
+  const liveRef = useRef(true);
+  const loadSeq = useRef(0);
+  const sessionGen = useRef(0);
 
   const loadBlocks = useCallback(
     async (sourceBlockIds?: readonly string[]) => {
       if (port === undefined) {
         return undefined;
       }
+      const seq = loadSeq.current + 1;
+      loadSeq.current = seq;
       const result = await port.getBlocks(
         sourceBlockIds === undefined
           ? { documentId }
           : { documentId, sourceBlockIds },
       );
+      if (!liveRef.current) {
+        return undefined;
+      }
+      const latest = seq === loadSeq.current;
       if (!result.ok) {
         if (blocksMissing(result.code)) {
-          setReadFailed(false);
-          if (sourceBlockIds === undefined) {
-            setBlocks([]);
+          if (latest) {
+            setReadFailed(false);
+            if (sourceBlockIds === undefined) {
+              setBlocks([]);
+            }
           }
           return [];
         }
-        setReadFailed(true);
-        setNoticeCode(result.code);
+        if (latest) {
+          setReadFailed(true);
+          setNoticeCode(result.code);
+        }
         return undefined;
       }
-      setReadFailed(false);
-      setBlocks((prev) =>
-        sourceBlockIds === undefined
-          ? result.blocks
-          : mergeBlocks(prev, result.blocks),
-      );
+      if (latest) {
+        setReadFailed(false);
+        setBlocks((prev) =>
+          sourceBlockIds === undefined
+            ? result.blocks
+            : mergeBlocks(prev, result.blocks),
+        );
+      }
       return result.blocks;
     },
     [documentId, port],
   );
 
-  const liveRef = useRef(true);
   useEffect(() => {
+    sessionGen.current += 1;
+    const gen = sessionGen.current;
+    startLock.current = false;
+    cancelLock.current = false;
+    consentGranted.current = false;
     if (port === undefined || mode === "original") {
       consentWait.current?.();
       consentWait.current = undefined;
@@ -116,29 +135,31 @@ export function useTranslationSession(
       return;
     }
     liveRef.current = true;
+    const alive = (): boolean => liveRef.current && sessionGen.current === gen;
     const stopProgress = port.onProgress((payload) => {
-      if (!liveRef.current || payload.documentId !== documentId) {
+      if (!alive() || payload.documentId !== documentId) {
         return;
       }
+      consentGranted.current = true;
       jobRef.current = payload.jobId;
       setNoticeCode((code) => (isConsentStop(code) ? "" : code));
-      setProgress(payload.unit === "pages" ? payload : pagesProgress(payload));
+      if (progressComplete(payload.done, payload.total)) {
+        setProgress(undefined);
+      } else {
+        setProgress(payload);
+      }
       void loadBlocks();
     });
     const stopChanged = port.onBlockChanged((payload) => {
-      if (!liveRef.current || payload.documentId !== documentId) {
+      if (!alive() || payload.documentId !== documentId) {
         return;
       }
+      consentGranted.current = true;
       void loadBlocks();
     });
     void (async () => {
       const loaded = await loadBlocks();
-      if (
-        !liveRef.current ||
-        !gate.ready ||
-        !gate.configured ||
-        loaded === undefined
-      ) {
+      if (!alive() || !gate.ready || !gate.configured || loaded === undefined) {
         return;
       }
       if (!needsStart(loaded)) {
@@ -151,12 +172,14 @@ export function useTranslationSession(
         jobRef,
         setNoticeCode,
         consentWait,
-        () => liveRef.current,
+        alive,
         loadBlocks,
+        consentGranted,
       );
     })();
     return () => {
       liveRef.current = false;
+      startLock.current = false;
       consentWait.current?.();
       consentWait.current = undefined;
       stopProgress();
@@ -175,6 +198,7 @@ export function useTranslationSession(
 
   const dismissNotice = useCallback(() => {
     setNoticeCode("");
+    setReadFailed(false);
   }, []);
 
   const cancel = useCallback(() => {
@@ -186,10 +210,17 @@ export function useTranslationSession(
     setCancelling(true);
     void port.cancelDocument({ jobId }).then((result) => {
       cancelLock.current = false;
+      if (!liveRef.current) {
+        return;
+      }
       setCancelling(false);
       setProgress(undefined);
       jobRef.current = undefined;
       if (!result.ok) {
+        if (result.code === "not_found") {
+          void loadBlocks();
+          return;
+        }
         setNoticeCode(result.code);
         void loadBlocks();
         return;
@@ -210,6 +241,9 @@ export function useTranslationSession(
         .retranslateBlock({ documentId, sourceBlockId })
         .then((result) => {
           retranslateLock.current.delete(sourceBlockId);
+          if (!liveRef.current) {
+            return;
+          }
           setBusyIds(new Set(retranslateLock.current));
           if (!result.ok && result.code !== "already_retranslating") {
             setNoticeCode(result.code);
@@ -234,90 +268,4 @@ export function useTranslationSession(
     cancel,
     retranslate,
   };
-}
-
-async function startIfNeeded(
-  port: TranslationPort,
-  documentId: string,
-  startLock: { current: boolean },
-  jobRef: { current: string | undefined },
-  setNoticeCode: (code: string) => void,
-  consentWait: { current: (() => void) | undefined },
-  live: () => boolean,
-  loadBlocks: () => Promise<readonly TranslationBlock[] | undefined>,
-): Promise<void> {
-  if (startLock.current) {
-    return;
-  }
-  startLock.current = true;
-  const started = await port.startDocument({ documentId });
-  startLock.current = false;
-  if (!live()) {
-    return;
-  }
-  if (!started.ok) {
-    jobRef.current = undefined;
-    if (started.code === "consent_required") {
-      consentWait.current?.();
-      const settled = { current: false };
-      consentWait.current = watchConsentDialog(() => {
-        if (!live() || settled.current) {
-          return;
-        }
-        settled.current = true;
-        void loadBlocks().then((blocks) => {
-          if (!live()) {
-            return;
-          }
-          if (blocks !== undefined && blocks.length > 0) {
-            setNoticeCode("");
-            return;
-          }
-          setNoticeCode("consent_required");
-        });
-      });
-      return;
-    }
-    setNoticeCode(started.code);
-    return;
-  }
-  jobRef.current = started.jobId;
-  setNoticeCode("");
-  await loadBlocks();
-}
-
-function needsStart(blocks: readonly TranslationBlock[]): boolean {
-  if (blocks.length === 0) {
-    return true;
-  }
-  return blocks.some((block) => block.display === "pending");
-}
-
-function mergeBlocks(
-  prev: readonly TranslationBlock[],
-  next: readonly TranslationBlock[],
-): readonly TranslationBlock[] {
-  if (next.length === 0) {
-    return prev;
-  }
-  const byId = new Map(
-    next.map((block) => [block.latest.sourceBlockId, block] as const),
-  );
-  const merged = prev.map(
-    (block) => byId.get(block.latest.sourceBlockId) ?? block,
-  );
-  for (const block of next) {
-    if (
-      !prev.some(
-        (item) => item.latest.sourceBlockId === block.latest.sourceBlockId,
-      )
-    ) {
-      merged.push(block);
-    }
-  }
-  return merged;
-}
-
-function pagesProgress(payload: TranslationProgress): TranslationProgress {
-  return { ...payload, unit: "pages" };
 }

@@ -49,7 +49,7 @@ it("keeps the previous version and maps previous_with_failure copy", () => {
   );
   expect(screen.getByText("当前译文")).toBeTruthy();
   expect(screen.getByRole("status").textContent).toContain(
-    "重译未成功（网络问题），仍显示上一版 · 重试",
+    "重译未成功（网络问题），仍显示上一版",
   );
   fireEvent.click(screen.getByRole("button", { name: "重试" }));
   expect(onRetranslate).toHaveBeenCalledWith("b1");
@@ -65,7 +65,7 @@ it("maps never_succeeded copy from failureKind and does not invent source text",
   );
   expect(screen.queryByText("当前译文")).toBeNull();
   expect(screen.getByRole("status").textContent).toContain(
-    "未翻译（校验没过）· 重译",
+    "未翻译（校验没过）",
   );
 });
 

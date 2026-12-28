@@ -21,9 +21,15 @@ export function progressLabel(
   step: "recognize" | "translate",
   done: number,
   total: number,
+  unit: "pages" | "blocks" = "pages",
 ): string {
   const name = step === "recognize" ? TASK_RECOGNIZE : TASK_TRANSLATE;
-  return `${name} ${String(done)} / ${String(total)} 页`;
+  const suffix = unit === "blocks" ? "块" : "页";
+  return `${name} ${String(done)} / ${String(total)} ${suffix}`;
+}
+
+export function progressComplete(done: number, total: number): boolean {
+  return total > 0 && done >= total;
 }
 
 export function noticeForCode(code: string): string {

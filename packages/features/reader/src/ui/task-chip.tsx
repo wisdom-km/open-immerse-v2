@@ -22,6 +22,7 @@ export function TaskChip(props: {
     props.progress.step,
     props.progress.done,
     props.progress.total,
+    props.progress.unit,
   );
   return (
     <div className="oi-reader-task">

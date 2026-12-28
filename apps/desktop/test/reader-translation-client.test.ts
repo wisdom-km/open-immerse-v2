@@ -49,3 +49,34 @@ it("unwraps translation command results from window.oi", async () => {
     await port.retranslateBlock({ documentId: "paper", sourceBlockId: "b1" }),
   ).toEqual({ ok: false, code: "budget_exhausted" });
 });
+
+it("returns a structured failure when window.oi.translation is missing", async () => {
+  const host = window as unknown as { oi?: unknown };
+  host.oi = { ingest: {}, library: {} };
+  const port = desktopReaderClient().translation;
+  expect(port).toBeDefined();
+  if (port === undefined) {
+    return;
+  }
+  expect(await port.getBlocks({ documentId: "paper" })).toEqual({
+    ok: false,
+    code: "handler_threw",
+  });
+  expect(await port.startDocument({ documentId: "paper" })).toEqual({
+    ok: false,
+    code: "handler_threw",
+  });
+  expect(await port.cancelDocument({ jobId: "job-9" })).toEqual({
+    ok: false,
+    code: "handler_threw",
+  });
+  expect(
+    await port.retranslateBlock({ documentId: "paper", sourceBlockId: "b1" }),
+  ).toEqual({ ok: false, code: "handler_threw" });
+  expect(() => {
+    port.onProgress(() => undefined)();
+  }).not.toThrow();
+  expect(() => {
+    port.onBlockChanged(() => undefined)();
+  }).not.toThrow();
+});

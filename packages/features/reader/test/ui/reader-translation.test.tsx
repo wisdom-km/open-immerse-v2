@@ -17,11 +17,13 @@ import {
   NOTICE_BUDGET_EXHAUSTED,
   NOTICE_CANCELLED,
   NOTICE_CONSENT,
+  NOTICE_DISMISS,
   NOTICE_READ_FAILED,
   TASK_CANCEL,
 } from "../../src/ui/translation-copy.js";
 import type {
   TranslationBlock,
+  TranslationBlockChanged,
   TranslationPort,
   TranslationProgress,
 } from "../../src/ui/translation-types.js";
@@ -189,6 +191,211 @@ it("shows consent copy after the egress dialog closes without progress", async (
   expect(await screen.findByText(NOTICE_CONSENT)).toBeTruthy();
 });
 
+it("does not show consent copy after allow resumes with progress", async () => {
+  const port = fakePort({ blocks: [], startCode: "consent_required" });
+  const nav = await openReader(port);
+  const dialog = document.createElement("div");
+  dialog.className = "oi-egress-dialog";
+  document.body.appendChild(dialog);
+  act(() => {
+    nav.viewContrast();
+  });
+  await waitFor(() => {
+    expect(port.starts).toBe(1);
+  });
+  dialog.remove();
+  act(() => {
+    port.emitProgress({
+      documentId: "paper",
+      done: 1,
+      jobId: "job-1",
+      step: "translate",
+      total: 4,
+      unit: "pages",
+    });
+  });
+  await act(async () => {
+    await new Promise((resolve) => {
+      window.setTimeout(resolve, 500);
+    });
+  });
+  expect(screen.queryByText(NOTICE_CONSENT)).toBeNull();
+  expect(screen.getByRole("button", { name: "翻译 1 / 4 页" })).toBeTruthy();
+});
+
+it("waits for a late egress dialog before treating consent as settled", async () => {
+  const port = fakePort({ blocks: [], startCode: "consent_required" });
+  const nav = await openReader(port);
+  act(() => {
+    nav.viewContrast();
+  });
+  await waitFor(() => {
+    expect(port.starts).toBe(1);
+  });
+  await act(async () => {
+    await new Promise((resolve) => {
+      window.setTimeout(resolve, 200);
+    });
+  });
+  expect(screen.queryByText(NOTICE_CONSENT)).toBeNull();
+  const dialog = document.createElement("div");
+  dialog.className = "oi-egress-dialog";
+  document.body.appendChild(dialog);
+  await act(async () => {
+    await new Promise((resolve) => {
+      window.setTimeout(resolve, 50);
+    });
+  });
+  dialog.remove();
+  expect(await screen.findByText(NOTICE_CONSENT)).toBeTruthy();
+});
+
+it("clears the progress chip when translation reports completion", async () => {
+  const port = fakePort({ blocks: [] });
+  const nav = await openReader(port);
+  act(() => {
+    nav.viewContrast();
+  });
+  await waitFor(() => {
+    expect(port.starts).toBe(1);
+  });
+  act(() => {
+    port.emitProgress({
+      documentId: "paper",
+      done: 4,
+      jobId: "job-1",
+      step: "translate",
+      total: 4,
+      unit: "pages",
+    });
+  });
+  expect(screen.queryByRole("button", { name: "翻译 4 / 4 页" })).toBeNull();
+  expect(document.querySelector(".oi-reader-task-chip")).toBeNull();
+});
+
+it("treats cancel not_found as a finished job without a read failure", async () => {
+  const port = fakePort({ blocks: [], cancelCode: "not_found" });
+  const nav = await openReader(port);
+  act(() => {
+    nav.viewContrast();
+  });
+  await waitFor(() => {
+    expect(port.starts).toBe(1);
+  });
+  act(() => {
+    port.emitProgress({
+      documentId: "paper",
+      done: 1,
+      jobId: "job-1",
+      step: "recognize",
+      total: 4,
+      unit: "pages",
+    });
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "识别 1 / 4 页" }));
+  fireEvent.click(screen.getByRole("button", { name: TASK_CANCEL }));
+  await waitFor(() => {
+    expect(port.cancels).toBe(1);
+  });
+  expect(screen.queryByText(NOTICE_READ_FAILED)).toBeNull();
+  expect(screen.queryByRole("button", { name: "识别 1 / 4 页" })).toBeNull();
+});
+
+it("dismisses the read-failure notice", async () => {
+  const port = fakePort({ readCode: "handler_threw" });
+  const nav = await openReader(port);
+  act(() => {
+    nav.viewContrast();
+  });
+  expect(await screen.findByText(NOTICE_READ_FAILED)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: NOTICE_DISMISS }));
+  expect(screen.queryByText(NOTICE_READ_FAILED)).toBeNull();
+});
+
+it("ignores a stale block read that finishes after a newer one", async () => {
+  let releaseFirst: ((blocks: readonly TranslationBlock[]) => void) | undefined;
+  const first = new Promise<readonly TranslationBlock[]>((resolve) => {
+    releaseFirst = resolve;
+  });
+  const port = fakePort({ blocks: [] });
+  let reads = 0;
+  port.getBlocks = () => {
+    port.reads += 1;
+    reads += 1;
+    if (reads === 3) {
+      return first.then((blocks) => ({ ok: true as const, blocks }));
+    }
+    if (reads > 3) {
+      return Promise.resolve({
+        ok: true as const,
+        blocks: [block("current")],
+      });
+    }
+    return Promise.resolve({ ok: true as const, blocks: [] });
+  };
+  const nav = await openReader(port);
+  act(() => {
+    nav.viewContrast();
+  });
+  await waitFor(() => {
+    expect(port.starts).toBe(1);
+  });
+  act(() => {
+    port.emitProgress({
+      documentId: "paper",
+      done: 1,
+      jobId: "job-1",
+      step: "translate",
+      total: 4,
+      unit: "pages",
+    });
+  });
+  await waitFor(() => {
+    expect(port.reads).toBeGreaterThanOrEqual(3);
+  });
+  act(() => {
+    port.emitProgress({
+      documentId: "paper",
+      done: 2,
+      jobId: "job-1",
+      step: "translate",
+      total: 4,
+      unit: "pages",
+    });
+  });
+  expect(await screen.findByText("当前译文")).toBeTruthy();
+  releaseFirst?.([]);
+  await act(async () => {
+    await Promise.resolve();
+  });
+  expect(screen.getByText("当前译文")).toBeTruthy();
+});
+
+it("starts again after leaving translation mode while start is in flight", async () => {
+  let release: (() => void) | undefined;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const port = fakePort({ blocks: [], startHold: pending });
+  const nav = await openReader(port);
+  act(() => {
+    nav.viewContrast();
+  });
+  await waitFor(() => {
+    expect(port.starts).toBe(1);
+  });
+  act(() => {
+    nav.viewOriginal();
+  });
+  release?.();
+  act(() => {
+    nav.viewContrast();
+  });
+  await waitFor(() => {
+    expect(port.starts).toBe(2);
+  });
+});
+
 it("maps budget_exhausted without a settings link", async () => {
   const port = fakePort({ blocks: [], startCode: "budget_exhausted" });
   const nav = await openReader(port, {}, () => undefined);
@@ -251,6 +458,7 @@ type FakePort = TranslationPort & {
   cancels: number;
   retranslates: string[];
   emitProgress: (payload: TranslationProgress) => void;
+  emitBlockChanged: (payload: TranslationBlockChanged) => void;
 };
 
 function fakePort(
@@ -258,10 +466,15 @@ function fakePort(
     readonly blocks?: readonly TranslationBlock[];
     readonly readCode?: string;
     readonly startCode?: string;
+    readonly cancelCode?: string;
+    readonly startHold?: Promise<void>;
     readonly retranslateHold?: Promise<void>;
   } = {},
 ): FakePort {
   const progressListeners = new Set<(payload: TranslationProgress) => void>();
+  const changedListeners = new Set<
+    (payload: TranslationBlockChanged) => void
+  >();
   const port: FakePort = {
     starts: 0,
     reads: 0,
@@ -269,6 +482,9 @@ function fakePort(
     retranslates: [],
     emitProgress(payload) {
       for (const listener of progressListeners) listener(payload);
+    },
+    emitBlockChanged(payload) {
+      for (const listener of changedListeners) listener(payload);
     },
     getBlocks() {
       port.reads += 1;
@@ -280,15 +496,24 @@ function fakePort(
         blocks: options.blocks ?? [],
       });
     },
-    startDocument() {
+    async startDocument() {
       port.starts += 1;
-      if (options.startCode !== undefined) {
-        return Promise.resolve({ ok: false as const, code: options.startCode });
+      if (options.startHold !== undefined) {
+        await options.startHold;
       }
-      return Promise.resolve({ ok: true as const, jobId: "job-1" });
+      if (options.startCode !== undefined) {
+        return { ok: false as const, code: options.startCode };
+      }
+      return { ok: true as const, jobId: "job-1" };
     },
     cancelDocument() {
       port.cancels += 1;
+      if (options.cancelCode !== undefined) {
+        return Promise.resolve({
+          ok: false as const,
+          code: options.cancelCode,
+        });
+      }
       return Promise.resolve({ ok: true as const });
     },
     async retranslateBlock(input) {
@@ -304,8 +529,11 @@ function fakePort(
         progressListeners.delete(listener);
       };
     },
-    onBlockChanged() {
-      return () => undefined;
+    onBlockChanged(listener) {
+      changedListeners.add(listener);
+      return () => {
+        changedListeners.delete(listener);
+      };
     },
   };
   return port;

@@ -3,26 +3,26 @@ import type { TranslationFailureKind } from "./translation-types.js";
 export function previousFailureLine(kind: TranslationFailureKind): string {
   switch (kind) {
     case "check_failed":
-      return "重译未成功（校验没过），仍显示上一版 · 重试";
+      return "重译未成功（校验没过），仍显示上一版";
     case "network":
-      return "重译未成功（网络问题），仍显示上一版 · 重试";
+      return "重译未成功（网络问题），仍显示上一版";
     case "model_error":
-      return "重译未成功（模型出错），仍显示上一版 · 重试";
+      return "重译未成功（模型出错），仍显示上一版";
     case null:
-      return "重译未成功，仍显示上一版 · 重试";
+      return "重译未成功，仍显示上一版";
   }
 }
 
 export function neverSucceededLine(kind: TranslationFailureKind): string {
   switch (kind) {
     case "check_failed":
-      return "未翻译（校验没过）· 重译";
+      return "未翻译（校验没过）";
     case "network":
-      return "未翻译（网络问题）· 重译";
+      return "未翻译（网络问题）";
     case "model_error":
-      return "未翻译（模型出错）· 重译";
+      return "未翻译（模型出错）";
     case null:
-      return "未翻译 · 重译";
+      return "未翻译";
   }
 }
 

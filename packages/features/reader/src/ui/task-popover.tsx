@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactElement } from "react";
 
+import { overlayBlocksEscape } from "./consent-settle.js";
 import { TASK_CANCEL, TASK_EMPTY, progressLabel } from "./translation-copy.js";
 import type { TranslationProgress } from "./translation-types.js";
 
@@ -19,7 +20,7 @@ export function TaskPopover(props: {
       if (event.key !== "Escape") {
         return;
       }
-      if (consentOpen()) {
+      if (overlayBlocksEscape()) {
         return;
       }
       event.preventDefault();
@@ -55,6 +56,7 @@ export function TaskPopover(props: {
             props.progress.step,
             props.progress.done,
             props.progress.total,
+            props.progress.unit,
           )}
         </p>
       )}
@@ -70,8 +72,4 @@ export function TaskPopover(props: {
       )}
     </div>
   );
-}
-
-function consentOpen(): boolean {
-  return document.querySelector(".oi-egress-dialog") !== null;
 }

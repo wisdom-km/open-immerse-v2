@@ -44,3 +44,8 @@ it("labels progress in pages", () => {
   expect(progressLabel("recognize", 2, 8)).toBe("识别 2 / 8 页");
   expect(progressLabel("translate", 3, 8)).toBe("翻译 3 / 8 页");
 });
+
+it("labels progress in blocks when the unit is blocks", () => {
+  expect(progressLabel("translate", 4, 12, "blocks")).toBe("翻译 4 / 12 块");
+  expect(progressLabel("recognize", 1, 3, "pages")).toBe("识别 1 / 3 页");
+});

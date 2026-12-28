@@ -2,40 +2,51 @@ export function consentDialogOpen(): boolean {
   return document.querySelector(".oi-egress-dialog") !== null;
 }
 
+export function overlayBlocksEscape(): boolean {
+  return (
+    consentDialogOpen() ||
+    document.querySelector(".oi-settings") !== null ||
+    document.querySelector(".oi-settings-dialog") !== null
+  );
+}
+
 export function watchConsentDialog(onSettled: () => void): () => void {
   let seen = consentDialogOpen();
-  let frames = 0;
   let raf = 0;
+  let stopped = false;
   const observer = new MutationObserver(() => {
-    const open = consentDialogOpen();
-    if (open) {
-      seen = true;
-      return;
-    }
-    if (seen) {
-      onSettled();
-    }
+    settleIfClosed();
   });
   observer.observe(document.body, { childList: true, subtree: true });
   const tick = (): void => {
-    if (consentDialogOpen()) {
-      seen = true;
+    if (stopped) {
       return;
     }
-    if (seen) {
-      onSettled();
+    if (settleIfClosed()) {
       return;
     }
-    frames += 1;
-    if (frames < 8) {
-      raf = window.requestAnimationFrame(tick);
-      return;
-    }
-    onSettled();
+    raf = window.requestAnimationFrame(tick);
   };
   raf = window.requestAnimationFrame(tick);
   return () => {
+    stopped = true;
     observer.disconnect();
     window.cancelAnimationFrame(raf);
   };
+
+  function settleIfClosed(): boolean {
+    const open = consentDialogOpen();
+    if (open) {
+      seen = true;
+      return false;
+    }
+    if (!seen) {
+      return false;
+    }
+    stopped = true;
+    observer.disconnect();
+    window.cancelAnimationFrame(raf);
+    onSettled();
+    return true;
+  }
 }
