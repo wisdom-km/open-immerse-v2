@@ -28,8 +28,12 @@ export function progressLabel(
   return `${name} ${String(done)} / ${String(total)} ${suffix}`;
 }
 
-export function progressComplete(done: number, total: number): boolean {
-  return total > 0 && done >= total;
+export function progressComplete(
+  step: "recognize" | "translate",
+  done: number,
+  total: number,
+): boolean {
+  return step === "translate" && total > 0 && done >= total;
 }
 
 export function noticeForCode(code: string): string {

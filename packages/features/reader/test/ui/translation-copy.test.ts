@@ -11,6 +11,7 @@ import {
   NOTICE_READ_FAILED,
   noticeAllowsSettings,
   noticeForCode,
+  progressComplete,
   progressLabel,
 } from "../../src/ui/translation-copy.js";
 
@@ -48,4 +49,10 @@ it("labels progress in pages", () => {
 it("labels progress in blocks when the unit is blocks", () => {
   expect(progressLabel("translate", 4, 12, "blocks")).toBe("翻译 4 / 12 块");
   expect(progressLabel("recognize", 1, 3, "pages")).toBe("识别 1 / 3 页");
+});
+
+it("treats only finished translation as complete progress", () => {
+  expect(progressComplete("recognize", 4, 4)).toBe(false);
+  expect(progressComplete("translate", 4, 4)).toBe(true);
+  expect(progressComplete("translate", 3, 4)).toBe(false);
 });

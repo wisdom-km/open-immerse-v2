@@ -1,3 +1,4 @@
+import { publishEgressConsentDecision } from "@oi/feature-reader/ui";
 import { useEffect, useRef, useState, type ReactElement } from "react";
 
 import {
@@ -118,4 +119,5 @@ async function answer(
   }
   setFault(undefined);
   setQueue((prev) => prev.filter((item) => item.requestId !== requestId));
+  publishEgressConsentDecision(granted);
 }

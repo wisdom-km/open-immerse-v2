@@ -1,35 +1,27 @@
 // @vitest-environment happy-dom
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it } from "vitest";
 
-import { watchConsentDialog } from "../../src/ui/consent-settle.js";
+import {
+  consentDialogOpen,
+  overlayBlocksEscape,
+} from "../../src/ui/consent-settle.js";
 
 afterEach(() => {
   document.querySelector(".oi-egress-dialog")?.remove();
+  document.querySelector(".oi-settings")?.remove();
 });
 
-it("does not settle before the egress dialog has appeared", async () => {
-  const onSettled = vi.fn();
-  const stop = watchConsentDialog(onSettled);
-  await frames(12);
-  expect(onSettled).not.toHaveBeenCalled();
+it("blocks Escape while the egress dialog or settings overlay is open", () => {
+  expect(consentDialogOpen()).toBe(false);
+  expect(overlayBlocksEscape()).toBe(false);
   const dialog = document.createElement("div");
   dialog.className = "oi-egress-dialog";
   document.body.appendChild(dialog);
-  await frames(2);
-  expect(onSettled).not.toHaveBeenCalled();
+  expect(consentDialogOpen()).toBe(true);
+  expect(overlayBlocksEscape()).toBe(true);
   dialog.remove();
-  await vi.waitFor(() => {
-    expect(onSettled).toHaveBeenCalledTimes(1);
-  });
-  stop();
+  const settings = document.createElement("section");
+  settings.className = "oi-settings";
+  document.body.appendChild(settings);
+  expect(overlayBlocksEscape()).toBe(true);
 });
-
-async function frames(count: number): Promise<void> {
-  for (let index = 0; index < count; index += 1) {
-    await new Promise<void>((resolve) => {
-      window.requestAnimationFrame(() => {
-        resolve();
-      });
-    });
-  }
-}

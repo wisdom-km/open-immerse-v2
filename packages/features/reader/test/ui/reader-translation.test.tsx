@@ -10,6 +10,7 @@ import {
 import { afterEach, expect, it } from "vitest";
 
 import { VIEW_EMPTY_COPY } from "../../src/ui/copy.js";
+import { publishEgressConsentDecision } from "../../src/ui/egress-consent-decision.js";
 import { PARSE_UNCONFIGURED_SENTENCE } from "../../src/ui/parse-degrade-copy.js";
 import type { ReaderClient } from "../../src/ui/reader-client.js";
 import { ReaderScreen } from "../../src/ui/reader-screen.js";
@@ -18,6 +19,7 @@ import {
   NOTICE_CANCELLED,
   NOTICE_CONSENT,
   NOTICE_DISMISS,
+  NOTICE_EGRESS,
   NOTICE_READ_FAILED,
   TASK_CANCEL,
 } from "../../src/ui/translation-copy.js";
@@ -173,37 +175,25 @@ it("shows page progress, cancels once, and clears the chip", async () => {
   expect(screen.queryByRole("button", { name: "识别 1 / 4 页" })).toBeNull();
 });
 
-it("shows consent copy after the egress dialog closes without progress", async () => {
+it("does not flash consent copy when allow is followed by late progress", async () => {
   const port = fakePort({ blocks: [], startCode: "consent_required" });
   const nav = await openReader(port);
-  const dialog = document.createElement("div");
-  dialog.className = "oi-egress-dialog";
-  document.body.appendChild(dialog);
   act(() => {
     nav.viewContrast();
   });
   await waitFor(() => {
     expect(port.starts).toBe(1);
+  });
+  act(() => {
+    publishEgressConsentDecision(true);
+  });
+  await act(async () => {
+    await new Promise((resolve) => {
+      window.setTimeout(resolve, 600);
+    });
   });
   expect(screen.queryByText(NOTICE_CONSENT)).toBeNull();
-  expect(document.querySelector(".oi-reader-task-chip")).toBeNull();
-  dialog.remove();
-  expect(await screen.findByText(NOTICE_CONSENT)).toBeTruthy();
-});
-
-it("does not show consent copy after allow resumes with progress", async () => {
-  const port = fakePort({ blocks: [], startCode: "consent_required" });
-  const nav = await openReader(port);
-  const dialog = document.createElement("div");
-  dialog.className = "oi-egress-dialog";
-  document.body.appendChild(dialog);
-  act(() => {
-    nav.viewContrast();
-  });
-  await waitFor(() => {
-    expect(port.starts).toBe(1);
-  });
-  dialog.remove();
+  expect(screen.queryByText(NOTICE_EGRESS)).toBeNull();
   act(() => {
     port.emitProgress({
       documentId: "paper",
@@ -214,16 +204,12 @@ it("does not show consent copy after allow resumes with progress", async () => {
       unit: "pages",
     });
   });
-  await act(async () => {
-    await new Promise((resolve) => {
-      window.setTimeout(resolve, 500);
-    });
-  });
-  expect(screen.queryByText(NOTICE_CONSENT)).toBeNull();
-  expect(screen.getByRole("button", { name: "翻译 1 / 4 页" })).toBeTruthy();
+  expect(
+    await screen.findByRole("button", { name: "翻译 1 / 4 页" }),
+  ).toBeTruthy();
 });
 
-it("waits for a late egress dialog before treating consent as settled", async () => {
+it("shows egress refused copy when consent is denied", async () => {
   const port = fakePort({ blocks: [], startCode: "consent_required" });
   const nav = await openReader(port);
   act(() => {
@@ -232,22 +218,51 @@ it("waits for a late egress dialog before treating consent as settled", async ()
   await waitFor(() => {
     expect(port.starts).toBe(1);
   });
-  await act(async () => {
-    await new Promise((resolve) => {
-      window.setTimeout(resolve, 200);
-    });
+  act(() => {
+    publishEgressConsentDecision(false);
   });
+  expect(await screen.findByText(NOTICE_EGRESS)).toBeTruthy();
   expect(screen.queryByText(NOTICE_CONSENT)).toBeNull();
-  const dialog = document.createElement("div");
-  dialog.className = "oi-egress-dialog";
-  document.body.appendChild(dialog);
-  await act(async () => {
-    await new Promise((resolve) => {
-      window.setTimeout(resolve, 50);
+});
+
+it("shows consent copy when the egress dialog is dismissed", async () => {
+  const port = fakePort({ blocks: [], startCode: "consent_required" });
+  const nav = await openReader(port);
+  act(() => {
+    nav.viewContrast();
+  });
+  await waitFor(() => {
+    expect(port.starts).toBe(1);
+  });
+  act(() => {
+    publishEgressConsentDecision(null);
+  });
+  expect(await screen.findByText(NOTICE_CONSENT)).toBeTruthy();
+  expect(screen.queryByText(NOTICE_EGRESS)).toBeNull();
+});
+
+it("keeps the progress chip when recognition reports completion", async () => {
+  const port = fakePort({ blocks: [] });
+  const nav = await openReader(port);
+  act(() => {
+    nav.viewContrast();
+  });
+  await waitFor(() => {
+    expect(port.starts).toBe(1);
+  });
+  act(() => {
+    port.emitProgress({
+      documentId: "paper",
+      done: 4,
+      jobId: "job-1",
+      step: "recognize",
+      total: 4,
+      unit: "pages",
     });
   });
-  dialog.remove();
-  expect(await screen.findByText(NOTICE_CONSENT)).toBeTruthy();
+  expect(
+    await screen.findByRole("button", { name: "识别 4 / 4 页" }),
+  ).toBeTruthy();
 });
 
 it("clears the progress chip when translation reports completion", async () => {

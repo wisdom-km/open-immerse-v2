@@ -160,6 +160,7 @@ function FailureStatus(props: {
       }}
     >
       <span>{props.line}</span>
+      <span> · </span>
       <button
         type="button"
         aria-disabled={props.busy ? true : undefined}

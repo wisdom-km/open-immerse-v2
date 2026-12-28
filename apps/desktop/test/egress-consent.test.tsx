@@ -10,6 +10,7 @@ import {
 import { createElement } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { subscribeEgressConsentDecision } from "../../../packages/features/reader/src/ui/egress-consent-decision.js";
 import { EgressConsentHost } from "../src/renderer/egress-consent-host.js";
 import { PrivacyPage } from "../src/renderer/privacy-page.js";
 import type { EgressSettingsClient } from "../src/renderer/settings-client.js";
@@ -41,6 +42,10 @@ it("stays closed until onEgressConsentRequired and focuses 不允许", async () 
 
 it("answers allow, deny, and Escape without a second confirm", async () => {
   const host = installOi();
+  const decisions: Array<boolean | null> = [];
+  const stop = subscribeEgressConsentDecision((granted) => {
+    decisions.push(granted);
+  });
   render(createElement(EgressConsentHost));
   act(() => {
     host.emit(payload());
@@ -53,6 +58,7 @@ it("answers allow, deny, and Escape without a second confirm", async () => {
     });
   });
   expect(screen.queryByRole("dialog")).toBeNull();
+  expect(decisions).toEqual([true]);
 
   act(() => {
     host.emit(payload());
@@ -67,6 +73,7 @@ it("answers allow, deny, and Escape without a second confirm", async () => {
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.queryByRole("button", { name: "保持开启" })).toBeNull();
   expect(screen.queryByText("关闭外发前询问？")).toBeNull();
+  expect(decisions).toEqual([true, false]);
 
   act(() => {
     host.emit(payload());
@@ -80,6 +87,8 @@ it("answers allow, deny, and Escape without a second confirm", async () => {
     });
   });
   expect(screen.queryByRole("dialog")).toBeNull();
+  expect(decisions).toEqual([true, false, null]);
+  stop();
 });
 
 it("queues distinct consent requests and restores deny focus", async () => {

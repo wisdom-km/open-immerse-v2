@@ -143,7 +143,7 @@ export function useTranslationSession(
       consentGranted.current = true;
       jobRef.current = payload.jobId;
       setNoticeCode((code) => (isConsentStop(code) ? "" : code));
-      if (progressComplete(payload.done, payload.total)) {
+      if (progressComplete(payload.step, payload.done, payload.total)) {
         setProgress(undefined);
       } else {
         setProgress(payload);
