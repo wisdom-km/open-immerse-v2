@@ -3,42 +3,52 @@ import type {
   DiagnosticsClient,
   DiagnosticsState,
   ExportPackResult,
-  SettingsClient,
-  SettingsDraft,
-  SettingsResult,
-  SettingsStatus,
 } from "@oi/feature-settings/ui";
 
-type DesktopSettings = {
-  getParseServiceStatus(
-    input: Record<string, never>,
-  ): Promise<SettingsResult<SettingsStatus>>;
-  saveParseService(
-    input: SettingsDraft,
-  ): Promise<SettingsResult<{ readonly state: "configured" }>>;
+import {
+  missingHandler,
+  readSettingsOi,
+  type AiServiceBinding,
+  type AiServiceDraft,
+  type AiServiceStatus,
+  type CommandResult,
+  type EgressDestination,
+} from "./settings-oi.js";
+
+export type SettingsResult<T> = CommandResult<T>;
+
+export type AiSettingsClient = {
+  readStatus(): Promise<SettingsResult<AiServiceStatus>>;
+  save(draft: AiServiceDraft): Promise<SettingsResult<AiServiceBinding>>;
 };
 
-export function desktopSettingsClient(): SettingsClient {
+export type EgressSettingsClient = {
+  readPromptEnabled(): Promise<SettingsResult<{ readonly enabled: boolean }>>;
+  setPromptEnabled(
+    enabled: boolean,
+  ): Promise<SettingsResult<{ readonly enabled: boolean }>>;
+  listDestinations(): Promise<SettingsResult<readonly EgressDestination[]>>;
+  withdraw(
+    vendorId: string,
+  ): Promise<SettingsResult<{ readonly vendorId: string }>>;
+};
+
+export function desktopAiSettingsClient(): AiSettingsClient {
   return {
     readStatus() {
-      const settings = readSettings();
+      const settings = readSettingsOi();
       if (settings === undefined) {
-        return Promise.resolve({
-          ok: false,
-          error: { code: "handler_threw" },
-        });
+        return missingHandler();
       }
-      return settings.getParseServiceStatus({});
+      return settings.getAiServiceStatus({});
     },
     save(draft) {
-      const settings = readSettings();
+      const settings = readSettingsOi();
       if (settings === undefined) {
-        return Promise.resolve({
-          ok: false,
-          error: { code: "handler_threw" },
-        });
+        return missingHandler();
       }
-      return settings.saveParseService({
+      return settings.saveAiService({
+        capability: draft.capability,
         vendorId: draft.vendorId,
         format: draft.format,
         baseUrl: draft.baseUrl,
@@ -50,9 +60,37 @@ export function desktopSettingsClient(): SettingsClient {
   };
 }
 
-function readSettings(): DesktopSettings | undefined {
-  const host: { oi?: { readonly settings?: DesktopSettings } } = window;
-  return host.oi?.settings;
+export function desktopEgressSettingsClient(): EgressSettingsClient {
+  return {
+    readPromptEnabled() {
+      const settings = readSettingsOi();
+      if (settings === undefined) {
+        return missingHandler();
+      }
+      return settings.getEgressPromptEnabled();
+    },
+    setPromptEnabled(enabled) {
+      const settings = readSettingsOi();
+      if (settings === undefined) {
+        return missingHandler();
+      }
+      return settings.setEgressPromptEnabled({ enabled });
+    },
+    listDestinations() {
+      const settings = readSettingsOi();
+      if (settings === undefined) {
+        return missingHandler();
+      }
+      return settings.listEgressDestinations();
+    },
+    withdraw(vendorId) {
+      const settings = readSettingsOi();
+      if (settings === undefined) {
+        return missingHandler();
+      }
+      return settings.withdrawEgressConsent({ vendorId });
+    },
+  };
 }
 
 type DesktopDiagnostics = {

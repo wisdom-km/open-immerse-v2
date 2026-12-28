@@ -43,12 +43,13 @@ test("shows the unconfigured sentence only in contrast and translation", async (
   await expect(page.getByRole("heading", { name: "AI 服务" })).toBeVisible();
   const nav = page.getByRole("navigation", { name: "设置" });
   await expect(nav.getByRole("button", { name: "AI 服务" })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "隐私与数据" })).toBeVisible();
   await expect(nav.getByRole("button", { name: "关于" })).toBeVisible();
-  await expect(nav.getByRole("button")).toHaveCount(2);
-  await expect(page.getByRole("button", { name: "保存" })).toBeVisible();
+  await expect(nav.getByRole("button")).toHaveCount(3);
+  await expect(page.getByRole("button", { name: "保存" })).toHaveCount(2);
   await expect(page.getByRole("button", { name: "测试连接" })).toHaveCount(0);
   expect(await settingsRows(page)).toEqual({
-    count: 6,
+    count: 12,
     separated: true,
     fieldHeight: true,
     primary: true,
@@ -106,12 +107,15 @@ test("hides the sentence when the seam is configured or a W7 error", async ({
   const page = desktop.page;
   await openSample(desktop.app, page);
   for (const result of [
-    { ok: true, value: { state: "configured" } },
+    {
+      ok: true,
+      value: { multimodal: "configured", translation: "configured" },
+    },
     { ok: false, error: { code: "storage_corrupt", retryable: false } },
     { ok: false, error: { code: "secret_unavailable", retryable: false } },
     { ok: false, error: { code: "handler_threw", retryable: true } },
   ]) {
-    await replaceParseCapabilities(desktop.app, result);
+    await replaceAiServiceStatus(desktop.app, result);
     await clickMenu(desktop.app, "返回文献库");
     await expect(page.locator(".oi-reader")).toHaveCount(0);
     await page.getByRole("cell", { name: "sample" }).dblclick();
@@ -159,7 +163,7 @@ async function settingsRows(page: Page): Promise<{
   for (let index = 0; index < count; index += 1) {
     const row = rows.nth(index);
     const label = await row.locator(".oi-settings-row-label").boundingBox();
-    const field = await row.locator("input, textarea").boundingBox();
+    const field = await row.locator("input, textarea, select").boundingBox();
     const hosts = (await row.getAttribute("class"))?.includes(
       "oi-settings-row-hosts",
     );
@@ -199,13 +203,13 @@ async function slotFollowsCopy(page: Page): Promise<boolean> {
   return value === true;
 }
 
-async function replaceParseCapabilities(
+async function replaceAiServiceStatus(
   app: ElectronApplication,
   result: unknown,
 ): Promise<void> {
   const replaced: unknown = await app.evaluate(({ ipcMain }, next) => {
-    ipcMain.removeHandler("parsing.getParseCapabilities");
-    ipcMain.handle("parsing.getParseCapabilities", () => next);
+    ipcMain.removeHandler("settings.getAiServiceStatus");
+    ipcMain.handle("settings.getAiServiceStatus", () => next);
     return true;
   }, result);
   expect(replaced).toBe(true);
