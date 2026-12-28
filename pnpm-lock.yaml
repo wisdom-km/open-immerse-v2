@@ -272,6 +272,9 @@ importers:
       '@oi/kernel':
         specifier: workspace:*
         version: link:../../kernel
+      '@oi/ui-kit':
+        specifier: workspace:*
+        version: link:../../ui-kit
       pdfjs-dist:
         specifier: 6.5.438
         version: 6.5.438

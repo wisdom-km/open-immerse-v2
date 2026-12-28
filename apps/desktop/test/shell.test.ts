@@ -169,6 +169,21 @@ beforeAll(async () => {
         openExternal: () => Promise.resolve({ ok: true, value: {} }),
         onFileEvent: () => () => undefined,
       },
+      translation: {
+        getBlocks: () =>
+          Promise.resolve({ ok: false, error: { code: "not_found" } }),
+        startDocument: () =>
+          Promise.resolve({
+            ok: false,
+            error: { code: "provider_not_configured" },
+          }),
+        cancelDocument: () =>
+          Promise.resolve({ ok: true, value: { jobId: "job" } }),
+        retranslateBlock: () =>
+          Promise.resolve({ ok: false, error: { code: "rejected" } }),
+        onProgress: () => () => undefined,
+        onBlockChanged: () => () => undefined,
+      },
     },
   });
   fixtureBits("installed");

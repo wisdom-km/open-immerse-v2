@@ -16,10 +16,12 @@ import { navCommands, useBoundNav, type ReaderNav } from "./use-bound-nav.js";
 import { usePositionHistory } from "./use-position-history.js";
 import { useReaderLeave } from "./use-reader-leave.js";
 import { useReaderSession } from "./use-reader-session.js";
+import { TaskChip } from "./task-chip.js";
+import { TranslationPane } from "./translation-pane.js";
 import { useParseDegrade } from "./use-parse-degrade.js";
+import { useTranslationSession } from "./use-translation-session.js";
 import { useViewMode, type ReaderViewMode } from "./use-view-mode.js";
 import { useZoom } from "./use-zoom.js";
-import { ViewModeEmpty } from "./view-mode-empty.js";
 import { selectViewMode, ViewModePanes } from "./view-mode-panes.js";
 
 const SKELETON_MS = 200;
@@ -41,9 +43,14 @@ export function ReaderScreen(props: {
   readonly onOpenSettings?: (() => void) | undefined;
 }): ReactElement {
   const session = useReaderSession(props.client, props.id, props.onLeave);
-  const degrade = useParseDegrade(props.client);
+  const parse = useParseDegrade(props.client);
+  const degrade = parse.sentence;
   const leaving = useReaderLeave(session.leave, props.onBindLeave);
   const view = useViewMode(props.id);
+  const translation = useTranslationSession(props.client, props.id, view.mode, {
+    ready: parse.ready,
+    configured: parse.configured,
+  });
   const reportView = props.onReportView;
   const chooseView = useCallback(
     (mode: ReaderViewMode) => {
@@ -97,6 +104,9 @@ export function ReaderScreen(props: {
         nav={nav}
         onBindOpen={bindOpen}
         spokenZoom={zoom.spoken}
+        progress={translation.progress}
+        cancelling={translation.cancelling}
+        onCancel={translation.cancel}
       />
       <ReaderBody
         mode={view.mode}
@@ -119,6 +129,7 @@ export function ReaderScreen(props: {
         onLeave={leaving.leave}
         degrade={degrade}
         onOpenSettings={props.onOpenSettings}
+        translation={translation}
       />
     </section>
   );
@@ -133,6 +144,9 @@ function ReaderBar(props: {
   readonly nav: ReturnType<typeof usePositionHistory>;
   readonly onBindOpen: (handle: GoToHandle | undefined) => void;
   readonly spokenZoom: string;
+  readonly progress: ReturnType<typeof useTranslationSession>["progress"];
+  readonly cancelling: boolean;
+  readonly onCancel: () => void;
 }): ReactElement {
   const page =
     props.viewing &&
@@ -165,6 +179,11 @@ function ReaderBar(props: {
         </p>
       ) : null}
       <span className="oi-reader-gap" />
+      <TaskChip
+        progress={props.progress}
+        cancelling={props.cancelling}
+        onCancel={props.onCancel}
+      />
     </header>
   );
 }
@@ -187,6 +206,7 @@ function ReaderBody(props: {
   readonly onLeave: () => void;
   readonly degrade: string;
   readonly onOpenSettings?: (() => void) | undefined;
+  readonly translation: ReturnType<typeof useTranslationSession>;
 }): ReactElement {
   if (props.loading) {
     return <LoadingPane />;
@@ -216,7 +236,8 @@ function ReaderBody(props: {
         />
       }
       empty={
-        <ViewModeEmpty
+        <TranslationPane
+          session={props.translation}
           degrade={props.degrade}
           onOpenSettings={props.onOpenSettings}
           onOriginal={() => {

@@ -38,6 +38,7 @@
     "apps/desktop/test/egress-consent.test.tsx",
     "apps/desktop/test/reader-ai-status.test.ts",
     "apps/desktop/test/reader-settings-refresh.test.tsx",
+    "apps/desktop/test/reader-translation-client.test.ts",
     "apps/desktop/test/pdf-extract/**/*.ts",
     "packages/ui-kit/src/**/*.ts",
     "packages/ui-kit/src/**/*.tsx",

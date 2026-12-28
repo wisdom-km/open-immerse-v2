@@ -1,4 +1,5 @@
 import type { PageBox } from "./render-scale.js";
+import type { TranslationPort } from "./translation-types.js";
 
 export type Pair = {
   readonly id: string;
@@ -49,6 +50,7 @@ export type ReaderClient = {
   writePage(id: string, generation: number, page: number): Promise<void>;
   revoke(id: string, generation: number): Promise<void>;
   openPdf(url: string): Promise<OpenedPdf | undefined>;
+  readonly translation?: TranslationPort;
 };
 
 export function assetUrl(assetId: string): string {

@@ -85,12 +85,15 @@ export default tseslint.config(
     files: [
       "packages/features/markdown/src/ui/*.{ts,tsx}",
       "packages/features/markdown/test/ui/*.{ts,tsx}",
+      "packages/features/reader/src/ui/*.{ts,tsx}",
+      "packages/features/reader/test/ui/*.{ts,tsx}",
       "apps/desktop/src/renderer/*.{ts,tsx}",
       "apps/desktop/test/settings-ai-service.test.tsx",
       "apps/desktop/test/settings-privacy.test.tsx",
       "apps/desktop/test/egress-consent.test.tsx",
       "apps/desktop/test/reader-ai-status.test.ts",
       "apps/desktop/test/reader-settings-refresh.test.tsx",
+      "apps/desktop/test/reader-translation-client.test.ts",
     ],
     languageOptions: {
       parserOptions: {

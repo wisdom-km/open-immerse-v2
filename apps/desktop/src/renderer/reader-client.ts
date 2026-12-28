@@ -1,6 +1,7 @@
 import { loadAssetPdf, type ReaderClient } from "@oi/feature-reader/ui";
 
 import { bothAiCapabilitiesConfigured } from "./ai-service-status.js";
+import { desktopTranslationPort } from "./reader-translation-client.js";
 import { readSettingsOi } from "./settings-oi.js";
 
 type CommandResult<T> =
@@ -95,5 +96,6 @@ export function desktopReaderClient(): ReaderClient {
       };
     },
     openPdf: loadAssetPdf,
+    translation: desktopTranslationPort(),
   };
 }
