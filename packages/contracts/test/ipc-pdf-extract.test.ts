@@ -42,9 +42,9 @@ const success = {
   spans: [span],
 } as const;
 
-it("keeps every pdf extract descriptor unexposed", () => {
+it("exposes every pdf extract descriptor for the extract host", () => {
   for (const descriptor of pdfExtractIpc) {
-    expect(descriptor.expose).toBe(false);
+    expect(descriptor.expose).toBe(true);
   }
   expect(exportedPdfExtractIpc).toBe(pdfExtractIpc);
 });
@@ -125,6 +125,18 @@ it("rejects page image bytes, data urls, and absolute paths on submit", () => {
     Value.Check(submitPageExtract.request, {
       ...success,
       assetId: "/tmp/page.png",
+    }),
+  ).toBe(false);
+  expect(
+    Value.Check(submitPageExtract.request, {
+      ...success,
+      path: "/tmp/page.png",
+    }),
+  ).toBe(false);
+  expect(
+    Value.Check(submitPageExtract.request, {
+      ...success,
+      filePath: "/tmp/page.png",
     }),
   ).toBe(false);
 });

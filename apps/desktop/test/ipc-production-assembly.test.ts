@@ -36,6 +36,7 @@ it("covers the generated registry with the production command list", () => {
   handlers.set("diagnostics.revealLogs", unusedHandler);
   handlers.set("diagnostics.setDebugMode", unusedHandler);
   handlers.set("shell.reportViewMenu", unusedHandler);
+  handlers.set("pdfExtract.submitPageExtract", unusedHandler);
   handlers.set("markdown.openFile", unusedHandler);
   handlers.set("markdown.openFileDropped", unusedHandler);
   handlers.set("markdown.close", unusedHandler);
