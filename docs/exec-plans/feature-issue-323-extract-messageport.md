@@ -54,7 +54,7 @@ Issue #323 任务 2：用 MessagePort 回收页图二进制传输，移除手写
 | 3 | vault 迁到 main；建立 MessagePort 登记 / 读取 / 清理 | vault 在 `apps/desktop/src/main/page-image-vault.ts`；`page-image-host.ts` 用 `MessageChannelMain` 把 port 交给窗口 | `apps/desktop/test/main/page-image-host.test.ts`、`extract-events.test.ts` |
 | 4 | 删除 `window.oiExtract` 与页图路径 `executeJavaScript` | preload 只暴露 `oi` 并转发 port；`extract-events.ts` 从 main vault one-shot 读取 | 生产源码无 `oiExtract`；页图路径无 `executeJavaScript` |
 | 5 | 更新单测、preload bundle、isolation e2e、提取闭环假窗口 | 假窗口经 MessagePort 登记后再提交真实 `assetId` | 定向测试与 `e2e/isolation.spec.ts` |
-| 6 | 跑 `pnpm run check` 与定向测试 | 见提交后的 check 记录 | 本表步骤 6 在 check 跑完后补 |
+| 6 | 跑 `pnpm run check` 与定向测试 | `pnpm run check` 退出码 0（tip `d194840`）。定向 vitest 11 files / 73 tests 通过。isolation e2e 5 passed。desktop build 退出码 0 | `/opt/cursor/artifacts/targeted-tests.log`、`isolation-e2e.log` |
 
 ## 决策记录（Decision Log）
 
@@ -69,6 +69,9 @@ Issue #323 任务 2：用 MessagePort 回收页图二进制传输，移除手写
 ## 证据链接
 
 - `docs/evidence/<PR号>/`：开 PR 后补
+- 硬前置日志：`/opt/cursor/artifacts/messageport-sandbox-proof.log`
+- 定向测试：`/opt/cursor/artifacts/targeted-tests.log`
+- isolation e2e：`/opt/cursor/artifacts/isolation-e2e.log`
 
 ## 自检
 
