@@ -35,6 +35,8 @@ it("lists the exposed library commands", () => {
     "markdown.revealInFolder",
     "markdown.revealRecentInFolder",
     "parsing.getParseCapabilities",
+    "pdfExtract.onExtractPage",
+    "pdfExtract.submitPageExtract",
     "settings.answerEgressConsent",
     "settings.getAiServiceStatus",
     "settings.getEgressPromptEnabled",
@@ -53,9 +55,9 @@ it("lists the exposed library commands", () => {
     "translation.retranslateBlock",
     "translation.startDocument",
   ]);
-  expect(keyPaths(oi)).toHaveLength(43);
+  expect(keyPaths(oi)).toHaveLength(45);
   expect("terms" in oi).toBe(false);
-  expect("pdfExtract" in oi).toBe(false);
+  expect("pdfExtract" in oi).toBe(true);
   expect("invoke" in oi).toBe(false);
   expect("invokeDropped" in oi).toBe(false);
 });

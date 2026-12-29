@@ -46,6 +46,8 @@ it("registers one handle for each exposed library command", () => {
     "markdown.revealInFolder",
     "markdown.revealRecentInFolder",
     "parsing.getParseCapabilities",
+    "pdfExtract.onExtractPage",
+    "pdfExtract.submitPageExtract",
     "settings.answerEgressConsent",
     "settings.getAiServiceStatus",
     "settings.getEgressPromptEnabled",

@@ -7,9 +7,7 @@ import {
   type IpcInvokeEvent,
 } from "./ipc/sender-frame.js";
 
-export const internalCommandChannels = [
-  "pdfExtract.submitPageExtract",
-] as const;
+export const internalCommandChannels = [] as const;
 
 export function wireInternalIpc(options: {
   readonly handlers: ReadonlyMap<string, IpcCommandHandler>;

@@ -13,8 +13,7 @@ import { renderPageImage } from "./render-page-image.js";
 /**
  * 形状对齐 `packages/contracts/src/ipc/pdf-extract.ts`。
  * desktop 未声明 `@oi/contracts`，这里只复述，不从契约包导入。
- * `pdfExtract.onExtractPage` / `pdfExtract.submitPageExtract` 的 expose 为 false，
- * 不在 `window.oi` 上；本批不能改 preload，通道由调用方注入。
+ * 订阅与提交由调用方注入。生产路径走生成的 `window.oi.pdfExtract`。
  */
 
 export type PdfExtractFailureCode =

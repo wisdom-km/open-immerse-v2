@@ -7399,6 +7399,316 @@ export const ipcRegistry: readonly IpcRegistryEntry[] = [
     },
   },
   {
+    kind: "event",
+    channel: "pdfExtract.onExtractPage",
+    payload: {
+      additionalProperties: false,
+      properties: {
+        documentId: {
+          pattern: "^[0-9a-f]{64}$",
+          type: "string",
+        },
+        page: {
+          maximum: 9007199254740991,
+          minimum: 1,
+          type: "integer",
+        },
+        requestId: {
+          minLength: 1,
+          type: "string",
+        },
+      },
+      required: ["requestId", "documentId", "page"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "pdfExtract.submitPageExtract",
+    idempotent: true,
+    transport: "invoke",
+    request: {
+      anyOf: [
+        {
+          additionalProperties: false,
+          properties: {
+            assetId: {
+              minLength: 1,
+              pattern: "^[^/\\\\]+$",
+              type: "string",
+            },
+            documentId: {
+              pattern: "^[0-9a-f]{64}$",
+              type: "string",
+            },
+            glyphs: {
+              items: {
+                additionalProperties: false,
+                properties: {
+                  bbox: {
+                    additionalProperties: false,
+                    properties: {
+                      height: {
+                        maximum: 1,
+                        minimum: 0,
+                        type: "number",
+                      },
+                      width: {
+                        maximum: 1,
+                        minimum: 0,
+                        type: "number",
+                      },
+                      x: {
+                        maximum: 1,
+                        minimum: 0,
+                        type: "number",
+                      },
+                      y: {
+                        maximum: 1,
+                        minimum: 0,
+                        type: "number",
+                      },
+                    },
+                    required: ["x", "y", "width", "height"],
+                    type: "object",
+                  },
+                  text: {
+                    type: "string",
+                  },
+                },
+                required: ["text", "bbox"],
+                type: "object",
+              },
+              type: "array",
+            },
+            mimeType: {
+              anyOf: [
+                {
+                  const: "image/png",
+                  type: "string",
+                },
+                {
+                  const: "image/jpeg",
+                  type: "string",
+                },
+              ],
+            },
+            ok: {
+              const: true,
+              type: "boolean",
+            },
+            page: {
+              maximum: 9007199254740991,
+              minimum: 1,
+              type: "integer",
+            },
+            pageCount: {
+              maximum: 9007199254740991,
+              minimum: 1,
+              type: "integer",
+            },
+            requestId: {
+              minLength: 1,
+              type: "string",
+            },
+            spans: {
+              items: {
+                additionalProperties: false,
+                properties: {
+                  bbox: {
+                    additionalProperties: false,
+                    properties: {
+                      height: {
+                        maximum: 1,
+                        minimum: 0,
+                        type: "number",
+                      },
+                      width: {
+                        maximum: 1,
+                        minimum: 0,
+                        type: "number",
+                      },
+                      x: {
+                        maximum: 1,
+                        minimum: 0,
+                        type: "number",
+                      },
+                      y: {
+                        maximum: 1,
+                        minimum: 0,
+                        type: "number",
+                      },
+                    },
+                    required: ["x", "y", "width", "height"],
+                    type: "object",
+                  },
+                  dir: {
+                    type: "string",
+                  },
+                  fontHeight: {
+                    type: "number",
+                  },
+                  fontName: {
+                    type: "string",
+                  },
+                  hasEOL: {
+                    type: "boolean",
+                  },
+                  lineIndex: {
+                    minimum: 0,
+                    type: "integer",
+                  },
+                  orderIndex: {
+                    minimum: 0,
+                    type: "integer",
+                  },
+                  text: {
+                    type: "string",
+                  },
+                },
+                required: [
+                  "text",
+                  "bbox",
+                  "orderIndex",
+                  "lineIndex",
+                  "fontName",
+                  "fontHeight",
+                  "dir",
+                  "hasEOL",
+                ],
+                type: "object",
+              },
+              type: "array",
+            },
+            textLayer: {
+              anyOf: [
+                {
+                  const: "trusted",
+                  type: "string",
+                },
+                {
+                  const: "untrusted",
+                  type: "string",
+                },
+                {
+                  const: "none",
+                  type: "string",
+                },
+              ],
+            },
+          },
+          required: [
+            "requestId",
+            "documentId",
+            "page",
+            "pageCount",
+            "ok",
+            "assetId",
+            "mimeType",
+            "textLayer",
+            "glyphs",
+            "spans",
+          ],
+          type: "object",
+        },
+        {
+          additionalProperties: false,
+          properties: {
+            code: {
+              anyOf: [
+                {
+                  const: "invalid_options",
+                  type: "string",
+                },
+                {
+                  const: "invalid_page",
+                  type: "string",
+                },
+                {
+                  const: "canvas_unavailable",
+                  type: "string",
+                },
+                {
+                  const: "render_failed",
+                  type: "string",
+                },
+                {
+                  const: "encode_failed",
+                  type: "string",
+                },
+                {
+                  const: "text_extract_failed",
+                  type: "string",
+                },
+                {
+                  const: "not_found",
+                  type: "string",
+                },
+                {
+                  const: "cancelled",
+                  type: "string",
+                },
+              ],
+            },
+            documentId: {
+              pattern: "^[0-9a-f]{64}$",
+              type: "string",
+            },
+            ok: {
+              const: false,
+              type: "boolean",
+            },
+            page: {
+              maximum: 9007199254740991,
+              minimum: 1,
+              type: "integer",
+            },
+            pageCount: {
+              anyOf: [
+                {
+                  maximum: 9007199254740991,
+                  minimum: 1,
+                  type: "integer",
+                },
+                {
+                  type: "null",
+                },
+              ],
+            },
+            requestId: {
+              minLength: 1,
+              type: "string",
+            },
+            retryable: {
+              type: "boolean",
+            },
+          },
+          required: [
+            "requestId",
+            "documentId",
+            "page",
+            "pageCount",
+            "ok",
+            "code",
+            "retryable",
+          ],
+          type: "object",
+        },
+      ],
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        requestId: {
+          minLength: 1,
+          type: "string",
+        },
+      },
+      required: ["requestId"],
+      type: "object",
+    },
+  },
+  {
     kind: "command",
     channel: "settings.answerEgressConsent",
     idempotent: false,

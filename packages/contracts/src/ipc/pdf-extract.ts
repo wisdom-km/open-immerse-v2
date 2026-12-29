@@ -124,19 +124,21 @@ const submitPageResponse = Type.Object(
 
 /**
  * main → renderer：请求提取指定文档第 N 页。
- * 接线前 expose 为 false。页图由 renderer 登记后再用 assetId 回报。
+ * 应用内部提取宿主使用的生成通道，不是用户入口。
+ * 页图由 renderer 登记后再用 assetId 回报。
  */
 export const onExtractPage = {
   channel: "pdfExtract.onExtractPage" as const,
   kind: "event" as const,
   payload: extractPagePayload,
   errors: [] as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
 /**
  * renderer → main：提交第 N 页提取结果或失败上报。
+ * 应用内部提取宿主使用的生成通道，不是用户入口。
  * 成功体只有 assetId 与普通数据。同一 requestId 再交一次视为幂等。
  */
 export const submitPageExtract = {
@@ -146,7 +148,7 @@ export const submitPageExtract = {
   response: submitPageResponse,
   errors: [notFound, rejected, unknownRequest, ...ipcTransportErrors] as const,
   idempotent: true as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 

@@ -1,19 +1,29 @@
 import {
   createPdfExtractBridge,
   type PdfExtractBridge,
+  type PdfExtractSubmitRequest,
 } from "./extract-bridge.js";
 import { loadExtractPdf } from "./extract-pdf-session.js";
 
-type ExtractBridgeApi = {
-  subscribeExtractPage(listener: (payload: unknown) => void): () => void;
-  submitPageExtract(payload: unknown): Promise<unknown>;
+type PdfExtractApi = {
+  onExtractPage(
+    listener: (payload: {
+      readonly documentId: string;
+      readonly page: number;
+      readonly requestId: string;
+    }) => void,
+  ): () => void;
+  submitPageExtract(payload: PdfExtractSubmitRequest): Promise<unknown>;
+};
+
+type PageImageApi = {
   registerPageImage(bytes: Uint8Array): Promise<string>;
   readPageImage(assetId: string): Uint8Array | undefined;
   dropPageImage(assetId: string): void;
   clearPageImages(): void;
 };
 
-type LibraryBindApi = {
+type ExtractHostApi = {
   readonly oi: {
     readonly library: {
       bindReadingAsset(input: { readonly id: string }): Promise<
@@ -24,8 +34,9 @@ type LibraryBindApi = {
         | { readonly ok: false }
       >;
     };
+    readonly pdfExtract: PdfExtractApi;
   };
-  readonly oiExtract: ExtractBridgeApi;
+  readonly oiExtract: PageImageApi;
 };
 
 export function startExtractHost(): PdfExtractBridge | undefined {
@@ -35,8 +46,11 @@ export function startExtractHost(): PdfExtractBridge | undefined {
   }
   const bridge = createPdfExtractBridge({
     subscribeExtractPage: (listener) =>
-      api.oiExtract.subscribeExtractPage(listener),
-    submitPageExtract: (payload) => api.oiExtract.submitPageExtract(payload),
+      api.oi.pdfExtract.onExtractPage((payload) => {
+        listener(payload);
+      }),
+    submitPageExtract: (payload) =>
+      api.oi.pdfExtract.submitPageExtract(payload),
     loadDocument: (documentId) => loadBoundDocument(api, documentId),
     registerPageImage: (input) => api.oiExtract.registerPageImage(input.bytes),
     dropPageImage: (assetId) => {
@@ -74,7 +88,7 @@ export function disposeExtractHost(bridge: PdfExtractBridge | undefined): void {
   }
 }
 
-async function loadBoundDocument(api: LibraryBindApi, documentId: string) {
+async function loadBoundDocument(api: ExtractHostApi, documentId: string) {
   const bound = await api.oi.library.bindReadingAsset({ id: documentId });
   if (!bound.ok) {
     return null;
@@ -89,10 +103,26 @@ function bindDispose(bridge: PdfExtractBridge): void {
   window.addEventListener("beforeunload", stop);
 }
 
-function readApi(): LibraryBindApi | undefined {
-  const root = window as unknown as Partial<LibraryBindApi>;
-  if (root.oi === undefined || root.oiExtract === undefined) {
+function readApi(): ExtractHostApi | undefined {
+  const root = window as unknown as {
+    readonly oi?: {
+      readonly library: ExtractHostApi["oi"]["library"];
+      readonly pdfExtract?: PdfExtractApi;
+    };
+    readonly oiExtract?: PageImageApi;
+  };
+  if (
+    root.oi === undefined ||
+    root.oi.pdfExtract === undefined ||
+    root.oiExtract === undefined
+  ) {
     return undefined;
   }
-  return root as LibraryBindApi;
+  return {
+    oi: {
+      library: root.oi.library,
+      pdfExtract: root.oi.pdfExtract,
+    },
+    oiExtract: root.oiExtract,
+  };
 }

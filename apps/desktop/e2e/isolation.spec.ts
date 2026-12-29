@@ -18,7 +18,7 @@ test("exposes the library seam when window.oi is read", async ({ desktop }) => {
     })`,
   );
   expect(raw).toBe(
-    '{"keys":["diagnostics","ingest","library","markdown","parsing","settings","shell","translation"],"parsingKeys":["getParseCapabilities"],"library":true,"import":"function","getParseCapabilities":"function","translation":"function","terms":false,"pdfExtract":false}',
+    '{"keys":["diagnostics","ingest","library","markdown","parsing","pdfExtract","settings","shell","translation"],"parsingKeys":["getParseCapabilities"],"library":true,"import":"function","getParseCapabilities":"function","translation":"function","terms":false,"pdfExtract":true}',
   );
 });
 
