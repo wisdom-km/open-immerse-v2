@@ -86,12 +86,11 @@ function sendTo(target: ExtractEventTarget, payload: unknown): void {
     return;
   }
   const contents = target.webContents;
-  const send = contents?.send;
-  if (contents === undefined || typeof send !== "function") {
+  if (contents === undefined || typeof contents.send !== "function") {
     return;
   }
   try {
-    send.call(contents, extractChannel, payload);
+    contents.send(extractChannel, payload);
   } catch {
     return;
   }

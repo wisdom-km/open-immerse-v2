@@ -91,8 +91,7 @@ export function createPageImageHost(
       return;
     }
     const contents = target.webContents;
-    const post = contents?.postMessage;
-    if (contents === undefined || typeof post !== "function") {
+    if (contents === undefined || typeof contents.postMessage !== "function") {
       return;
     }
     dropPort(target);
@@ -111,7 +110,7 @@ export function createPageImageHost(
     channel.main.start();
     ports.set(target, { port: channel.main });
     try {
-      post.call(contents, pageImagePortChannel, { kind: "open" }, [
+      contents.postMessage(pageImagePortChannel, { kind: "open" }, [
         channel.renderer,
       ]);
     } catch {
@@ -168,12 +167,12 @@ function listen(
   event: string,
   listener: () => void,
 ): void {
-  const on = target.webContents?.on;
-  if (typeof on !== "function") {
+  const contents = target.webContents;
+  if (contents === undefined || typeof contents.on !== "function") {
     return;
   }
   try {
-    on.call(target.webContents, event, listener);
+    contents.on(event, listener);
   } catch {
     return;
   }
