@@ -68,7 +68,7 @@ Issue #323 任务 2：用 MessagePort 回收页图二进制传输，移除手写
 
 ## 证据链接
 
-- `docs/evidence/<PR号>/`：开 PR 后补
+- `docs/evidence/332/`：开 PR 后补
 - 硬前置日志：`/opt/cursor/artifacts/messageport-sandbox-proof.log`
 - 定向测试：`/opt/cursor/artifacts/targeted-tests.log`
 - isolation e2e：`/opt/cursor/artifacts/isolation-e2e.log`
