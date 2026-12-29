@@ -238,15 +238,12 @@ export function readVisible(column: HTMLDivElement | null): number | undefined {
   if (column === null) {
     return undefined;
   }
-  // 译文栏收成 1px clip 时 client 宽高为 0，getBoundingClientRect 仍可能是 1×1。
-  // 这时重叠算出来的页不是阅读位置，scrollend 不得改 shownPage。
-  if (column.clientWidth <= 0 || column.clientHeight <= 0) {
+  // 译文栏把原文栏收成 1px clip 并标 inert；设置盖住阅读器时外壳也是 inert。
+  // Windows 上 clip 后 client / rect 仍可能是 1×1，重叠会误判成第 1 页。
+  if (!columnTracksPage(column)) {
     return undefined;
   }
   const view = column.getBoundingClientRect();
-  if (view.width <= 0 || view.height <= 0) {
-    return undefined;
-  }
   const pages = [
     ...column.querySelectorAll<HTMLElement>("[data-page]"),
   ].flatMap((element) => {
@@ -263,4 +260,15 @@ export function readVisible(column: HTMLDivElement | null): number | undefined {
     ];
   });
   return visiblePage(pages);
+}
+
+function columnTracksPage(column: HTMLDivElement): boolean {
+  if (column.closest(".oi-reader-pane-hidden, [inert]") !== null) {
+    return false;
+  }
+  if (column.clientWidth <= 1 || column.clientHeight <= 1) {
+    return false;
+  }
+  const view = column.getBoundingClientRect();
+  return view.width > 1 && view.height > 1;
 }

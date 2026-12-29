@@ -16,6 +16,7 @@
   inset: 0;
   z-index: 2;
   display: flex;
+  overflow: hidden;
   background: var(--oi-bg);
   color: var(--oi-text);
   font-family: var(--oi-font-ui);
@@ -46,16 +47,20 @@
   display: flex;
   flex-direction: column;
   gap: var(--oi-space-3);
+  min-height: 0;
 }
 
 .oi-settings-side {
+  flex-shrink: 0;
   padding: 16px;
 }
 
 .oi-settings-main {
   flex: 1;
+  min-width: 0;
   max-width: 720px;
   padding: 16px 24px;
+  overflow-y: auto;
 }
 
 .oi-settings-main h1 {
