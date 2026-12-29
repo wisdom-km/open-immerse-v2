@@ -139,6 +139,45 @@ it("keeps one page column, page, history, and zoom across modes", async () => {
   expect(seen.opens).toBe(2);
 });
 
+it("keeps page 3 when a clipped translation column fires scrollend", async () => {
+  const seen = { opens: 0, writes: 0 };
+  let nav: ReaderNav | undefined;
+  render(
+    <ReaderScreen
+      id="paper"
+      title="Paper"
+      client={client(seen)}
+      onLeave={() => undefined}
+      onBindNav={(next) => {
+        nav = next;
+      }}
+    />,
+  );
+  expect(await screen.findByText("第 1 / 3 页")).toBeTruthy();
+  vi.useFakeTimers();
+  layOut(2);
+  jump("3");
+  layOut(3);
+  act(() => {
+    pageColumn().dispatchEvent(new Event("scrollend", { bubbles: true }));
+  });
+  expect(pageText()).toBe("第 3 / 3 页");
+  act(() => {
+    nav?.viewTranslation();
+  });
+  expect(shownMode()).toBe("译文");
+  act(() => {
+    clipColumn();
+    pageColumn().dispatchEvent(new Event("scrollend", { bubbles: true }));
+  });
+  expect(pageText()).toBe("第 3 / 3 页");
+  expect(
+    screen.getByRole("button", { name: "转到页码，第 3 / 3 页" }),
+  ).toBeTruthy();
+  expect(seen.opens).toBe(1);
+  vi.useRealTimers();
+});
+
 it("reports the slot when the reader opens and when the slot changes", async () => {
   const reported: string[] = [];
   const onReportView = (mode: string): void => {
@@ -310,6 +349,31 @@ function layOut(winner: number): void {
   for (const article of node.querySelectorAll("article")) {
     const page = Number(article.getAttribute("data-page"));
     article.getBoundingClientRect = () => box(0, page === winner ? 80 : 20);
+  }
+}
+
+function clipColumn(): void {
+  const node = pageColumn();
+  Object.defineProperties(node, {
+    clientWidth: { configurable: true, value: 1 },
+    clientHeight: { configurable: true, value: 1 },
+  });
+  node.getBoundingClientRect = () => ({
+    top: 40,
+    bottom: 41,
+    left: 0,
+    right: 1,
+    width: 1,
+    height: 1,
+    x: 0,
+    y: 40,
+    toJSON() {
+      return {};
+    },
+  });
+  for (const article of node.querySelectorAll("article")) {
+    const page = Number(article.getAttribute("data-page"));
+    article.getBoundingClientRect = () => box(0, page === 1 ? 80 : 20);
   }
 }
 

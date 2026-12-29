@@ -1,4 +1,7 @@
 // @vitest-environment happy-dom
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -15,6 +18,7 @@ const SECRET = "oitest_ai_service_key";
 
 afterEach(() => {
   cleanup();
+  document.head.querySelector("style[data-settings-css]")?.remove();
 });
 
 it("shows two M4 capability forms without an API or local switch", async () => {
@@ -31,6 +35,42 @@ it("shows two M4 capability forms without an API or local switch", async () => {
   expect(
     [...nav.querySelectorAll("button")].map((node) => node.textContent),
   ).toEqual(["AI 服务", "隐私与数据", "关于"]);
+});
+
+it("lets the settings main pane scroll in a 795px viewport", async () => {
+  applySettingsCss();
+  Object.defineProperty(window, "innerWidth", {
+    configurable: true,
+    value: 1280,
+  });
+  Object.defineProperty(window, "innerHeight", {
+    configurable: true,
+    value: 795,
+  });
+  renderScreen();
+  expect(await screen.findAllByRole("button", { name: "保存" })).toHaveLength(
+    2,
+  );
+  const shell = settingsNode(".oi-settings");
+  const side = settingsNode(".oi-settings-side");
+  const main = settingsNode(".oi-settings-main");
+  shell.style.height = "795px";
+  expect(getComputedStyle(shell).overflow).toBe("hidden");
+  expect(getComputedStyle(side).flexShrink).toBe("0");
+  expect(getComputedStyle(main).overflowY).toBe("auto");
+  expect(["0", "0px"]).toContain(getComputedStyle(main).minHeight);
+  fireEvent.click(screen.getByRole("button", { name: "隐私与数据" }));
+  expect(screen.getByRole("heading", { name: "隐私与数据" })).toBeTruthy();
+  expect(getComputedStyle(settingsNode(".oi-settings-main")).overflowY).toBe(
+    "auto",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "AI 服务" }));
+  const second = saveButtons()[1];
+  if (second === undefined) {
+    throw new Error("save");
+  }
+  main.scrollTop = main.scrollHeight;
+  expect(second.isConnected).toBe(true);
 });
 
 it("saves multimodal fields, clears the key, and refreshes status", async () => {
@@ -138,6 +178,24 @@ function fill(formName: string): void {
     target: { value: "example.test" },
   });
   fireEvent.change(field(form, "密钥"), { target: { value: SECRET } });
+}
+
+function applySettingsCss(): void {
+  const style = document.createElement("style");
+  style.dataset.settingsCss = "";
+  style.textContent = readFileSync(
+    path.resolve("apps/desktop/src/renderer/settings.css"),
+    "utf8",
+  );
+  document.head.append(style);
+}
+
+function settingsNode(selector: string): HTMLElement {
+  const node = document.querySelector(selector);
+  if (!(node instanceof HTMLElement)) {
+    throw new Error(selector);
+  }
+  return node;
 }
 
 function field(form: HTMLElement, label: string): HTMLElement {

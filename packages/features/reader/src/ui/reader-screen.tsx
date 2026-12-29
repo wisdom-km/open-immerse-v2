@@ -73,6 +73,7 @@ export function ReaderScreen(props: {
     viewing ? session.shownPage : undefined,
     session.columnRef,
     reading?.pageCount,
+    session.showPage,
   );
   const zoom = useZoom(viewing, props.id, session);
   const openGoTo = useRef<GoToHandle | undefined>(undefined);
@@ -116,10 +117,14 @@ export function ReaderScreen(props: {
         page={session.shownPage}
         pageCount={reading?.pageCount}
         columnRef={session.columnRef}
-        onScroll={session.onScroll}
+        onScroll={view.mode === "translation" ? ignoreScroll : session.onScroll}
         onScrollEnd={() => {
-          nav.clearPending();
-          session.onScrollEnd();
+          if (view.mode === "translation") {
+            return;
+          }
+          if (session.onScrollEnd()) {
+            nav.clearPending();
+          }
         }}
         paint={reading?.paint}
         cancel={reading?.cancel}
@@ -247,6 +252,10 @@ function ReaderBody(props: {
       }
     />
   );
+}
+
+function ignoreScroll(): void {
+  return undefined;
 }
 
 function PageMark(props: {

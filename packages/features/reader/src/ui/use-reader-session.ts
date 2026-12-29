@@ -34,7 +34,8 @@ export function useReaderSession(
   readonly columnRef: { readonly current: HTMLDivElement | null };
   readonly leave: () => void;
   readonly onScroll: () => void;
-  readonly onScrollEnd: () => void;
+  readonly onScrollEnd: () => boolean;
+  readonly showPage: (page: number) => void;
 } {
   const clientRef = useRef(client);
   clientRef.current = client;
@@ -72,6 +73,15 @@ export function useReaderSession(
     }
   }, []);
   const scrolling = scrollControls(holder, setLostPlace, setShownPage);
+  const showPage = useCallback((page: number) => {
+    const state = holder.current;
+    if (state === undefined) {
+      return;
+    }
+    state.shownRef.current = page;
+    state.visibleRef.current = page;
+    setShownPage(page);
+  }, []);
   return {
     phase,
     lostPlace,
@@ -80,6 +90,7 @@ export function useReaderSession(
     leave,
     onScroll: scrolling.onScroll,
     onScrollEnd: scrolling.onScrollEnd,
+    showPage,
   };
 }
 
@@ -87,7 +98,7 @@ function scrollControls(
   holder: { readonly current: ReleaseState | undefined },
   setLostPlace: (lost: boolean) => void,
   setShownPage: (page: number | undefined) => void,
-): { readonly onScroll: () => void; readonly onScrollEnd: () => void } {
+): { readonly onScroll: () => void; readonly onScrollEnd: () => boolean } {
   return {
     onScroll() {
       const state = holder.current;
@@ -103,11 +114,14 @@ function scrollControls(
     onScrollEnd() {
       const state = holder.current;
       if (state === undefined) {
-        return;
+        return false;
       }
       const page = readVisible(state.columnRef.current);
-      if (page === undefined || page === state.shownRef.current) {
-        return;
+      if (page === undefined) {
+        return false;
+      }
+      if (page === state.shownRef.current) {
+        return true;
       }
       state.shownRef.current = page;
       state.visibleRef.current = page;
@@ -116,6 +130,7 @@ function scrollControls(
       if (pair !== undefined && state.canWriteRef.current) {
         void state.clientRef.current.writePage(pair.id, pair.generation, page);
       }
+      return true;
     },
   };
 }
@@ -238,15 +253,12 @@ export function readVisible(column: HTMLDivElement | null): number | undefined {
   if (column === null) {
     return undefined;
   }
-  // 译文栏收成 1px clip 时 client 宽高为 0，getBoundingClientRect 仍可能是 1×1。
-  // 这时重叠算出来的页不是阅读位置，scrollend 不得改 shownPage。
-  if (column.clientWidth <= 0 || column.clientHeight <= 0) {
+  // 译文栏把原文栏收成 1px clip 并标 inert；设置盖住阅读器时外壳也是 inert。
+  // Windows 上 clip 后 client / rect 仍可能是 1×1，重叠会误判成第 1 页。
+  if (!columnTracksPage(column)) {
     return undefined;
   }
   const view = column.getBoundingClientRect();
-  if (view.width <= 0 || view.height <= 0) {
-    return undefined;
-  }
   const pages = [
     ...column.querySelectorAll<HTMLElement>("[data-page]"),
   ].flatMap((element) => {
@@ -263,4 +275,20 @@ export function readVisible(column: HTMLDivElement | null): number | undefined {
     ];
   });
   return visiblePage(pages);
+}
+
+function columnTracksPage(column: HTMLDivElement): boolean {
+  if (column.closest(".oi-reader-pane-hidden, [inert]") !== null) {
+    return false;
+  }
+  if (column.clientWidth <= 1 || column.clientHeight <= 1) {
+    return false;
+  }
+  const view = column.getBoundingClientRect();
+  // 缩放夹具只 stub top/bottom；缺省宽高不单独否决，完整量到的 1px clip 才否决。
+  return axisTracks(view.width) && axisTracks(view.height);
+}
+
+function axisTracks(size: number): boolean {
+  return !Number.isFinite(size) || size > 1;
 }
