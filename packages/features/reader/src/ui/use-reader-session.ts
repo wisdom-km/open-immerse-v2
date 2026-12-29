@@ -270,5 +270,10 @@ function columnTracksPage(column: HTMLDivElement): boolean {
     return false;
   }
   const view = column.getBoundingClientRect();
-  return view.width > 1 && view.height > 1;
+  // 缩放夹具只 stub top/bottom；缺省宽高不单独否决，完整量到的 1px clip 才否决。
+  return axisTracks(view.width) && axisTracks(view.height);
+}
+
+function axisTracks(size: number): boolean {
+  return !Number.isFinite(size) || size > 1;
 }

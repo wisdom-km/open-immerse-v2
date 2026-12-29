@@ -46,6 +46,17 @@ it("returns no page when the clipped column still reports a 1px box", () => {
   expect(readVisible(column)).toBeUndefined();
 });
 
+it("reads the overlapping page when the column rect only reports top and bottom", () => {
+  const column = document.createElement("div");
+  const page = document.createElement("article");
+  page.dataset.page = "3";
+  column.append(page);
+  size(column, 100, 100);
+  column.getBoundingClientRect = () => ({ top: 0, bottom: 100 }) as DOMRect;
+  page.getBoundingClientRect = () => ({ top: 10, bottom: 90 }) as DOMRect;
+  expect(readVisible(column)).toBe(3);
+});
+
 it("returns no page when the column sits in an inert hidden pane", () => {
   const pane = document.createElement("div");
   pane.className = "oi-reader-pane oi-reader-pane-hidden";
