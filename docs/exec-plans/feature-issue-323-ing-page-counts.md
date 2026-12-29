@@ -22,12 +22,12 @@ Wisdom 于 2026-12-29 20:49 Asia/Shanghai（卡片 `t4254s23407`）批准 Issue 
 
 | 步骤 | 计划 | 实际 | 证据 |
 | --- | --- | --- | --- |
-| 1 | 写入本计划并作为第一笔提交 |  |  |
-| 2 | 新增 `packages/features/ingest/migrations/0001_ing_document_page_counts.sql`：`CREATE TABLE IF NOT EXISTS`，列与现表一致；禁止 `DROP TABLE` 与改名重建 |  |  |
-| 3 | 新增 `apply-ingest-migrations.ts`、`sqlite-page-count-store.ts`、`src/adapters/index.ts`；`package.json` 导出 `./adapters`；补 `@oi/platform-node` 依赖；更新 README |  |  |
-| 4 | `page-count-resolver.ts` 改为调用 `@oi/feature-ingest/adapters`；`openWiredLibrary` 登记 ingest 迁移，使生产打开库时写入 `schema_migrations`。读失败仍返回 `undefined` |  |  |
-| 5 | 补 ingest 适配器测试：旧表旧行在迁移后仍可读；`schema_migrations` 记下 `0001_ing_document_page_counts.sql`。跑现有 page-count / restart 测试 |  |  |
-| 6 | `pnpm run check` 与定向测试通过后开 Draft PR，正文含 `Refs #288` 与 `Refs #323` |  |  |
+| 1 | 写入本计划并作为第一笔提交 | 已提交 `fbf80fb` | 本文件 |
+| 2 | 新增 `packages/features/ingest/migrations/0001_ing_document_page_counts.sql`：`CREATE TABLE IF NOT EXISTS`，列与现表一致；禁止 `DROP TABLE` 与改名重建 | 已写入，只用 `CREATE TABLE IF NOT EXISTS` | `packages/features/ingest/migrations/0001_ing_document_page_counts.sql` |
+| 3 | 新增 `apply-ingest-migrations.ts`、`sqlite-page-count-store.ts`、`src/adapters/index.ts`；`package.json` 导出 `./adapters`；补 `@oi/platform-node` 依赖；更新 README | 已按 translation 写法落地 | `packages/features/ingest/src/adapters/` |
+| 4 | `page-count-resolver.ts` 改为调用 `@oi/feature-ingest/adapters`；`openWiredLibrary` 登记 ingest 迁移，使生产打开库时写入 `schema_migrations`。读失败仍返回 `undefined` | 解析器改走适配器；登记抽到 `wired-library-migrations.ts`，避免 `library-wiring.ts` 再涨行 | `apps/desktop/src/main/page-count-resolver.ts`、`wired-library-migrations.ts` |
+| 5 | 补 ingest 适配器测试：旧表旧行在迁移后仍可读；`schema_migrations` 记下 `0001_ing_document_page_counts.sql`。跑现有 page-count / restart 测试 | 旧行、`schema_migrations`、resolver 与 restart 测试已通过 | `packages/features/ingest/test/adapters/`、`apps/desktop/test/main/page-count-legacy-migration.test.ts` |
+| 6 | `pnpm run check` 与定向测试通过后开 Draft PR，正文含 `Refs #288` 与 `Refs #323` | 待本提交后跑 check 并开 Draft PR |  |
 
 ## 决策记录（Decision Log）
 
@@ -40,6 +40,7 @@ Wisdom 于 2026-12-29 20:49 Asia/Shanghai（卡片 `t4254s23407`）批准 Issue 
 | 生产打开库时把 ingest 迁移交给 `openAppStorage` | §8.2 要求切片迁移记入 `schema_migrations`。`applyIngestMigrations` 仍保留，供测试与解析器在表尚未建立时幂等建表，写法对齐 translation / document | 2026-12-29 | 本计划 |
 | 不搬动 `ing_page_facts` | Issue #323 任务 3 批准范围只覆盖 `ing_document_page_counts` | 2026-12-29 | 任务说明 |
 | 读失败仍返回 `undefined` | 保持现有 `page-count-resolver` 行为，不把读失败暴露为新错误态 | 2026-12-29 | 任务说明 |
+| ingest 迁移登记抽到 `wired-library-migrations.ts` | `library-wiring.ts` 在基线上已是 604 行。登记逻辑单独成文件，装配根行数不增加 | 2026-12-29 | 本计划 |
 
 ## 证据链接
 
