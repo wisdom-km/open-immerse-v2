@@ -755,6 +755,87 @@ export function createOi(bridge: IpcBridge) {
         return call(bridge, "parsing.getParseCapabilities", input);
       },
     },
+    pdfExtract: {
+      onExtractPage(
+        listener: (
+          payload: Readonly<{
+            documentId: string;
+            page: number;
+            requestId: string;
+          }>,
+        ) => void,
+      ): () => void {
+        return listen(bridge, "pdfExtract.onExtractPage", listener);
+      },
+      /** idempotent: true */
+      submitPageExtract(
+        input: Readonly<
+          | Readonly<{
+              assetId: string;
+              documentId: string;
+              glyphs: readonly Readonly<{
+                bbox: Readonly<{
+                  height: number;
+                  width: number;
+                  x: number;
+                  y: number;
+                }>;
+                text: string;
+              }>[];
+              mimeType: "image/png" | "image/jpeg";
+              ok: true;
+              page: number;
+              pageCount: number;
+              requestId: string;
+              spans: readonly Readonly<{
+                bbox: Readonly<{
+                  height: number;
+                  width: number;
+                  x: number;
+                  y: number;
+                }>;
+                dir: string;
+                fontHeight: number;
+                fontName: string;
+                hasEOL: boolean;
+                lineIndex: number;
+                orderIndex: number;
+                text: string;
+              }>[];
+              textLayer: "trusted" | "untrusted" | "none";
+            }>
+          | Readonly<{
+              code:
+                | "invalid_options"
+                | "invalid_page"
+                | "canvas_unavailable"
+                | "render_failed"
+                | "encode_failed"
+                | "text_extract_failed"
+                | "not_found"
+                | "cancelled";
+              documentId: string;
+              ok: false;
+              page: number;
+              pageCount: number | null;
+              requestId: string;
+              retryable: boolean;
+            }>
+        >,
+      ): Promise<
+        Result<
+          Readonly<{ requestId: string }>,
+          | { readonly code: "not_found"; readonly retryable: false }
+          | { readonly code: "rejected"; readonly retryable: false }
+          | { readonly code: "unknown_request"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "pdfExtract.submitPageExtract", input);
+      },
+    },
     settings: {
       /** idempotent: false */
       answerEgressConsent(
