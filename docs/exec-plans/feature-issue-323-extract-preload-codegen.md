@@ -38,12 +38,12 @@ Issue #323 任务 1：把 PDF 提取 IPC 通道收入契约生成的 preload。�
 
 | 步骤 | 计划 | 实际 | 证据 |
 | --- | --- | --- | --- |
-| 1 | 第一笔提交只含本计划 |  | 本文件 |
-| 2 | 契约两条改为 `expose: true`，注释写明内部提取宿主通道；更新契约测试 |  |  |
-| 3 | `pnpm run codegen` 更新三份生成物，不手改 |  |  |
-| 4 | `start-extract-host.ts` 改走 `window.oi.pdfExtract`；preload 删除手写订阅与提交 |  |  |
-| 5 | 内部 IPC 不再重复 handle；ports 为空时仍登记 submit handler |  |  |
-| 6 | 更新上表测试；跑 `pnpm run check` 与 contracts / preload / pdf-extract 定向测试 |  |  |
+| 1 | 第一笔提交只含本计划 | `8799c76` | 本文件 |
+| 2 | 契约两条改为 `expose: true`，注释写明内部提取宿主通道；更新契约测试 | `dec3704` | `packages/contracts/test/ipc-pdf-extract.test.ts` |
+| 3 | `pnpm run codegen` 更新三份生成物，不手改 | `dec3704`；随后 `pnpm run codegen && git diff --exit-code` 为 0 | 三份生成物 |
+| 4 | `start-extract-host.ts` 改走 `window.oi.pdfExtract`；preload 删除手写订阅与提交 | `81fb2bc`、`621d721` | `start-extract-host.ts`、`preload/index.ts` |
+| 5 | 内部 IPC 不再重复 handle；ports 为空时仍登记 submit handler | `81fb2bc` | `internal-ipc-wiring.ts`、`reading-pipeline-wiring.ts` |
+| 6 | 更新上表测试；跑 `pnpm run check` 与 contracts / preload / pdf-extract 定向测试 | 于 `621d721`：`pnpm run check` 退出码 0；定向 vitest 24 files / 128 tests 通过 | PR 描述 |
 
 ## 决策记录（Decision Log）
 
@@ -61,7 +61,7 @@ Issue #323 任务 1：把 PDF 提取 IPC 通道收入契约生成的 preload。�
 
 ## 自检
 
-- [ ] 影响 arch / prd 吗？这次不改 arch / prd 正文。`docs/arch/04-01.md` 仍写翻译通道开放、未写 pdfExtract 已开放；本任务不改规格。
+- [x] 影响 arch / prd 吗？这次不改 arch / prd 正文。`docs/arch/04-01.md` 仍写翻译通道开放、未写 pdfExtract 已开放；本任务不改规格。
 
 ## 不做
 
