@@ -27,7 +27,7 @@ Wisdom 于 2026-12-29 20:49 Asia/Shanghai（卡片 `t4254s23407`）批准 Issue 
 | 3 | 新增 `apply-ingest-migrations.ts`、`sqlite-page-count-store.ts`、`src/adapters/index.ts`；`package.json` 导出 `./adapters`；补 `@oi/platform-node` 依赖；更新 README | 已按 translation 写法落地 | `packages/features/ingest/src/adapters/` |
 | 4 | `page-count-resolver.ts` 改为调用 `@oi/feature-ingest/adapters`；`openWiredLibrary` 登记 ingest 迁移，使生产打开库时写入 `schema_migrations`。读失败仍返回 `undefined` | 解析器改走适配器；登记抽到 `wired-library-migrations.ts`，避免 `library-wiring.ts` 再涨行 | `apps/desktop/src/main/page-count-resolver.ts`、`wired-library-migrations.ts` |
 | 5 | 补 ingest 适配器测试：旧表旧行在迁移后仍可读；`schema_migrations` 记下 `0001_ing_document_page_counts.sql`。跑现有 page-count / restart 测试 | 旧行、`schema_migrations`、resolver 与 restart 测试已通过 | `packages/features/ingest/test/adapters/`、`apps/desktop/test/main/page-count-legacy-migration.test.ts` |
-| 6 | `pnpm run check` 与定向测试通过后开 Draft PR，正文含 `Refs #288` 与 `Refs #323` | 待本提交后跑 check 并开 Draft PR |  |
+| 6 | `pnpm run check` 与定向测试通过后开 Draft PR，正文含 `Refs #288` 与 `Refs #323` | `85f83ee` 上 check 与定向测试退出码 0。Draft PR #330 | [docs/evidence/330/commands.md](../evidence/330/commands.md) |
 
 ## 决策记录（Decision Log）
 
@@ -44,7 +44,7 @@ Wisdom 于 2026-12-29 20:49 Asia/Shanghai（卡片 `t4254s23407`）批准 Issue 
 
 ## 证据链接
 
-- `docs/evidence/<PR号>/`：开 PR 后补
+- `docs/evidence/330/`：见 [commands.md](../evidence/330/commands.md)
 
 ## 自检
 
