@@ -10,8 +10,6 @@ const hidden = [
   "terms.listGlossary",
   "terms.addGlossaryEntry",
   "terms.onChanged",
-  "pdfExtract.onExtractPage",
-  "pdfExtract.submitPageExtract",
   "reader.setZoom",
 ] as const;
 
@@ -42,6 +40,8 @@ const exposed = [
   "markdown.revealInFolder",
   "markdown.revealRecentInFolder",
   "parsing.getParseCapabilities",
+  "pdfExtract.onExtractPage",
+  "pdfExtract.submitPageExtract",
   "settings.answerEgressConsent",
   "settings.getAiServiceStatus",
   "settings.getEgressPromptEnabled",
@@ -65,9 +65,9 @@ it("keeps internal commands off the registry and the preload object", () => {
   const channels = ipcRegistry.map((entry) => entry.channel);
   const keys = keyPaths(preload());
   expect(keys).toEqual([...exposed]);
-  expect(keys).toHaveLength(43);
+  expect(keys).toHaveLength(45);
   expect("terms" in (preload() as object)).toBe(false);
-  expect("pdfExtract" in (preload() as object)).toBe(false);
+  expect("pdfExtract" in (preload() as object)).toBe(true);
   for (const channel of hidden) {
     expect(channels).not.toContain(channel);
     expect(keys).not.toContain(channel);
@@ -81,6 +81,7 @@ it("types the window and the preload return as the same exposed commands", () =>
     | "library"
     | "markdown"
     | "parsing"
+    | "pdfExtract"
     | "settings"
     | "shell"
     | "translation"
@@ -106,6 +107,9 @@ it("types the window and the preload return as the same exposed commands", () =>
   expectTypeOf<
     keyof Window["oi"]["parsing"]
   >().toEqualTypeOf<"getParseCapabilities">();
+  expectTypeOf<keyof Window["oi"]["pdfExtract"]>().toEqualTypeOf<
+    "onExtractPage" | "submitPageExtract"
+  >();
   expectTypeOf<keyof Window["oi"]["settings"]>().toEqualTypeOf<
     | "answerEgressConsent"
     | "getAiServiceStatus"

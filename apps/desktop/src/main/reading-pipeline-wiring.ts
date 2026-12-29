@@ -185,16 +185,14 @@ export function readingPipelineCommandHandlers(
   )) {
     commands.set(channel, handler);
   }
-  if (pipeline.ports !== null) {
-    commands.set("pdfExtract.submitPageExtract", (payload) =>
-      pipeline.ports === null
-        ? Promise.resolve({
-            ok: false,
-            error: { code: "handler_threw", retryable: true },
-          })
-        : pipeline.ports.extract.submit(payload),
-    );
-  }
+  commands.set("pdfExtract.submitPageExtract", (payload) =>
+    pipeline.ports === null
+      ? Promise.resolve({
+          ok: false,
+          error: { code: "handler_threw", retryable: true },
+        })
+      : pipeline.ports.extract.submit(payload),
+  );
   return commands;
 }
 

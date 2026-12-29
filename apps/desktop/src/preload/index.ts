@@ -32,18 +32,6 @@ contextBridge.exposeInMainWorld("oi", createOi(bridge));
 const vault = createPageImageVault();
 
 contextBridge.exposeInMainWorld("oiExtract", {
-  subscribeExtractPage(listener: (payload: unknown) => void) {
-    const wrapped = (_event: IpcRendererEvent, payload: unknown): void => {
-      listener(payload);
-    };
-    ipcRenderer.on("pdfExtract.onExtractPage", wrapped);
-    return () => {
-      ipcRenderer.removeListener("pdfExtract.onExtractPage", wrapped);
-    };
-  },
-  submitPageExtract(payload: unknown) {
-    return ipcRenderer.invoke("pdfExtract.submitPageExtract", payload);
-  },
   registerPageImage(bytes: Uint8Array) {
     return Promise.resolve(vault.register(bytes));
   },
