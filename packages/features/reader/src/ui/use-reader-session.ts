@@ -34,7 +34,8 @@ export function useReaderSession(
   readonly columnRef: { readonly current: HTMLDivElement | null };
   readonly leave: () => void;
   readonly onScroll: () => void;
-  readonly onScrollEnd: () => void;
+  readonly onScrollEnd: () => boolean;
+  readonly showPage: (page: number) => void;
 } {
   const clientRef = useRef(client);
   clientRef.current = client;
@@ -72,6 +73,15 @@ export function useReaderSession(
     }
   }, []);
   const scrolling = scrollControls(holder, setLostPlace, setShownPage);
+  const showPage = useCallback((page: number) => {
+    const state = holder.current;
+    if (state === undefined) {
+      return;
+    }
+    state.shownRef.current = page;
+    state.visibleRef.current = page;
+    setShownPage(page);
+  }, []);
   return {
     phase,
     lostPlace,
@@ -80,6 +90,7 @@ export function useReaderSession(
     leave,
     onScroll: scrolling.onScroll,
     onScrollEnd: scrolling.onScrollEnd,
+    showPage,
   };
 }
 
@@ -87,7 +98,7 @@ function scrollControls(
   holder: { readonly current: ReleaseState | undefined },
   setLostPlace: (lost: boolean) => void,
   setShownPage: (page: number | undefined) => void,
-): { readonly onScroll: () => void; readonly onScrollEnd: () => void } {
+): { readonly onScroll: () => void; readonly onScrollEnd: () => boolean } {
   return {
     onScroll() {
       const state = holder.current;
@@ -103,11 +114,14 @@ function scrollControls(
     onScrollEnd() {
       const state = holder.current;
       if (state === undefined) {
-        return;
+        return false;
       }
       const page = readVisible(state.columnRef.current);
-      if (page === undefined || page === state.shownRef.current) {
-        return;
+      if (page === undefined) {
+        return false;
+      }
+      if (page === state.shownRef.current) {
+        return true;
       }
       state.shownRef.current = page;
       state.visibleRef.current = page;
@@ -116,6 +130,7 @@ function scrollControls(
       if (pair !== undefined && state.canWriteRef.current) {
         void state.clientRef.current.writePage(pair.id, pair.generation, page);
       }
+      return true;
     },
   };
 }

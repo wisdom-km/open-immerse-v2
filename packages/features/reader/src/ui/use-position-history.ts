@@ -16,6 +16,7 @@ export function usePositionHistory(
   page: number | undefined,
   columnRef: { readonly current: HTMLDivElement | null },
   pageCount: number | undefined,
+  showPage: (page: number) => void,
 ) {
   const [history, setHistory] = useState<PositionHistory>(emptyPositionHistory);
   const historyRef = useRef(history);
@@ -50,6 +51,7 @@ export function usePositionHistory(
   }, [documentId, page]);
   const reveal = (next: number): void => {
     setPending(next);
+    showPage(next);
     if (pageCount !== undefined) {
       queueSpeech(pageLabel(next, pageCount), frame, setSpoken);
     }
