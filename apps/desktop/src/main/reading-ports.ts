@@ -129,6 +129,7 @@ export function createReadingPorts(input: {
       ),
     close() {
       extract.close();
+      input.events.close?.();
       facts.dropAll();
     },
   };

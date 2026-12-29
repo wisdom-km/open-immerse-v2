@@ -50,11 +50,11 @@ Issue #323 任务 2：用 MessagePort 回收页图二进制传输，移除手写
 | 步骤 | 计划 | 实际 | 证据 |
 | --- | --- | --- | --- |
 | 1 | 硬前置：sandbox 窗口 MessagePort 传送 `Uint8Array` | 通过。Electron 45.2.1，1 MiB 字节到达 main，submit 载荷无 bytes | `/opt/cursor/artifacts/messageport-sandbox-proof.log` |
-| 2 | 第一笔提交只含本计划 |  | 本文件 |
-| 3 | vault 迁到 main；建立 MessagePort 登记 / 读取 / 清理 |  |  |
-| 4 | 删除 `window.oiExtract` 与页图路径 `executeJavaScript` |  |  |
-| 5 | 更新单测、preload bundle、isolation e2e、提取闭环假窗口 |  |  |
-| 6 | 跑 `pnpm run check` 与定向测试 |  |  |
+| 2 | 第一笔提交只含本计划 | 已提交 `f43ffee` | 本文件 |
+| 3 | vault 迁到 main；建立 MessagePort 登记 / 读取 / 清理 | vault 在 `apps/desktop/src/main/page-image-vault.ts`；`page-image-host.ts` 用 `MessageChannelMain` 把 port 交给窗口 | `apps/desktop/test/main/page-image-host.test.ts`、`extract-events.test.ts` |
+| 4 | 删除 `window.oiExtract` 与页图路径 `executeJavaScript` | preload 只暴露 `oi` 并转发 port；`extract-events.ts` 从 main vault one-shot 读取 | 生产源码无 `oiExtract`；页图路径无 `executeJavaScript` |
+| 5 | 更新单测、preload bundle、isolation e2e、提取闭环假窗口 | 假窗口经 MessagePort 登记后再提交真实 `assetId` | 定向测试与 `e2e/isolation.spec.ts` |
+| 6 | 跑 `pnpm run check` 与定向测试 | 见提交后的 check 记录 | 本表步骤 6 在 check 跑完后补 |
 
 ## 决策记录（Decision Log）
 

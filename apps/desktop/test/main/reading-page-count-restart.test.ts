@@ -11,6 +11,10 @@ import type { IpcCommandContext } from "../../src/main/ipc/ipc-router.js";
 import { createSettingsEgressHost } from "../../src/main/settings-egress-host.js";
 import { createDesktopBudget } from "../../src/main/budget-wiring.js";
 import { createPageCountResolver } from "../../src/main/page-count-resolver.js";
+import {
+  createFakeExtractWindow,
+  type FakeExtractWindow,
+} from "./fake-extract-window.js";
 
 const picked = vi.hoisted(() => ({
   windows: [] as Array<{
@@ -23,7 +27,10 @@ const picked = vi.hoisted(() => ({
   }>,
 }));
 
-vi.mock("electron", () => {
+vi.mock("electron", async () => {
+  const { FakeMessageChannelMain } = await import(
+    "./fake-message-channel-main.js"
+  );
   return {
     app: {
       on() {
@@ -33,6 +40,7 @@ vi.mock("electron", () => {
     BrowserWindow: {
       getAllWindows: () => picked.windows,
     },
+    MessageChannelMain: FakeMessageChannelMain,
     dialog: { showOpenDialogSync: () => [] },
     Menu: {
       setApplicationMenu: () => undefined,
@@ -71,11 +79,18 @@ it("continues remaining pages after restart instead of truncating to processed p
     }
     const documentId = imported.value.entry.id;
     const extracts: ExtractRequest[] = [];
-    picked.windows = [extractWindow(extracts)];
+    const window = extractWindow(extracts);
+    picked.windows = [window];
     const calls = { recognition: 0, translation: 0 };
     globalThis.fetch = stubProviderFetch(calls);
     const pumping = { stop: false };
-    const pump = pumpExtracts(first.ports.extract, extracts, pumping, 5);
+    const pump = pumpExtracts(
+      first.ports.extract,
+      extracts,
+      pumping,
+      5,
+      window,
+    );
     try {
       await drivePipeline(first, documentId, 2);
       expect(countAdopted(first.storage)).toBe(2);
@@ -92,13 +107,15 @@ it("continues remaining pages after restart instead of truncating to processed p
       [documentId],
     );
     const restartedExtracts: ExtractRequest[] = [];
-    picked.windows = [extractWindow(restartedExtracts)];
+    const restartedWindow = extractWindow(restartedExtracts);
+    picked.windows = [restartedWindow];
     const restartedPumping = { stop: false };
     const restartedPump = pumpExtracts(
       second.ports.extract,
       restartedExtracts,
       restartedPumping,
       5,
+      restartedWindow,
     );
     try {
       const counts = createPageCountResolver({
@@ -213,6 +230,7 @@ async function pumpExtracts(
   extracts: ExtractRequest[],
   pumping: { stop: boolean },
   pageCount: number,
+  window: FakeExtractWindow,
 ): Promise<void> {
   const seen = new Set<string>();
   while (!pumping.stop) {
@@ -221,13 +239,14 @@ async function pumpExtracts(
         continue;
       }
       seen.add(request.requestId);
+      const assetId = await window.registerPageImage();
       await extract.submit({
         requestId: request.requestId,
         documentId: request.documentId,
         page: request.page,
         pageCount,
         ok: true,
-        assetId: `pageimg-${String(request.page)}`,
+        assetId,
         mimeType: "image/png",
         textLayer: "trusted",
         glyphs: [],
@@ -238,38 +257,12 @@ async function pumpExtracts(
   }
 }
 
-function extractWindow(extracts: ExtractRequest[]) {
-  return {
-    isDestroyed: () => false,
-    webContents: {
-      isDestroyed: () => false,
-      isLoading: () => false,
-      send(channel: string, payload: unknown) {
-        if (
-          channel === "pdfExtract.onExtractPage" &&
-          isExtractRequest(payload)
-        ) {
-          extracts.push(payload);
-        }
-      },
-      executeJavaScript() {
-        return Promise.resolve(Uint8Array.from([137, 80, 78, 71, 13, 10]));
-      },
+function extractWindow(extracts: ExtractRequest[]): FakeExtractWindow {
+  return createFakeExtractWindow({
+    onExtract(payload) {
+      extracts.push(payload);
     },
-  };
-}
-
-function isExtractRequest(payload: unknown): payload is ExtractRequest {
-  return (
-    typeof payload === "object" &&
-    payload !== null &&
-    "requestId" in payload &&
-    "documentId" in payload &&
-    "page" in payload &&
-    typeof payload.requestId === "string" &&
-    typeof payload.documentId === "string" &&
-    typeof payload.page === "number"
-  );
+  });
 }
 
 function stubProviderFetch(calls: {

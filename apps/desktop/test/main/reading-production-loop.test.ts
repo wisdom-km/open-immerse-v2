@@ -9,6 +9,10 @@ import type { IpcCommandContext } from "../../src/main/ipc/ipc-router.js";
 import { createSettingsEgressHost } from "../../src/main/settings-egress-host.js";
 import { createDesktopBudget } from "../../src/main/budget-wiring.js";
 import { ingestEgressTargets } from "../../src/main/ingest-egress-targets.js";
+import {
+  createFakeExtractWindow,
+  type FakeExtractWindow,
+} from "./fake-extract-window.js";
 
 const picked = vi.hoisted(() => ({
   windows: [] as Array<{
@@ -21,7 +25,10 @@ const picked = vi.hoisted(() => ({
   }>,
 }));
 
-vi.mock("electron", () => {
+vi.mock("electron", async () => {
+  const { FakeMessageChannelMain } = await import(
+    "./fake-message-channel-main.js"
+  );
   return {
     app: {
       on() {
@@ -31,6 +38,7 @@ vi.mock("electron", () => {
     BrowserWindow: {
       getAllWindows: () => picked.windows,
     },
+    MessageChannelMain: FakeMessageChannelMain,
     dialog: { showOpenDialogSync: () => [] },
     Menu: {
       setApplicationMenu: () => undefined,
@@ -175,7 +183,8 @@ async function runProductionLoop(input: {
     page: number;
   }> = [];
   const blockEvents: unknown[] = [];
-  picked.windows = [extractWindow(extracts, blockEvents)];
+  const window = extractWindow(extracts, blockEvents);
+  picked.windows = [window];
   const notices: string[] = [];
   host.subscribeConsentRequired((payload) => {
     notices.push(payload.requestId);
@@ -184,7 +193,7 @@ async function runProductionLoop(input: {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = stubProviderFetch(calls);
   const pumping = { stop: false };
-  const pump = pumpExtracts(ports.extract, extracts, pumping);
+  const pump = pumpExtracts(ports.extract, extracts, pumping, window);
   try {
     if (input.expectBudgetExhausted === true) {
       expect(
@@ -280,6 +289,7 @@ async function pumpExtracts(
   extract: { submit: (payload: unknown) => Promise<unknown> },
   extracts: Array<{ requestId: string; documentId: string; page: number }>,
   pumping: { stop: boolean },
+  window: FakeExtractWindow,
 ): Promise<void> {
   const seen = new Set<string>();
   while (!pumping.stop) {
@@ -288,13 +298,14 @@ async function pumpExtracts(
         continue;
       }
       seen.add(request.requestId);
+      const assetId = await window.registerPageImage();
       await extract.submit({
         requestId: request.requestId,
         documentId: request.documentId,
         page: request.page,
         pageCount: 1,
         ok: true,
-        assetId: "pageimg-1",
+        assetId,
         mimeType: "image/png",
         textLayer: "trusted",
         glyphs: [],
@@ -308,43 +319,17 @@ async function pumpExtracts(
 function extractWindow(
   extracts: Array<{ requestId: string; documentId: string; page: number }>,
   blockEvents: unknown[],
-) {
-  return {
-    isDestroyed: () => false,
-    webContents: {
-      isDestroyed: () => false,
-      isLoading: () => false,
-      send(channel: string, payload: unknown) {
-        if (
-          channel === "pdfExtract.onExtractPage" &&
-          isExtractRequest(payload)
-        ) {
-          extracts.push(payload);
-        }
-        if (channel === "translation.onBlockChanged") {
-          blockEvents.push(payload);
-        }
-      },
-      executeJavaScript() {
-        return Promise.resolve(Uint8Array.from([137, 80, 78, 71, 13, 10]));
-      },
+): FakeExtractWindow {
+  return createFakeExtractWindow({
+    onExtract(payload) {
+      extracts.push(payload);
     },
-  };
-}
-
-function isExtractRequest(
-  payload: unknown,
-): payload is { requestId: string; documentId: string; page: number } {
-  return (
-    typeof payload === "object" &&
-    payload !== null &&
-    "requestId" in payload &&
-    "documentId" in payload &&
-    "page" in payload &&
-    typeof payload.requestId === "string" &&
-    typeof payload.documentId === "string" &&
-    typeof payload.page === "number"
-  );
+    onSend(channel, payload) {
+      if (channel === "translation.onBlockChanged") {
+        blockEvents.push(payload);
+      }
+    },
+  });
 }
 
 function stubProviderFetch(calls: {
