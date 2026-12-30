@@ -11,7 +11,7 @@ import { platform } from "node:process";
 
 import { createLibraryMain, type LibraryMain } from "@oi/feature-library/main";
 import { settingsMigrationsDirectory } from "@oi/feature-settings/main";
-import { readSliceMigrations, type MigrationSource } from "@oi/platform-node";
+import type { MigrationSource } from "@oi/platform-node";
 
 import { createMarkdownFileEvents } from "./markdown-events.js";
 import { markdownCommandHandlers } from "./markdown-ipc.js";
@@ -21,6 +21,7 @@ import {
   schemeMarkdownLimits,
 } from "./markdown-wiring.js";
 import { installRoutedLibraryOpens } from "./open-target-router.js";
+import { wiredLibraryMigrations } from "./wired-library-migrations.js";
 
 import type { IpcCommandHandler } from "./ipc/ipc-router.js";
 import { settingsAiCommandHandlers } from "./settings-ai-wiring.js";
@@ -117,7 +118,6 @@ export function openWiredLibrary(
   settingsDirectory = settingsMigrationsDirectory(),
   extraMigrations: readonly MigrationSource[] = [],
 ): LibraryMain {
-  const settings = readSliceMigrations("settings", settingsDirectory);
   return createLibraryMain({
     dataRoot,
     clock: { nowMs: () => Date.now() },
@@ -126,7 +126,7 @@ export function openWiredLibrary(
         return pickPdf();
       },
     },
-    migrations: settings.ok ? [...settings.value, ...extraMigrations] : null,
+    migrations: wiredLibraryMigrations(settingsDirectory, extraMigrations),
   });
 }
 

@@ -18,11 +18,17 @@
       "types": "./src/adapters/ipc-handlers.js",
       "development": "./src/adapters/ipc-handlers.ts",
       "default": "./dist/adapters/ipc-handlers.js"
+    },
+    "./adapters": {
+      "types": "./src/adapters/index.js",
+      "development": "./src/adapters/index.ts",
+      "default": "./dist/adapters/index.js"
     }
   },
   "dependencies": {
     "@oi/contracts": "workspace:*",
     "@oi/feature-library": "workspace:*",
-    "@oi/kernel": "workspace:*"
+    "@oi/kernel": "workspace:*",
+    "@oi/platform-node": "workspace:*"
   }
 }

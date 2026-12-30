@@ -1,3 +1,8 @@
+import {
+  applyIngestMigrations,
+  createSqlitePageCountStore,
+  type PageCountStore,
+} from "@oi/feature-ingest/adapters";
 import type { AppStorage } from "@oi/platform-node";
 
 import type { PageExtractor } from "./ingest-local-types.js";
@@ -13,16 +18,16 @@ export function createPageCountResolver(input: {
   readonly extractor: PageExtractor;
 }): PageCountResolver {
   const remembered = new Map<string, number>();
-  ensurePageCountTable(input.storage);
+  const store = openPageCountStore(input.storage);
   return {
     recorded(documentId) {
-      return recordedCount(input.storage, remembered, documentId);
+      return recordedCount(store, remembered, documentId);
     },
     remember(documentId, pageCount) {
-      persistCount(input.storage, remembered, documentId, pageCount);
+      persistCount(store, remembered, documentId, pageCount);
     },
     async resolve(documentId) {
-      const known = recordedCount(input.storage, remembered, documentId);
+      const known = recordedCount(store, remembered, documentId);
       if (known !== undefined) {
         return known;
       }
@@ -30,13 +35,13 @@ export function createPageCountResolver(input: {
         documentId,
         page: 1,
       });
-      return recordedCount(input.storage, remembered, documentId);
+      return recordedCount(store, remembered, documentId);
     },
   };
 }
 
 function recordedCount(
-  storage: AppStorage | null,
+  store: PageCountStore | null,
   remembered: Map<string, number>,
   documentId: string,
 ): number | undefined {
@@ -44,7 +49,7 @@ function recordedCount(
   if (held !== undefined) {
     return held;
   }
-  const stored = readStoredCount(storage, documentId);
+  const stored = readStoredCount(store, documentId);
   if (stored !== undefined) {
     remembered.set(documentId, stored);
   }
@@ -52,7 +57,7 @@ function recordedCount(
 }
 
 function persistCount(
-  storage: AppStorage | null,
+  store: PageCountStore | null,
   remembered: Map<string, number>,
   documentId: string,
   pageCount: number,
@@ -61,50 +66,36 @@ function persistCount(
     return;
   }
   remembered.set(documentId, pageCount);
-  if (storage === null) {
+  if (store === null) {
     return;
   }
   try {
-    storage.execute(
-      `INSERT INTO ing_document_page_counts (document_id, page_count)
-       VALUES (?, ?)
-       ON CONFLICT(document_id) DO UPDATE SET page_count = excluded.page_count`,
-      [documentId, pageCount],
-    );
+    store.write(documentId, pageCount);
   } catch {
     return;
   }
 }
 
 function readStoredCount(
-  storage: AppStorage | null,
+  store: PageCountStore | null,
   documentId: string,
 ): number | undefined {
-  if (storage === null) {
+  if (store === null) {
     return undefined;
   }
   try {
-    const row = storage.query(
-      "SELECT page_count AS pageCount FROM ing_document_page_counts WHERE document_id = ?",
-      [documentId],
-    );
-    const pageCount = row?.pageCount;
-    return typeof pageCount === "number" && isPageCount(pageCount)
-      ? pageCount
-      : undefined;
+    return store.read(documentId);
   } catch {
     return undefined;
   }
 }
 
-function ensurePageCountTable(storage: AppStorage | null): void {
+function openPageCountStore(storage: AppStorage | null): PageCountStore | null {
   if (storage === null) {
-    return;
+    return null;
   }
-  storage.execute(`CREATE TABLE IF NOT EXISTS ing_document_page_counts (
-    document_id TEXT PRIMARY KEY CHECK (length(document_id) >= 1),
-    page_count INTEGER NOT NULL CHECK (page_count >= 1)
-  )`);
+  applyIngestMigrations(storage);
+  return createSqlitePageCountStore(storage);
 }
 
 function isPageCount(pageCount: number): boolean {
