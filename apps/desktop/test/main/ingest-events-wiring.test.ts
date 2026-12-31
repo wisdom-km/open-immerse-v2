@@ -76,6 +76,117 @@ it("maps recognize_whole_page and translate_page onto contract progress steps", 
   ]);
 });
 
+it("counts skip_page once and reports resume started from completed pages", () => {
+  sent.calls = [];
+  const lock = createDocumentPipelineLock();
+  lock.tryBegin(DOC, {
+    jobId: "pipeline-2",
+    abort: new AbortController(),
+    kind: "pipeline",
+  });
+  const events = createIngestReadingEvents({
+    events: createReadingEvents(),
+    lock,
+    pageCountOf: () => 5,
+  });
+  events.emit({
+    documentId: DOC,
+    page: 1,
+    step: "skip_page",
+    status: "skipped",
+    atMs: 1,
+  });
+  events.emit({
+    documentId: DOC,
+    page: 1,
+    step: "skip_page",
+    status: "skipped",
+    atMs: 2,
+  });
+  events.emit({
+    documentId: DOC,
+    page: 2,
+    step: "skip_page",
+    status: "skipped",
+    atMs: 3,
+  });
+  events.emit({
+    documentId: DOC,
+    page: 2,
+    step: "skip_page",
+    status: "skipped",
+    atMs: 4,
+  });
+  events.emit({
+    documentId: DOC,
+    page: 3,
+    step: "recognize_whole_page",
+    status: "started",
+    atMs: 5,
+  });
+  const started = sent.calls.find(
+    (call) =>
+      isProgress(call.payload) &&
+      call.payload.step === "recognize" &&
+      call.payload.done === 2,
+  );
+  expect(started?.payload).toEqual({
+    jobId: "pipeline-2",
+    documentId: DOC,
+    step: "recognize",
+    done: 2,
+    total: 5,
+    unit: "pages",
+  });
+  for (const page of [3, 4, 5]) {
+    events.emit({
+      documentId: DOC,
+      page,
+      step: "recognize_whole_page",
+      status: "succeeded",
+      atMs: 10 + page,
+    });
+    events.emit({
+      documentId: DOC,
+      page,
+      step: "translate_page",
+      status: "started",
+      atMs: 20 + page,
+    });
+    events.emit({
+      documentId: DOC,
+      page,
+      step: "translate_page",
+      status: "succeeded",
+      atMs: 30 + page,
+    });
+  }
+  const finished = [...sent.calls]
+    .reverse()
+    .find(
+      (call) => isProgress(call.payload) && call.payload.step === "translate",
+    );
+  expect(finished?.payload).toEqual({
+    jobId: "pipeline-2",
+    documentId: DOC,
+    step: "translate",
+    done: 5,
+    total: 5,
+    unit: "pages",
+  });
+});
+
+function isProgress(
+  payload: unknown,
+): payload is { step: string; done: number } {
+  return (
+    typeof payload === "object" &&
+    payload !== null &&
+    "step" in payload &&
+    "done" in payload
+  );
+}
+
 function fakeWindow(): ReadingEventTarget {
   return {
     isDestroyed: () => false,

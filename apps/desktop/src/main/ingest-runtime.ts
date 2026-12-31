@@ -94,6 +94,15 @@ export function createDesktopPageFactsStore(): PageFactsStore {
         value: extracted.get(pageKey(documentId, page)) ?? null,
       };
     },
+    clearExtracted(documentId, page) {
+      extracted.delete(pageKey(documentId, page));
+      const current = facts.get(pageKey(documentId, page)) ?? emptyFacts(page);
+      facts.set(pageKey(documentId, page), {
+        ...current,
+        extracted: false,
+      });
+      return { ok: true, value: undefined };
+    },
     writeRecognition(documentId, recognition) {
       recognized.set(pageKey(documentId, recognition.page), recognition);
       const current =

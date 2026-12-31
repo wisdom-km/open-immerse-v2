@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { ingestFailure } from "../../src/index.js";
+import {
+  ingestFailure,
+  type ExtractedPage,
+  type PageFactsStore,
+} from "../../src/index.js";
 import { createPipelineHarness } from "../../src/testing/pipeline-harness.js";
 
 const DOC = "doc-pipeline-1";
@@ -180,6 +184,64 @@ describe("start pipeline", () => {
     expect(harness.translator.calls.map((call) => call.page)).not.toContain(3);
   });
 
+  it("re-extracts a page when extracted facts have no page image", async () => {
+    const harness = createPipelineHarness({ pageCount: 5 });
+    seedCompletedPages(harness, DOC, [1, 2]);
+    harness.deps.facts.writeExtracted(DOC, extractedPage(3));
+    hideExtractedImage(harness.deps.facts, 3);
+    const result = await harness.start({
+      documentId: DOC,
+      pageCount: 5,
+      view: "compare",
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      return;
+    }
+    expect(result.value.pages.map((page) => page.status)).toEqual([
+      "skipped",
+      "skipped",
+      "completed",
+      "completed",
+      "completed",
+    ]);
+    expect(harness.extractor.calls.map((call) => call.page)).toEqual([3, 4, 5]);
+    expect(harness.recognizer.calls.map((call) => call.page)).toEqual([
+      3, 4, 5,
+    ]);
+    expect(harness.translator.calls.map((call) => call.page)).toEqual([
+      3, 4, 5,
+    ]);
+  });
+
+  it("stops re-extracting a page after one missing-image fallback", async () => {
+    const harness = createPipelineHarness({ pageCount: 1 });
+    const readExtracted = harness.deps.facts.readExtracted.bind(
+      harness.deps.facts,
+    );
+    harness.deps.facts.readExtracted = (documentId, page) => {
+      const loaded = readExtracted(documentId, page);
+      if (!loaded.ok) {
+        return loaded;
+      }
+      return { ok: true, value: null };
+    };
+    const result = await harness.start({
+      documentId: DOC,
+      pageCount: 1,
+      view: "compare",
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      return;
+    }
+    expect(result.value.pages).toEqual([
+      { page: 1, status: "failed", retryable: true },
+    ]);
+    expect(harness.extractor.calls).toHaveLength(2);
+    expect(harness.recognizer.calls).toEqual([]);
+  });
+
   it("does not start recognition when the view is original", async () => {
     const harness = createPipelineHarness({ pageCount: 1 });
     const result = await harness.start({
@@ -191,3 +253,70 @@ describe("start pipeline", () => {
     expect(harness.recognizer.calls).toEqual([]);
   });
 });
+
+function seedCompletedPages(
+  harness: ReturnType<typeof createPipelineHarness>,
+  documentId: string,
+  pages: readonly number[],
+): void {
+  for (const page of pages) {
+    harness.deps.facts.writeExtracted(documentId, extractedPage(page));
+    harness.deps.facts.writeRecognition(documentId, {
+      page,
+      blocks: [
+        {
+          blockId: `b${String(page)}`,
+          kind: "paragraph",
+          text: `page-${String(page)}`,
+          latex: null,
+          bbox: { x: 0.1, y: 0.1, width: 0.4, height: 0.05 },
+        },
+      ],
+    });
+    harness.deps.facts.markAdopted(documentId, page);
+    harness.deps.facts.markTranslation(documentId, page, {
+      complete: true,
+      failed: false,
+      retryable: false,
+    });
+  }
+}
+
+function hideExtractedImage(facts: PageFactsStore, page: number): void {
+  const readExtracted = facts.readExtracted.bind(facts);
+  const clearExtracted = facts.clearExtracted.bind(facts);
+  const hidden = { value: true };
+  facts.readExtracted = (documentId, current) => {
+    if (hidden.value && current === page) {
+      return { ok: true, value: null };
+    }
+    return readExtracted(documentId, current);
+  };
+  facts.clearExtracted = (documentId, current) => {
+    if (current === page) {
+      hidden.value = false;
+    }
+    return clearExtracted(documentId, current);
+  };
+}
+
+function extractedPage(page: number): ExtractedPage {
+  return {
+    page,
+    image: {
+      page,
+      mimeType: "image/png",
+      bytes: Uint8Array.from([page]),
+    },
+    textLayer: {
+      page,
+      textLayer: "trusted",
+      glyphs: [
+        {
+          text: `page-${String(page)}`,
+          bbox: { x: 0.1, y: 0.1, width: 0.4, height: 0.05 },
+        },
+      ],
+    },
+  };
+}

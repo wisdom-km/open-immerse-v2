@@ -89,6 +89,31 @@ describe("page facts sqlite store", () => {
     });
   });
 
+  it("resets unfinished extracted facts after restart when page images are gone", () => {
+    withRoot((root) => {
+      const first = openStorage(root);
+      const store = createPageFactsSqliteStore(first);
+      expect(store.writeExtracted(DOCUMENT_ID, extractedPage()).ok).toBe(true);
+      expect(store.read(DOCUMENT_ID, 1)).toMatchObject({
+        ok: true,
+        value: { extracted: true, recognized: false, adopted: false },
+      });
+      first.close();
+
+      const second = openStorage(root);
+      const restored = createPageFactsSqliteStore(second);
+      expect(restored.read(DOCUMENT_ID, 1)).toMatchObject({
+        ok: true,
+        value: { extracted: false, recognized: false, adopted: false },
+      });
+      expect(restored.readExtracted(DOCUMENT_ID, 1)).toEqual({
+        ok: true,
+        value: null,
+      });
+      second.close();
+    });
+  });
+
   it("keeps page image bytes in memory only", () => {
     withRoot((root) => {
       const storage = openStorage(root);
@@ -114,11 +139,19 @@ describe("page facts sqlite store", () => {
         ok: true,
         value: null,
       });
+      expect(store.read(DOCUMENT_ID, 1)).toMatchObject({
+        ok: true,
+        value: { extracted: false, recognized: false, adopted: false },
+      });
       store.writeExtracted(DOCUMENT_ID, extracted);
       store.dropAll();
       expect(store.readExtracted(DOCUMENT_ID, 1)).toEqual({
         ok: true,
         value: null,
+      });
+      expect(store.read(DOCUMENT_ID, 1)).toMatchObject({
+        ok: true,
+        value: { extracted: false },
       });
       const payload = storage.query(
         "SELECT text_layer_json AS payload FROM ing_page_facts WHERE document_id = ?",

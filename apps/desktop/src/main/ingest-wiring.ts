@@ -6,6 +6,11 @@ import {
   createDocumentPipelineLock,
   type DocumentPipelineLock,
 } from "./document-pipeline-lock.js";
+import {
+  documentTranslationSettled,
+  noopStartResult,
+  recordedPageCountOf,
+} from "./document-translation-complete.js";
 import type {
   IngestCancel,
   PageAdopter,
@@ -73,6 +78,7 @@ export type IngestHostOptions = {
   readonly pageCountFor?: (
     documentId: string,
   ) => number | Promise<number | undefined>;
+  readonly recordedPageCount?: (documentId: string) => number | undefined;
   readonly documentExists?: (documentId: string) => boolean;
   readonly egressHost?: SettingsEgressHost;
   readonly preflight?: (input: {
@@ -179,6 +185,18 @@ export function createIngestHost(options: IngestHostOptions): IngestHost {
       return reusePipeline(runningHold.jobId);
     }
     const knownPageCount = input.pageCount ?? pageCounts.get(input.documentId);
+    const settledCount = recordedPageCountOf(
+      input.documentId,
+      options.recordedPageCount,
+      pageCounts,
+      input.pageCount,
+    );
+    if (
+      settledCount !== undefined &&
+      documentTranslationSettled(deps.facts, input.documentId, settledCount)
+    ) {
+      return noopStartResult;
+    }
     if (options.preflight !== undefined) {
       const refused = await options.preflight({
         documentId: input.documentId,

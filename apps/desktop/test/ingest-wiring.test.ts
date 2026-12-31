@@ -6,6 +6,7 @@ import type {
   WholePageRecognizer,
 } from "../src/main/ingest-local-types.js";
 
+import { createDesktopPageFactsStore } from "../src/main/ingest-runtime.js";
 import { createIngestHost } from "../src/main/ingest-wiring.js";
 
 const DOC = "doc-ingest-1";
@@ -32,9 +33,9 @@ it("returns a job id immediately and reuses it while the document is locked", as
   const third = await host.startDocument({ documentId: DOC, pageCount: 1 });
   expect(third).toEqual({
     ok: true,
-    value: { jobId: "pipeline-2", reusedBlocks: 0, queuedBlocks: 0 },
+    value: { jobId: "noop", reusedBlocks: 0, queuedBlocks: 0 },
   });
-  await host.whenIdle(DOC);
+  expect(extractor.calls).toBe(1);
 });
 
 it("lets different documents run pipelines at the same time", async () => {
@@ -72,6 +73,62 @@ it("cancels the running pipeline for a job id", async () => {
     ok: false,
     error: { code: "not_found", retryable: false },
   });
+});
+
+it("returns noop without preflight when every recorded page is settled", async () => {
+  const facts = createDesktopPageFactsStore();
+  seedSettledPages(facts, DOC, 5);
+  let preflightCalls = 0;
+  const extractor = countingExtractor();
+  let resolveCalls = 0;
+  const host = createIngestHost({
+    storage: null,
+    recordedPageCount: () => 5,
+    pageCountFor: () => {
+      resolveCalls += 1;
+      return 5;
+    },
+    preflight: () => {
+      preflightCalls += 1;
+      return Promise.resolve({
+        ok: false,
+        error: { code: "budget_exhausted", retryable: false },
+      });
+    },
+    deps: { ...happyDeps(extractor), facts },
+  });
+  expect(await host.startDocument({ documentId: DOC })).toEqual({
+    ok: true,
+    value: { jobId: "noop", reusedBlocks: 0, queuedBlocks: 0 },
+  });
+  expect(preflightCalls).toBe(0);
+  expect(resolveCalls).toBe(0);
+  expect(extractor.calls).toBe(0);
+});
+
+it("does not short-circuit when recorded page count is unknown", async () => {
+  const facts = createDesktopPageFactsStore();
+  seedSettledPages(facts, DOC, 5);
+  let preflightCalls = 0;
+  const extractor = countingExtractor();
+  const host = createIngestHost({
+    storage: null,
+    recordedPageCount: () => undefined,
+    pageCountFor: () => 5,
+    preflight: () => {
+      preflightCalls += 1;
+      return Promise.resolve({
+        ok: false,
+        error: { code: "egress_refused", retryable: false },
+      });
+    },
+    deps: { ...happyDeps(extractor), facts },
+  });
+  expect(await host.startDocument({ documentId: DOC })).toEqual({
+    ok: false,
+    error: { code: "egress_refused", retryable: false },
+  });
+  expect(preflightCalls).toBe(1);
 });
 
 it("returns invalid_payload for an empty document id", async () => {
@@ -146,6 +203,34 @@ it("resumes a document that already started the pipeline", async () => {
   expect(resumed).toMatchObject({ ok: true, value: { jobId: "pipeline-2" } });
   await host.whenIdle(DOC);
 });
+
+function seedSettledPages(
+  facts: ReturnType<typeof createDesktopPageFactsStore>,
+  documentId: string,
+  pageCount: number,
+): void {
+  for (let page = 1; page <= pageCount; page += 1) {
+    facts.writeExtracted(documentId, extracted(page));
+    facts.writeRecognition(documentId, {
+      page,
+      blocks: [
+        {
+          blockId: `b${String(page)}`,
+          kind: "paragraph",
+          text: `page-${String(page)}`,
+          latex: null,
+          bbox: { x: 0.1, y: 0.1, width: 0.4, height: 0.05 },
+        },
+      ],
+    });
+    facts.markAdopted(documentId, page);
+    facts.markTranslation(documentId, page, {
+      complete: true,
+      failed: false,
+      retryable: false,
+    });
+  }
+}
 
 function happyDeps(extractor: PageExtractor) {
   return {
