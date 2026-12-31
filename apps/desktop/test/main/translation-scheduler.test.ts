@@ -261,7 +261,7 @@ it("reports complete after restart when stored blocks cover the adopted page", (
     formulaDigest: "d",
     check: { result: "passed", codes: [] },
     updatedAt: "2026-12-21T00:00:00.000Z",
-  });
+  } as never);
   const scheduler = createTranslationScheduler({
     budget: createFakeBudget(),
     store,
@@ -295,7 +295,7 @@ it("reports incomplete after restart when an adopted block is still missing", ()
     formulaDigest: "d",
     check: { result: "passed", codes: [] },
     updatedAt: "2026-12-21T00:00:00.000Z",
-  });
+  } as never);
   const scheduler = createTranslationScheduler({
     budget: createFakeBudget(),
     store,

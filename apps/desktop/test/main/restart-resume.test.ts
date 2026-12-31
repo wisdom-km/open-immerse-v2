@@ -294,7 +294,7 @@ function seedStoredTranslations(
       formulaDigest: "d",
       check: { result: "passed", codes: [] },
       updatedAt: "2026-12-21T00:00:00.000Z",
-    });
+    } as never);
   }
 }
 
