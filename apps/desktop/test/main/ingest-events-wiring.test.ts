@@ -76,7 +76,7 @@ it("maps recognize_whole_page and translate_page onto contract progress steps", 
   ]);
 });
 
-it("counts skip_page once and reports resume started from completed pages", () => {
+it("records skipped pages without emitting until unfinished work starts", () => {
   sent.calls = [];
   const lock = createDocumentPipelineLock();
   lock.tryBegin(DOC, {
@@ -89,96 +89,127 @@ it("counts skip_page once and reports resume started from completed pages", () =
     lock,
     pageCountOf: () => 5,
   });
-  events.emit({
-    documentId: DOC,
-    page: 1,
-    step: "skip_page",
-    status: "skipped",
-    atMs: 1,
-  });
-  events.emit({
-    documentId: DOC,
-    page: 1,
-    step: "skip_page",
-    status: "skipped",
-    atMs: 2,
-  });
-  events.emit({
-    documentId: DOC,
-    page: 2,
-    step: "skip_page",
-    status: "skipped",
-    atMs: 3,
-  });
-  events.emit({
-    documentId: DOC,
-    page: 2,
-    step: "skip_page",
-    status: "skipped",
-    atMs: 4,
-  });
+  for (const page of [1, 2]) {
+    events.emit({
+      documentId: DOC,
+      page,
+      step: "skip_page",
+      status: "skipped",
+      atMs: page,
+    });
+    events.emit({
+      documentId: DOC,
+      page,
+      step: "skip_page",
+      status: "skipped",
+      atMs: page + 10,
+    });
+  }
+  expect(progressPayloads()).toEqual([]);
   events.emit({
     documentId: DOC,
     page: 3,
     step: "recognize_whole_page",
     status: "started",
-    atMs: 5,
-  });
-  const started = sent.calls.find(
-    (call) =>
-      isProgress(call.payload) &&
-      call.payload.step === "recognize" &&
-      call.payload.done === 2,
-  );
-  expect(started?.payload).toEqual({
-    jobId: "pipeline-2",
-    documentId: DOC,
-    step: "recognize",
-    done: 2,
-    total: 5,
-    unit: "pages",
+    atMs: 20,
   });
   for (const page of [3, 4, 5]) {
+    if (page !== 3) {
+      events.emit({
+        documentId: DOC,
+        page,
+        step: "recognize_whole_page",
+        status: "started",
+        atMs: 20 + page,
+      });
+    }
     events.emit({
       documentId: DOC,
       page,
       step: "recognize_whole_page",
       status: "succeeded",
-      atMs: 10 + page,
+      atMs: 30 + page,
     });
     events.emit({
       documentId: DOC,
       page,
       step: "translate_page",
       status: "started",
-      atMs: 20 + page,
+      atMs: 40 + page,
     });
     events.emit({
       documentId: DOC,
       page,
       step: "translate_page",
       status: "succeeded",
-      atMs: 30 + page,
+      atMs: 50 + page,
     });
   }
-  const finished = [...sent.calls]
-    .reverse()
-    .find(
-      (call) => isProgress(call.payload) && call.payload.step === "translate",
-    );
-  expect(finished?.payload).toEqual({
-    jobId: "pipeline-2",
-    documentId: DOC,
-    step: "translate",
-    done: 5,
-    total: 5,
-    unit: "pages",
-  });
+  const progress = progressPayloads();
+  expect(progress.every((row) => row.done !== 0)).toBe(true);
+  expect(recognizeStartedDone(progress, 2)).toBe(true);
+  expect(recognizeStartedDone(progress, 3)).toBe(true);
+  expect(recognizeStartedDone(progress, 4)).toBe(true);
+  expect(progress).toEqual([
+    progressRow("pipeline-2", "recognize", 2),
+    progressRow("pipeline-2", "recognize", 3),
+    progressRow("pipeline-2", "translate", 2),
+    progressRow("pipeline-2", "translate", 3),
+    progressRow("pipeline-2", "recognize", 3),
+    progressRow("pipeline-2", "recognize", 4),
+    progressRow("pipeline-2", "translate", 3),
+    progressRow("pipeline-2", "translate", 4),
+    progressRow("pipeline-2", "recognize", 4),
+    progressRow("pipeline-2", "recognize", 5),
+    progressRow("pipeline-2", "translate", 4),
+    progressRow("pipeline-2", "translate", 5),
+  ]);
 });
 
-function isProgress(
-  payload: unknown,
-): payload is { step: string; done: number } {
+function recognizeStartedDone(
+  progress: readonly { step: string; done: number }[],
+  done: number,
+): boolean {
+  return progress.some((row) => row.step === "recognize" && row.done === done);
+}
+
+function progressRow(
+  jobId: string,
+  step: "recognize" | "translate",
+  done: number,
+) {
+  return {
+    jobId,
+    documentId: DOC,
+    step,
+    done,
+    total: 5,
+    unit: "pages",
+  };
+}
+
+function progressPayloads(): Array<{
+  jobId: string;
+  documentId: string;
+  step: string;
+  done: number;
+  total: number;
+  unit: string;
+}> {
+  return sent.calls
+    .filter((call) => call.channel === "translation.onProgress")
+    .map((call) => call.payload)
+    .filter(isProgress);
+}
+
+function isProgress(payload: unknown): payload is {
+  jobId: string;
+  documentId: string;
+  step: string;
+  done: number;
+  total: number;
+  unit: string;
+} {
   return (
     typeof payload === "object" &&
     payload !== null &&

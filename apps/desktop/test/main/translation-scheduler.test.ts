@@ -242,6 +242,82 @@ it("stops remaining blocks after budget_exhausted under concurrency", async () =
   expect(mocked.calls).toHaveLength(0);
 });
 
+it("reports complete after restart when stored blocks cover the adopted page", () => {
+  const store = createMemoryStore();
+  store.writeBlock({
+    documentId: "doc-1",
+    revisionId: "rev-1",
+    sourceBlockId: "b-1",
+    blockKind: "paragraph",
+    version: 1,
+    status: "success",
+    failureKind: null,
+    markdown: "你好世界。",
+    crops: [],
+    formatVersion: "oi-md/1",
+    model: { providerId: "openai", modelId: "gpt-6.3-astra" },
+    targetLang: "zh-CN",
+    cacheKey: "cache-1",
+    formulaDigest: "d",
+    check: { result: "passed", codes: [] },
+    updatedAt: "2026-12-21T00:00:00.000Z",
+  });
+  const scheduler = createTranslationScheduler({
+    budget: createFakeBudget(),
+    store,
+    resolveTransport: () => ({ status: "unconfigured" }),
+    adoptedBlocksOf: () => BLOCKS,
+  });
+  expect(
+    scheduler.status({ documentId: "doc-1", revisionId: "rev-1" }),
+  ).toEqual({
+    ok: true,
+    value: { complete: true, failed: false, retryable: false },
+  });
+});
+
+it("reports incomplete after restart when an adopted block is still missing", () => {
+  const store = createMemoryStore();
+  store.writeBlock({
+    documentId: "doc-1",
+    revisionId: "rev-1",
+    sourceBlockId: "b-1",
+    blockKind: "paragraph",
+    version: 1,
+    status: "success",
+    failureKind: null,
+    markdown: "你好。",
+    crops: [],
+    formatVersion: "oi-md/1",
+    model: { providerId: "openai", modelId: "gpt-6.3-astra" },
+    targetLang: "zh-CN",
+    cacheKey: "cache-1",
+    formulaDigest: "d",
+    check: { result: "passed", codes: [] },
+    updatedAt: "2026-12-21T00:00:00.000Z",
+  });
+  const scheduler = createTranslationScheduler({
+    budget: createFakeBudget(),
+    store,
+    resolveTransport: () => ({ status: "unconfigured" }),
+    adoptedBlocksOf: () => [
+      ...BLOCKS,
+      {
+        blockId: "b-3",
+        kind: "paragraph" as const,
+        text: "Second paragraph.",
+        latex: null,
+      },
+    ],
+  });
+  expect(
+    scheduler.status({ documentId: "doc-1", revisionId: "rev-1" }),
+  ).toEqual({
+    ok: true,
+    value: { complete: false, failed: false, retryable: false },
+  });
+});
+
 it("aborts an in-flight translation when the signal fires", async () => {
   const budget = createFakeBudget();
   const abort = new AbortController();

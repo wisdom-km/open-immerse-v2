@@ -17,10 +17,8 @@ export function createIngestReadingEvents(input: {
         return;
       }
       if (event.step === "skip_page") {
-        addCompletedPage(done, jobId, "recognize", event.page);
-        addCompletedPage(done, jobId, "translate", event.page);
-        emitProgress(input, event.documentId, jobId, "recognize", done);
-        emitProgress(input, event.documentId, jobId, "translate", done);
+        remember(done, jobId, "recognize", event.page);
+        remember(done, jobId, "translate", event.page);
         return;
       }
       const step = progressStep(event.step);
@@ -28,40 +26,27 @@ export function createIngestReadingEvents(input: {
         return;
       }
       if (event.status === "succeeded") {
-        addCompletedPage(done, jobId, step, event.page);
+        remember(done, jobId, step, event.page);
       }
-      emitProgress(input, event.documentId, jobId, step, done);
+      input.events.emitProgress({
+        jobId,
+        documentId: event.documentId,
+        step,
+        done: pagesOf(done, jobId, step).size,
+        total: input.pageCountOf(event.documentId),
+        unit: "pages",
+      });
     },
   };
 }
 
-function addCompletedPage(
+function remember(
   done: Map<string, Set<number>>,
   jobId: string,
   step: ProgressStep,
   page: number,
 ): void {
   pagesOf(done, jobId, step).add(page);
-}
-
-function emitProgress(
-  input: {
-    readonly events: ReadingEvents;
-    readonly pageCountOf: (documentId: string) => number;
-  },
-  documentId: string,
-  jobId: string,
-  step: ProgressStep,
-  done: Map<string, Set<number>>,
-): void {
-  input.events.emitProgress({
-    jobId,
-    documentId,
-    step,
-    done: pagesOf(done, jobId, step).size,
-    total: input.pageCountOf(documentId),
-    unit: "pages",
-  });
 }
 
 function pagesOf(

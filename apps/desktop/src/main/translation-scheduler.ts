@@ -44,6 +44,10 @@ export type TranslationSchedulerDeps = Readonly<{
   delay?: TranslationDelay;
   jobIds?: ParseJobIds;
   concurrency?: number;
+  adoptedBlocksOf?: (
+    documentId: string,
+    revisionId: string,
+  ) => readonly AdoptedBlockView[] | undefined;
 }>;
 
 export function createTranslationScheduler(
@@ -53,7 +57,7 @@ export function createTranslationScheduler(
   const expected = new Map<string, readonly string[]>();
   return {
     status(input) {
-      return readStatus(deps.store, expected, input);
+      return readStatus(deps, expected, input);
     },
     translatePage(input) {
       return translateAdoptedPage(deps, jobIds, expected, input);
@@ -149,18 +153,32 @@ function pageBlocks(blocks: readonly AdoptedBlockView[]) {
 }
 
 function readStatus(
-  store: TranslationStore,
+  deps: TranslationSchedulerDeps,
   expected: Map<string, readonly string[]>,
   input: { readonly documentId: string; readonly revisionId: string },
 ): { ok: true; value: PageTranslationStatus } {
-  const ids = expected.get(revisionKey(input.documentId, input.revisionId));
-  if (ids === undefined) {
-    return { ok: true, value: statusFromStored(store, input, undefined) };
-  }
+  const key = revisionKey(input.documentId, input.revisionId);
+  const held = expected.get(key);
+  const ids = held ?? expectedFromAdopted(deps, expected, input, key);
   return {
     ok: true,
-    value: statusFromStored(store, input, ids),
+    value: statusFromStored(deps.store, input, ids),
   };
+}
+
+function expectedFromAdopted(
+  deps: TranslationSchedulerDeps,
+  expected: Map<string, readonly string[]>,
+  input: { readonly documentId: string; readonly revisionId: string },
+  key: string,
+): readonly string[] | undefined {
+  const blocks = deps.adoptedBlocksOf?.(input.documentId, input.revisionId);
+  if (blocks === undefined) {
+    return undefined;
+  }
+  const ids = blockIds(pageBlocks(blocks));
+  expected.set(key, ids);
+  return ids;
 }
 
 function statusFromStored(
