@@ -14,11 +14,12 @@ test("exposes the library seam when window.oi is read", async ({ desktop }) => {
       getParseCapabilities: typeof window.oi.parsing.getParseCapabilities,
       translation: typeof window.oi.translation.startDocument,
       terms: "terms" in window.oi,
-      pdfExtract: "pdfExtract" in window.oi
+      pdfExtract: "pdfExtract" in window.oi,
+      oiExtract: "oiExtract" in window
     })`,
   );
   expect(raw).toBe(
-    '{"keys":["diagnostics","ingest","library","markdown","parsing","pdfExtract","settings","shell","translation"],"parsingKeys":["getParseCapabilities"],"library":true,"import":"function","getParseCapabilities":"function","translation":"function","terms":false,"pdfExtract":true}',
+    '{"keys":["diagnostics","ingest","library","markdown","parsing","pdfExtract","settings","shell","translation"],"parsingKeys":["getParseCapabilities"],"library":true,"import":"function","getParseCapabilities":"function","translation":"function","terms":false,"pdfExtract":true,"oiExtract":false}',
   );
 });
 

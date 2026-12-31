@@ -1,23 +1,27 @@
-import { BrowserWindow } from "electron";
+import { app, BrowserWindow } from "electron";
 
-export type ExtractEventTarget = {
-  isDestroyed(): boolean;
-  readonly webContents?: {
-    isDestroyed?: () => boolean;
-    isLoading?: () => boolean;
-    isLoadingMainFrame?: () => boolean;
-    send?: (channel: string, payload: unknown) => void;
-    executeJavaScript?: (script: string) => Promise<unknown>;
+import {
+  createPageImageHost,
+  type PageImageHost,
+  type PageImageTarget,
+} from "./page-image-host.js";
+import type { PageImageChannel } from "./page-image-protocol.js";
+
+export type ExtractEventTarget = PageImageTarget & {
+  readonly webContents?: PageImageTarget["webContents"] & {
+    send?(channel: string, payload: unknown): void;
   };
 };
 
 export type ExtractEvents = {
   readonly emitExtractPage: (payload: unknown) => void;
   readonly pullPageImage: (assetId: string) => Promise<Uint8Array | undefined>;
+  readonly close?: () => void;
 };
 
 export type ExtractEventsOptions = {
   readonly listWindows?: () => readonly ExtractEventTarget[];
+  readonly createChannel?: () => PageImageChannel;
 };
 
 const extractChannel = "pdfExtract.onExtractPage";
@@ -26,50 +30,54 @@ export function createExtractEvents(
   options: ExtractEventsOptions = {},
 ): ExtractEvents {
   const listWindows = options.listWindows ?? liveWindows;
+  const images = createPageImageHost(
+    options.createChannel === undefined
+      ? {}
+      : { createChannel: options.createChannel },
+  );
+  bindWindows(listWindows, images);
+  watchCreatedWindows(options.listWindows, images);
   return {
     emitExtractPage(payload) {
       for (const target of windowsOf(listWindows)) {
+        images.attach(target);
+        images.offer(target);
         sendTo(target, payload);
       }
     },
     pullPageImage(assetId) {
-      return pullFromWindows(listWindows, assetId);
+      return Promise.resolve(images.take(assetId));
+    },
+    close() {
+      images.close();
     },
   };
 }
 
-async function pullFromWindows(
-  listWindows: () => readonly ExtractEventTarget[],
-  assetId: string,
-): Promise<Uint8Array | undefined> {
-  for (const target of windowsOf(listWindows)) {
-    const bytes = await pullFrom(target, assetId);
-    if (bytes !== undefined) {
-      return bytes;
-    }
-  }
-  return undefined;
-}
-
-async function pullFrom(
-  target: ExtractEventTarget,
-  assetId: string,
-): Promise<Uint8Array | undefined> {
-  if (!windowReady(target)) {
-    return undefined;
-  }
-  const run = target.webContents?.executeJavaScript;
-  if (typeof run !== "function") {
-    return undefined;
+function watchCreatedWindows(
+  listWindows: ExtractEventsOptions["listWindows"],
+  images: PageImageHost,
+): void {
+  if (listWindows !== undefined) {
+    return;
   }
   try {
-    const value = await run.call(
-      target.webContents,
-      `window.oiExtract && window.oiExtract.readPageImage(${JSON.stringify(assetId)})`,
-    );
-    return asBytes(value);
+    app.on("browser-window-created", (_event, win) => {
+      images.attach(win);
+      images.offer(win);
+    });
   } catch {
-    return undefined;
+    return;
+  }
+}
+
+function bindWindows(
+  listWindows: () => readonly ExtractEventTarget[],
+  images: PageImageHost,
+): void {
+  for (const target of windowsOf(listWindows)) {
+    images.attach(target);
+    images.offer(target);
   }
 }
 
@@ -78,12 +86,11 @@ function sendTo(target: ExtractEventTarget, payload: unknown): void {
     return;
   }
   const contents = target.webContents;
-  const send = contents?.send;
-  if (contents === undefined || typeof send !== "function") {
+  if (contents === undefined || typeof contents.send !== "function") {
     return;
   }
   try {
-    send.call(contents, extractChannel, payload);
+    contents.send(extractChannel, payload);
   } catch {
     return;
   }
@@ -128,26 +135,4 @@ function callFlag(check: () => boolean): boolean {
   } catch {
     return true;
   }
-}
-
-function asBytes(value: unknown): Uint8Array | undefined {
-  if (value instanceof Uint8Array) {
-    return value.byteLength > 0 ? value : undefined;
-  }
-  if (value instanceof ArrayBuffer) {
-    return value.byteLength > 0 ? new Uint8Array(value) : undefined;
-  }
-  if (Array.isArray(value) && value.every(isByte)) {
-    return value.length > 0 ? Uint8Array.from(value) : undefined;
-  }
-  return undefined;
-}
-
-function isByte(value: unknown): value is number {
-  return (
-    typeof value === "number" &&
-    Number.isInteger(value) &&
-    value >= 0 &&
-    value <= 255
-  );
 }

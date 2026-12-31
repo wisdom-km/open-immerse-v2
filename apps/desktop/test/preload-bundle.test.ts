@@ -39,7 +39,7 @@ it("inlines the generated preload module into one cjs file", () => {
   }
 });
 
-it("inlines every sibling require and exposes oi with oiExtract", () => {
+it("inlines every sibling require and exposes oi without oiExtract", () => {
   const root = mkdtempSync(path.join(tmpdir(), "oi-preload-bundle-"));
   try {
     writeFileSync(
@@ -47,17 +47,17 @@ it("inlines every sibling require and exposes oi with oiExtract", () => {
       "exports.createOi = function createOi() { return { ready: true }; };\n",
     );
     writeFileSync(
-      path.join(root, "page-image-vault.js"),
-      "exports.createPageImageVault = function createPageImageVault() { return { ready: true }; };\n",
+      path.join(root, "page-image-port.js"),
+      "exports.attachPageImagePort = function attachPageImagePort() { return { ready: true }; };\n",
     );
     writeFileSync(
       path.join(root, "index.js"),
       [
         'const generated = require("./oi.generated.js");',
-        'const vault = require("./page-image-vault.js");',
+        'const port = require("./page-image-port.js");',
         "const exposed = {};",
         "exposed.oi = generated.createOi();",
-        "exposed.oiExtract = vault.createPageImageVault();",
+        "exposed.port = port.attachPageImagePort();",
         "exports.exposed = exposed;",
         "",
       ].join("\n"),
@@ -70,11 +70,12 @@ it("inlines every sibling require and exposes oi with oiExtract", () => {
     ) as {
       exposed: {
         oi: { ready: boolean };
-        oiExtract: { ready: boolean };
+        port: { ready: boolean };
       };
     };
     expect(loaded.exposed.oi).toEqual({ ready: true });
-    expect(loaded.exposed.oiExtract).toEqual({ ready: true });
+    expect(loaded.exposed.port).toEqual({ ready: true });
+    expect(bundled).not.toContain("oiExtract");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -123,5 +124,6 @@ it("leaves no relative require in the built desktop preload", () => {
   const bundled = readFileSync(built, "utf8");
   expect(bundled).not.toMatch(relativeRequire);
   expect(bundled).toContain('exposeInMainWorld("oi"');
-  expect(bundled).toContain('exposeInMainWorld("oiExtract"');
+  expect(bundled).not.toContain("oiExtract");
+  expect(bundled).toContain("pdfExtract.pageImagePort");
 });

@@ -6,7 +6,7 @@ import {
 } from "electron";
 
 import { createOi, type IpcBridge } from "./oi.generated.js";
-import { createPageImageVault } from "./page-image-vault.js";
+import { attachPageImagePort } from "./page-image-port.js";
 
 const bridge: IpcBridge = {
   invoke(channel, payload) {
@@ -28,22 +28,4 @@ const bridge: IpcBridge = {
 };
 
 contextBridge.exposeInMainWorld("oi", createOi(bridge));
-
-const vault = createPageImageVault();
-
-contextBridge.exposeInMainWorld("oiExtract", {
-  registerPageImage(bytes: Uint8Array) {
-    return Promise.resolve(vault.register(bytes));
-  },
-  readPageImage(assetId: string) {
-    const bytes = vault.read(assetId);
-    vault.drop(assetId);
-    return bytes;
-  },
-  dropPageImage(assetId: string) {
-    vault.drop(assetId);
-  },
-  clearPageImages() {
-    vault.clear();
-  },
-});
+attachPageImagePort();

@@ -4,6 +4,11 @@ import {
   type PdfExtractSubmitRequest,
 } from "./extract-bridge.js";
 import { loadExtractPdf } from "./extract-pdf-session.js";
+import {
+  createPageImageClient,
+  waitForPageImagePort,
+  type PageImageClient,
+} from "./page-image-client.js";
 
 type PdfExtractApi = {
   onExtractPage(
@@ -14,13 +19,6 @@ type PdfExtractApi = {
     }) => void,
   ): () => void;
   submitPageExtract(payload: PdfExtractSubmitRequest): Promise<unknown>;
-};
-
-type PageImageApi = {
-  registerPageImage(bytes: Uint8Array): Promise<string>;
-  readPageImage(assetId: string): Uint8Array | undefined;
-  dropPageImage(assetId: string): void;
-  clearPageImages(): void;
 };
 
 type ExtractHostApi = {
@@ -36,14 +34,16 @@ type ExtractHostApi = {
     };
     readonly pdfExtract: PdfExtractApi;
   };
-  readonly oiExtract: PageImageApi;
 };
 
-export function startExtractHost(): PdfExtractBridge | undefined {
+export async function startExtractHost(): Promise<
+  PdfExtractBridge | undefined
+> {
   const api = readApi();
   if (api === undefined) {
     return undefined;
   }
+  const images = createPageImageClient(await waitForPageImagePort());
   const bridge = createPdfExtractBridge({
     subscribeExtractPage: (listener) =>
       api.oi.pdfExtract.onExtractPage((payload) => {
@@ -52,12 +52,12 @@ export function startExtractHost(): PdfExtractBridge | undefined {
     submitPageExtract: (payload) =>
       api.oi.pdfExtract.submitPageExtract(payload),
     loadDocument: (documentId) => loadBoundDocument(api, documentId),
-    registerPageImage: (input) => api.oiExtract.registerPageImage(input.bytes),
+    registerPageImage: (input) => images.register(input.bytes),
     dropPageImage: (assetId) => {
-      api.oiExtract.dropPageImage(assetId);
+      images.drop(assetId);
     },
     clearPageImages: () => {
-      api.oiExtract.clearPageImages();
+      images.clear();
     },
     render: {
       dpi: 144,
@@ -73,7 +73,7 @@ export function startExtractHost(): PdfExtractBridge | undefined {
       },
     },
   });
-  bindDispose(bridge);
+  bindDispose(bridge, images);
   return bridge;
 }
 
@@ -96,9 +96,10 @@ async function loadBoundDocument(api: ExtractHostApi, documentId: string) {
   return loadExtractPdf(`oi-asset://asset/${bound.value.assetId}`);
 }
 
-function bindDispose(bridge: PdfExtractBridge): void {
+function bindDispose(bridge: PdfExtractBridge, images: PageImageClient): void {
   const stop = () => {
     disposeExtractHost(bridge);
+    images.close();
   };
   window.addEventListener("beforeunload", stop);
 }
@@ -109,13 +110,8 @@ function readApi(): ExtractHostApi | undefined {
       readonly library: ExtractHostApi["oi"]["library"];
       readonly pdfExtract?: PdfExtractApi;
     };
-    readonly oiExtract?: PageImageApi;
   };
-  if (
-    root.oi === undefined ||
-    root.oi.pdfExtract === undefined ||
-    root.oiExtract === undefined
-  ) {
+  if (root.oi === undefined || root.oi.pdfExtract === undefined) {
     return undefined;
   }
   return {
@@ -123,6 +119,5 @@ function readApi(): ExtractHostApi | undefined {
       library: root.oi.library,
       pdfExtract: root.oi.pdfExtract,
     },
-    oiExtract: root.oiExtract,
   };
 }

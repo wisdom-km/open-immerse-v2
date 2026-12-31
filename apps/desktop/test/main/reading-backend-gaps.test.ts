@@ -9,6 +9,10 @@ import type { IpcCommandContext } from "../../src/main/ipc/ipc-router.js";
 import { createDesktopBudget } from "../../src/main/budget-wiring.js";
 import type { ReadingPipeline } from "../../src/main/reading-pipeline-wiring.js";
 import { createSettingsEgressHost } from "../../src/main/settings-egress-host.js";
+import {
+  createFakeExtractWindow,
+  type FakeExtractWindow,
+} from "./fake-extract-window.js";
 
 const picked = vi.hoisted(() => ({
   windows: [] as Array<{
@@ -23,7 +27,10 @@ const picked = vi.hoisted(() => ({
   consent: [] as unknown[],
 }));
 
-vi.mock("electron", () => {
+vi.mock("electron", async () => {
+  const { FakeMessageChannelMain } = await import(
+    "./fake-message-channel-main.js"
+  );
   return {
     app: {
       on() {
@@ -33,6 +40,7 @@ vi.mock("electron", () => {
     BrowserWindow: {
       getAllWindows: () => picked.windows,
     },
+    MessageChannelMain: FakeMessageChannelMain,
     dialog: { showOpenDialogSync: () => [] },
     Menu: {
       setApplicationMenu: () => undefined,
@@ -446,14 +454,15 @@ async function openSession(input: {
     page: number;
   }> = [];
   picked.blocks = [];
-  picked.windows = [extractWindow(extracts)];
+  const window = extractWindow(extracts);
+  picked.windows = [window];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = stubProviderFetch();
   const pumping = { stop: input.pump !== true };
   const pump =
     pipeline.ports === null
       ? Promise.resolve()
-      : pumpExtracts(pipeline.ports.extract, extracts, pumping);
+      : pumpExtracts(pipeline.ports.extract, extracts, pumping, window);
   return {
     documentId: imported.value.entry.id,
     otherDocumentId: importedOther.value.entry.id,
@@ -498,6 +507,7 @@ async function pumpExtracts(
   extract: { submit: (payload: unknown) => Promise<unknown> },
   extracts: Array<{ requestId: string; documentId: string; page: number }>,
   pumping: { stop: boolean },
+  window: FakeExtractWindow,
 ): Promise<void> {
   const seen = new Set<string>();
   while (!pumping.stop) {
@@ -506,13 +516,14 @@ async function pumpExtracts(
         continue;
       }
       seen.add(request.requestId);
+      const assetId = await window.registerPageImage();
       await extract.submit({
         requestId: request.requestId,
         documentId: request.documentId,
         page: request.page,
         pageCount: 1,
         ok: true,
-        assetId: "pageimg-1",
+        assetId,
         mimeType: "image/png",
         textLayer: "trusted",
         glyphs: [],
@@ -525,41 +536,20 @@ async function pumpExtracts(
 
 function extractWindow(
   extracts: Array<{ requestId: string; documentId: string; page: number }>,
-) {
-  return {
-    isDestroyed: () => false,
-    webContents: {
-      isDestroyed: () => false,
-      isLoading: () => false,
-      send(channel: string, payload: unknown) {
-        if (
-          channel === "pdfExtract.onExtractPage" &&
-          typeof payload === "object" &&
-          payload !== null &&
-          "requestId" in payload &&
-          "documentId" in payload &&
-          "page" in payload
-        ) {
-          extracts.push(
-            payload as {
-              requestId: string;
-              documentId: string;
-              page: number;
-            },
-          );
-        }
-        if (channel === "translation.onBlockChanged") {
-          picked.blocks.push(payload);
-        }
-        if (channel === "settings.onEgressConsentRequired") {
-          picked.consent.push(payload);
-        }
-      },
-      executeJavaScript() {
-        return Promise.resolve(Uint8Array.from([137, 80, 78, 71, 13, 10]));
-      },
+): FakeExtractWindow {
+  return createFakeExtractWindow({
+    onExtract(payload) {
+      extracts.push(payload);
     },
-  };
+    onSend(channel, payload) {
+      if (channel === "translation.onBlockChanged") {
+        picked.blocks.push(payload);
+      }
+      if (channel === "settings.onEgressConsentRequired") {
+        picked.consent.push(payload);
+      }
+    },
+  });
 }
 
 function stubProviderFetch(): typeof fetch {

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { createPageImageVault } from "../src/preload/page-image-vault.js";
+import { createPageImageVault } from "../src/main/page-image-vault.js";
 
 it("evicts the oldest page image when the entry limit is reached", () => {
   const vault = createPageImageVault({ maxEntries: 2, maxBytes: 1024 });
@@ -33,4 +33,12 @@ it("drops and clears registered page images", () => {
   const kept = vault.register(Uint8Array.from([8]));
   vault.clear();
   expect(vault.read(kept)).toBeUndefined();
+});
+
+it("returns undefined when the asset id is unknown or illegal", () => {
+  const vault = createPageImageVault({ maxEntries: 8, maxBytes: 1024 });
+  vault.register(Uint8Array.from([1]));
+  expect(vault.read("missing")).toBeUndefined();
+  expect(vault.read("a/b")).toBeUndefined();
+  expect(vault.read("a\\b")).toBeUndefined();
 });

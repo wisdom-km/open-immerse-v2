@@ -12,8 +12,13 @@ const root = document.querySelector("#root");
 if (root === null) {
   throw new Error("renderer");
 }
-const extractHost = startExtractHost();
+const extractHost: { current: Awaited<ReturnType<typeof startExtractHost>> } = {
+  current: undefined,
+};
+void startExtractHost().then((bridge) => {
+  extractHost.current = bridge;
+});
 window.addEventListener("beforeunload", () => {
-  disposeExtractHost(extractHost);
+  disposeExtractHost(extractHost.current);
 });
 createRoot(root).render(<Shell />);
