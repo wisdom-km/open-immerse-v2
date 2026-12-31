@@ -9,6 +9,7 @@ import {
 
 export type StepOutcome =
   | Readonly<{ kind: "continue" }>
+  | Readonly<{ kind: "reextract" }>
   | Readonly<{ kind: "page_done" }>
   | Readonly<{ kind: "page_failed"; retryable: boolean }>
   | Readonly<{ kind: "halt"; error: IngestPortFailure }>;
@@ -95,7 +96,7 @@ async function recognizePage(
     return failOrHalt(extracted.error);
   }
   if (extracted.value === null) {
-    return { kind: "page_failed", retryable: true };
+    return missingExtracted(deps, documentId, page);
   }
   const recognized = await deps.recognizer.recognize({
     documentId,
@@ -142,7 +143,7 @@ function adoptPage(
     return failOrHalt(extracted.error);
   }
   if (extracted.value === null) {
-    return { kind: "page_failed", retryable: true };
+    return missingExtracted(deps, documentId, page);
   }
   const adopted =
     kind === "adopt_text_layer"
@@ -231,6 +232,18 @@ function translationFailed(
     retryable: error.retryable,
   });
   return { kind: "page_failed", retryable: error.retryable };
+}
+
+function missingExtracted(
+  deps: PipelineDeps,
+  documentId: string,
+  page: number,
+): StepOutcome {
+  const cleared = deps.facts.clearExtracted(documentId, page);
+  if (!cleared.ok) {
+    return failOrHalt(cleared.error);
+  }
+  return { kind: "reextract" };
 }
 
 function failOrHalt(error: IngestPortFailure): StepOutcome {

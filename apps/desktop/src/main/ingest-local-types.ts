@@ -183,6 +183,7 @@ export type PageFactsStore = {
     documentId: string,
     page: number,
   ): IngestResult<ExtractedPage | null>;
+  clearExtracted(documentId: string, page: number): IngestResult<void>;
   writeRecognition(
     documentId: string,
     recognition: WholePageRecognition,

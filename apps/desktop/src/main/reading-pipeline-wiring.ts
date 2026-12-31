@@ -77,6 +77,7 @@ export function createReadingPipeline(
     lock,
     documentExists: (documentId) => libraryHas(main, documentId),
     pageCountFor: (documentId) => counts.resolve(documentId),
+    recordedPageCount: (documentId) => counts.recorded(documentId),
     ...(options.egress === undefined ? {} : { egressHost: options.egress }),
     ...pipelineGuards(main, options.egress, waits, consent),
     ...(ports === null

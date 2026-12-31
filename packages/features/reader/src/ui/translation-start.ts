@@ -1,13 +1,6 @@
 import { subscribeEgressConsentDecision } from "./egress-consent-decision.js";
 import type { TranslationBlock, TranslationPort } from "./translation-types.js";
 
-export function needsStart(blocks: readonly TranslationBlock[]): boolean {
-  if (blocks.length === 0) {
-    return true;
-  }
-  return blocks.some((block) => block.display === "pending");
-}
-
 export function mergeBlocks(
   prev: readonly TranslationBlock[],
   next: readonly TranslationBlock[],

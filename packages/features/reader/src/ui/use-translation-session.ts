@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReaderClient } from "./reader-client.js";
 import { isConsentStop, progressComplete } from "./translation-copy.js";
 import { blocksMissing } from "./translation-read.js";
-import { mergeBlocks, needsStart, startIfNeeded } from "./translation-start.js";
+import { mergeBlocks, startIfNeeded } from "./translation-start.js";
 import type {
   TranslationBlock,
   TranslationProgress,
@@ -160,9 +160,6 @@ export function useTranslationSession(
     void (async () => {
       const loaded = await loadBlocks();
       if (!alive() || !gate.ready || !gate.configured || loaded === undefined) {
-        return;
-      }
-      if (!needsStart(loaded)) {
         return;
       }
       await startIfNeeded(

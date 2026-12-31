@@ -56,7 +56,7 @@ it("reads blocks then starts when switching to contrast", async () => {
   expect(screen.getByText("第 1 / 3 页")).toBeTruthy();
 });
 
-it("does not start when every block is already current", async () => {
+it("shows current blocks then starts when every block is already current", async () => {
   const port = fakePort({ blocks: [block("current")] });
   const nav = await openReader(port);
   act(() => {
@@ -65,7 +65,71 @@ it("does not start when every block is already current", async () => {
   await waitFor(() => {
     expect(screen.getByText("当前译文")).toBeTruthy();
   });
+  await waitFor(() => {
+    expect(port.starts).toBe(1);
+  });
+  expect(port.reads).toBeGreaterThan(0);
+});
+
+it("does not start when AI is unconfigured and keeps existing translation blocks", async () => {
+  const port = fakePort({ blocks: [block("current")] });
+  let release: (() => void) | undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const caps = { ready: false };
+  const nav = await openReader(port, {
+    async readParseCapabilities() {
+      await held;
+      caps.ready = true;
+      return { ok: true as const, state: "unconfigured" };
+    },
+  });
+  act(() => {
+    nav.viewContrast();
+  });
+  expect(await screen.findByText("当前译文")).toBeTruthy();
   expect(port.starts).toBe(0);
+  release?.();
+  await waitFor(() => {
+    expect(caps.ready).toBe(true);
+  });
+  await act(async () => {
+    await Promise.resolve();
+  });
+  expect(screen.getByText("当前译文")).toBeTruthy();
+  expect(port.starts).toBe(0);
+});
+
+it("shows finished pages then starts when only some pages are translated", async () => {
+  const port = fakePort({
+    blocks: [namedBlock("b1", "第一页译文"), namedBlock("b2", "第二页译文")],
+  });
+  const nav = await openReader(port);
+  act(() => {
+    nav.viewContrast();
+  });
+  expect(await screen.findByText("第一页译文")).toBeTruthy();
+  expect(screen.getByText("第二页译文")).toBeTruthy();
+  await waitFor(() => {
+    expect(port.starts).toBe(1);
+  });
+  expect(port.reads).toBeGreaterThan(0);
+});
+
+it("keeps finished pages when remaining work is refused after start", async () => {
+  const port = fakePort({
+    blocks: [block("current")],
+    startCode: "egress_refused",
+  });
+  const nav = await openReader(port);
+  act(() => {
+    nav.viewContrast();
+  });
+  expect(await screen.findByText("当前译文")).toBeTruthy();
+  expect(await screen.findByText(NOTICE_EGRESS)).toBeTruthy();
+  expect(port.starts).toBe(1);
+  expect(screen.getByText("当前译文")).toBeTruthy();
 });
 
 it("treats not_found as missing translation and starts", async () => {
@@ -600,6 +664,33 @@ function client(
     },
     translation: port,
     ...over,
+  };
+}
+
+function namedBlock(sourceBlockId: string, markdown: string): TranslationBlock {
+  const base = block("current");
+  const latest = {
+    ...base.latest,
+    sourceBlockId: sourceBlockId as TranslationBlock["latest"]["sourceBlockId"],
+    markdown,
+  };
+  return {
+    ...base,
+    shown: latest,
+    latest,
+    doc:
+      base.doc === null
+        ? null
+        : {
+            ...base.doc,
+            blocks: [
+              {
+                t: "paragraph",
+                inline: [{ t: "text", v: markdown, src: { start: 0, end: 4 } }],
+                src: { start: 0, end: 4 },
+              },
+            ],
+          },
   };
 }
 

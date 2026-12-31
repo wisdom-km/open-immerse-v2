@@ -18,6 +18,10 @@ export type PageFactsStore = {
     documentId: string,
     page: number,
   ): Result<ExtractedPage | null, IngestPortFailure>;
+  clearExtracted(
+    documentId: string,
+    page: number,
+  ): Result<void, IngestPortFailure>;
   writeRecognition(
     documentId: string,
     recognition: WholePageRecognition,

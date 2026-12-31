@@ -67,6 +67,7 @@ async function runOnePage(
   route: RouteConfig | null,
   page: number,
 ): Promise<PageRun> {
+  let reextracts = 0;
   for (let guard = 0; guard < 8; guard += 1) {
     if (ingestCancelled(input.signal)) {
       return { kind: "halt", error: { code: "cancelled", retryable: false } };
@@ -86,6 +87,18 @@ async function runOnePage(
     if (ran.kind === "halt") {
       emit(deps, input.documentId, page, decided.value, "stopped");
       return ran;
+    }
+    if (ran.kind === "reextract") {
+      // 单页最多回退重提 1 次；再缺图按 page_failed，避免极端环境死循环。
+      if (reextracts >= 1) {
+        emit(deps, input.documentId, page, decided.value, "failed");
+        return {
+          kind: "page",
+          page: { page, status: "failed", retryable: true },
+        };
+      }
+      reextracts += 1;
+      continue;
     }
     if (ran.kind === "page_done") {
       emit(deps, input.documentId, page, decided.value, "succeeded");

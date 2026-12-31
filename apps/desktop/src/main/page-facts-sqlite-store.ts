@@ -23,6 +23,7 @@ export function createPageFactsSqliteStore(
   storage: AppStorage,
 ): PageFactsSqliteStore {
   storage.execute(factsTableSql());
+  resetUnfinishedExtracted(storage);
   const images = new Map<string, ExtractedPage["image"]>();
   return {
     read: (documentId, page) => readFacts(storage, documentId, page),
@@ -30,6 +31,8 @@ export function createPageFactsSqliteStore(
       writeExtracted(storage, images, documentId, extracted),
     readExtracted: (documentId, page) =>
       readExtracted(storage, images, documentId, page),
+    clearExtracted: (documentId, page) =>
+      clearExtracted(storage, images, documentId, page),
     writeRecognition: (documentId, recognition) =>
       writeRecognition(storage, documentId, recognition),
     readRecognition: (documentId, page) =>
@@ -52,11 +55,53 @@ export function createPageFactsSqliteStore(
       patchFacts(storage, documentId, page, translationPatch(status)),
     dropDocument(documentId) {
       dropDocumentImages(images, documentId);
+      resetUnfinishedExtracted(storage, documentId);
     },
     dropAll() {
       images.clear();
+      resetUnfinishedExtracted(storage);
     },
   };
+}
+
+function clearExtracted(
+  storage: AppStorage,
+  images: Map<string, ExtractedPage["image"]>,
+  documentId: string,
+  page: number,
+): IngestResult<void> {
+  return mutate(documentId, page, () => {
+    images.delete(pageKey(documentId, page));
+    const current = loadOrEmpty(storage, documentId, page);
+    upsert(storage, documentId, page, {
+      facts: { ...current, extracted: false, page },
+      textLayerJson: jsonColumn(storage, documentId, page, "text_layer_json"),
+      recognitionJson: jsonColumn(
+        storage,
+        documentId,
+        page,
+        "recognition_json",
+      ),
+    });
+  });
+}
+
+function resetUnfinishedExtracted(
+  storage: AppStorage,
+  documentId?: string,
+): void {
+  if (documentId === undefined) {
+    storage.execute(
+      `UPDATE ing_page_facts SET extracted = 0
+       WHERE adopted = 0 AND extracted = 1`,
+    );
+    return;
+  }
+  storage.execute(
+    `UPDATE ing_page_facts SET extracted = 0
+     WHERE document_id = ? AND adopted = 0 AND extracted = 1`,
+    [documentId],
+  );
 }
 
 function writeExtracted(

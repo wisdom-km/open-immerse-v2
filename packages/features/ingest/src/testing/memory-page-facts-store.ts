@@ -29,6 +29,15 @@ export function createMemoryPageFactsStore(): PageFactsStore {
     readExtracted(documentId, page) {
       return { ok: true, value: extracted.get(key(documentId, page)) ?? null };
     },
+    clearExtracted(documentId, page) {
+      extracted.delete(key(documentId, page));
+      const current = facts.get(key(documentId, page)) ?? empty(page);
+      facts.set(key(documentId, page), {
+        ...current,
+        extracted: false,
+      });
+      return { ok: true, value: undefined };
+    },
     writeRecognition(documentId, recognition) {
       recognized.set(key(documentId, recognition.page), recognition);
       const current =
