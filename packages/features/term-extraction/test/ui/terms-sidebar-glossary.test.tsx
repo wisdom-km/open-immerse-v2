@@ -100,6 +100,7 @@ it("opens detail, jumps, adds, and reports glossary conflicts", async () => {
   });
   fireEvent.click(screen.getByRole("button", { name: "加入术语表" }));
   expect(await screen.findByText("术语表里已有译名：查询")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "修改译名" })).toBeTruthy();
   expect(client.addGlossaryEntry).toHaveBeenCalledWith({
     source: "query",
     target: "询问",
@@ -194,7 +195,9 @@ it("moves with arrows and ignores keys while typing or composing", async () => {
   await screen.findByText("alpha");
   const sidebar = screen.getByRole("complementary", { name: "术语" });
   fireEvent.keyDown(sidebar, { key: "ArrowDown" });
-  fireEvent.keyDown(sidebar, { key: "Enter" });
+  const list = screen.getByRole("list", { name: "术语列表" });
+  list.focus();
+  fireEvent.keyDown(list, { key: "Enter" });
   expect(
     await screen.findByRole("button", { name: "跳到首次出现" }),
   ).toBeTruthy();

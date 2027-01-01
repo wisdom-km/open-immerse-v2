@@ -60,10 +60,23 @@ function ok<T>(value: T): Promise<Ok<T>> {
   return Promise.resolve({ ok: true, value });
 }
 
+const FAIL = {
+  ok: false as const,
+  error: { code: "not_found" as const, retryable: false as const },
+};
+
 export function fakeClient(options: {
   readonly state: TermsState;
   readonly glossary?: readonly GlossaryEntry[];
   readonly addResult?: GlossaryAddResult;
+  readonly failAdd?: boolean;
+  readonly failUpdate?: boolean;
+  readonly failDelete?: boolean;
+  readonly failList?: boolean;
+  readonly throwAdd?: boolean;
+  readonly getForDocument?: (
+    documentId: string,
+  ) => Promise<{ ok: true; value: TermsState }>;
 }): TermsClient & {
   emit: (state: TermsState) => void;
   setState: (state: TermsState) => void;
@@ -72,7 +85,12 @@ export function fakeClient(options: {
   let glossary = [...(options.glossary ?? [])];
   const listeners = new Set<(payload: TermsChangedPayload) => void>();
   const client = {
-    get: vi.fn(() => ok(state)),
+    get: vi.fn((input: { documentId: string }) => {
+      if (options.getForDocument !== undefined) {
+        return options.getForDocument(input.documentId);
+      }
+      return ok(state);
+    }),
     answerExtractionConsent: vi.fn(
       (input: { decision: "cancel" | "once" | "always_vendor" }) => {
         if (input.decision === "cancel") {
@@ -91,21 +109,26 @@ export function fakeClient(options: {
       },
     ),
     retry: vi.fn(() => ok({ jobId: jobId("job-1") })),
-    listGlossary: vi.fn(() => ok(glossary)),
-    addGlossaryEntry: vi.fn(() =>
-      ok(
+    listGlossary: vi.fn(() =>
+      options.failList === true ? Promise.resolve(FAIL) : ok(glossary),
+    ),
+    addGlossaryEntry: vi.fn(() => {
+      if (options.throwAdd === true) {
+        return Promise.reject(new Error("ipc"));
+      }
+      if (options.failAdd === true) {
+        return Promise.resolve(FAIL);
+      }
+      return ok(
         options.addResult ?? {
           kind: "added" as const,
           entry: { source: "alpha", target: "译名" },
         },
-      ),
-    ),
+      );
+    }),
     updateGlossaryEntry: vi.fn((entry: GlossaryEntry) => {
-      if (entry.target.trim() === "") {
-        return Promise.resolve({
-          ok: false as const,
-          error: { code: "not_found" as const, retryable: false as const },
-        });
+      if (options.failUpdate === true || entry.target.trim() === "") {
+        return Promise.resolve(FAIL);
       }
       glossary = glossary.map((item) =>
         item.source === entry.source ? entry : item,
@@ -113,6 +136,9 @@ export function fakeClient(options: {
       return ok(entry);
     }),
     deleteGlossaryEntry: vi.fn((input: { source: string }) => {
+      if (options.failDelete === true) {
+        return Promise.resolve(FAIL);
+      }
       glossary = glossary.filter((item) => item.source !== input.source);
       state = {
         ...state,

@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -10,13 +11,19 @@ import type { DocTerm } from "@oi/contracts";
 
 import { sortDocTerms } from "../pure.js";
 import { ConsentDialog } from "./consent-dialog.js";
-import { TERMS_BLANK_TARGET, TERMS_CLOSE, TERMS_TITLE } from "./copy.js";
+import {
+  TERMS_BLANK_TARGET,
+  TERMS_CLOSE,
+  TERMS_DELETE_FAILED,
+  TERMS_TITLE,
+} from "./copy.js";
 import { DeleteConfirmDialog } from "./delete-confirm-dialog.js";
 import {
   matchesFilter,
   matchesScope,
   type GlossaryScopeFilter,
 } from "./display.js";
+import { saveGlossaryChange } from "./glossary-save.js";
 import { isImeEvent, isTypingTarget } from "./keyboard.js";
 import { handleSidebarKey } from "./sidebar-keys.js";
 import { StatusBanner } from "./status-banner.js";
@@ -24,12 +31,17 @@ import { TermDetail } from "./term-detail.js";
 import type { TermsSidebarProps } from "./terms-client.js";
 import { TermsList, type TermSortChoice } from "./terms-list.js";
 import {
+  findGlossaryEntry,
   glossaryNote,
   glossaryTarget,
   useTermsSession,
 } from "./use-terms-session.js";
 
 export function TermsSidebar(props: TermsSidebarProps): ReactElement {
+  return <TermsSidebarBody key={props.documentId} {...props} />;
+}
+
+function TermsSidebarBody(props: TermsSidebarProps): ReactElement {
   const session = useTermsSession(props.client, props.documentId);
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<GlossaryScopeFilter>("all");
@@ -37,6 +49,7 @@ export function TermsSidebar(props: TermsSidebarProps): ReactElement {
   const [openId, setOpenId] = useState<string | undefined>(undefined);
   const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
   const [adding, setAdding] = useState(false);
+  const [editingExisting, setEditingExisting] = useState(false);
   const [target, setTarget] = useState("");
   const [note, setNote] = useState("");
   const [formError, setFormError] = useState<string | undefined>(undefined);
@@ -44,7 +57,11 @@ export function TermsSidebar(props: TermsSidebarProps): ReactElement {
     undefined,
   );
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | undefined>(undefined);
   const filterRef = useRef<HTMLInputElement | null>(null);
+  const backRef = useRef<HTMLButtonElement | null>(null);
+  const deleteRef = useRef<HTMLButtonElement | null>(null);
+  const formDirty = useRef(false);
   const terms = session.state?.terms ?? [];
   const visible = useMemo(() => {
     const filtered = terms.filter(
@@ -54,10 +71,38 @@ export function TermsSidebar(props: TermsSidebarProps): ReactElement {
   }, [terms, query, scope, sort]);
   const openTerm = terms.find((term) => term.termId === openId);
 
+  useEffect(() => {
+    if (openId !== undefined) {
+      backRef.current?.focus();
+    }
+  }, [openId]);
+
+  useEffect(() => {
+    if (openTerm === undefined || formDirty.current) {
+      return;
+    }
+    setTarget(glossaryTarget(session.glossary, openTerm));
+    setNote(glossaryNote(session.glossary, openTerm));
+  }, [openTerm, session.glossary]);
+
+  const closeDetail = (): void => {
+    const id = selectedId;
+    setOpenId(undefined);
+    setAdding(false);
+    setEditingExisting(false);
+    setFormError(undefined);
+    setConflictTarget(undefined);
+    queueMicrotask(() => {
+      focusTermRow(id);
+    });
+  };
+
   const openDetail = (term: DocTerm): void => {
+    formDirty.current = false;
     setOpenId(term.termId);
     setSelectedId(term.termId);
     setAdding(false);
+    setEditingExisting(false);
     setFormError(undefined);
     setConflictTarget(undefined);
     setTarget(glossaryTarget(session.glossary, term));
@@ -68,51 +113,62 @@ export function TermsSidebar(props: TermsSidebarProps): ReactElement {
     term: DocTerm,
     nextTarget: string,
   ): Promise<void> => {
-    if (nextTarget.trim() === "") {
+    const updating = term.inGlossary || editingExisting;
+    let glossary = session.glossary;
+    if (updating && findGlossaryEntry(glossary, term) === undefined) {
+      glossary = await session.reload();
+    }
+    const saved = await saveGlossaryChange({
+      client: props.client,
+      term,
+      glossary,
+      target: nextTarget,
+      note: formDirty.current ? note : glossaryNote(glossary, term) || note,
+      updating,
+    });
+    if (saved.kind === "blank") {
       setFormError(TERMS_BLANK_TARGET);
       return;
     }
-    setFormError(undefined);
-    if (term.inGlossary) {
-      const updated = await props.client.updateGlossaryEntry({
-        source: term.surface,
-        target: nextTarget.trim(),
-        ...(note.trim() === "" ? {} : { note: note.trim() }),
-      });
-      if (!updated.ok) {
-        setFormError(TERMS_BLANK_TARGET);
-        return;
-      }
-      session.markRetranslate();
+    if (saved.kind === "failed") {
+      setFormError(saved.message);
+      return;
+    }
+    if (saved.kind === "conflict") {
+      setConflictTarget(saved.existingTarget);
+      formDirty.current = false;
       await session.reload();
       return;
     }
-    const added = await props.client.addGlossaryEntry({
-      source: term.surface,
-      target: nextTarget.trim(),
-    });
-    if (!added.ok) {
-      setFormError(TERMS_BLANK_TARGET);
-      return;
-    }
-    if (added.value.kind === "conflict") {
-      setConflictTarget(added.value.existingTarget);
-      return;
-    }
     setAdding(false);
+    setEditingExisting(false);
+    setConflictTarget(undefined);
+    setFormError(undefined);
     session.markRetranslate();
     await session.reload();
   };
 
   const confirmDelete = async (term: DocTerm): Promise<void> => {
-    const deleted = await props.client.deleteGlossaryEntry({
-      source: term.surface,
-    });
-    setDeleting(false);
-    if (deleted.ok) {
-      session.markRetranslate();
-      await session.reload();
+    try {
+      const found = findGlossaryEntry(session.glossary, term);
+      const deleted = await props.client.deleteGlossaryEntry({
+        source: found?.source ?? term.surface,
+      });
+      if (!deleted.ok) {
+        setDeleteError(TERMS_DELETE_FAILED);
+        return;
+      }
+    } catch {
+      setDeleteError(TERMS_DELETE_FAILED);
+      return;
     }
+    setDeleting(false);
+    setDeleteError(undefined);
+    session.markRetranslate();
+    await session.reload();
+    queueMicrotask(() => {
+      backRef.current?.focus();
+    });
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
@@ -127,9 +183,7 @@ export function TermsSidebar(props: TermsSidebarProps): ReactElement {
       consent: session.state?.status === "needs_consent",
       setSelectedId,
       openDetail,
-      closeDetail: () => {
-        setOpenId(undefined);
-      },
+      closeDetail,
       onClose: props.onClose,
     });
   };
@@ -162,6 +216,9 @@ export function TermsSidebar(props: TermsSidebarProps): ReactElement {
           }
         }}
       />
+      {session.glossaryError !== undefined ? (
+        <p role="status">{session.glossaryError}</p>
+      ) : null}
       {openTerm === undefined ? (
         <TermsList
           terms={visible}
@@ -184,14 +241,15 @@ export function TermsSidebar(props: TermsSidebarProps): ReactElement {
         <TermDetail
           term={openTerm}
           adding={adding}
+          editingExisting={editingExisting}
           target={target}
           note={note}
           formError={formError}
           conflictTarget={conflictTarget}
           retranslate={session.retranslate}
-          onBack={() => {
-            setOpenId(undefined);
-          }}
+          backRef={backRef}
+          deleteRef={deleteRef}
+          onBack={closeDetail}
           onJump={() => {
             props.onJumpToPage(openTerm.firstOccurrence.page);
           }}
@@ -204,12 +262,29 @@ export function TermsSidebar(props: TermsSidebarProps): ReactElement {
             setTarget(openTerm.translation);
             void saveGlossary(openTerm, openTerm.translation);
           }}
-          onTarget={setTarget}
-          onNote={setNote}
+          onEditConflict={() => {
+            formDirty.current = false;
+            setEditingExisting(true);
+            setAdding(true);
+            setTarget(
+              conflictTarget ?? glossaryTarget(session.glossary, openTerm),
+            );
+            setNote(glossaryNote(session.glossary, openTerm));
+            setFormError(undefined);
+          }}
+          onTarget={(value) => {
+            formDirty.current = true;
+            setTarget(value);
+          }}
+          onNote={(value) => {
+            formDirty.current = true;
+            setNote(value);
+          }}
           onSave={() => {
             void saveGlossary(openTerm, target);
           }}
           onAskDelete={() => {
+            setDeleteError(undefined);
             setDeleting(true);
           }}
         />
@@ -231,8 +306,13 @@ export function TermsSidebar(props: TermsSidebarProps): ReactElement {
       {deleting && openTerm !== undefined ? (
         <DeleteConfirmDialog
           surface={openTerm.surface}
+          error={deleteError}
           onCancel={() => {
             setDeleting(false);
+            setDeleteError(undefined);
+            queueMicrotask(() => {
+              deleteRef.current?.focus();
+            });
           }}
           onConfirm={() => {
             void confirmDelete(openTerm);
@@ -241,4 +321,14 @@ export function TermsSidebar(props: TermsSidebarProps): ReactElement {
       ) : null}
     </aside>
   );
+}
+
+function focusTermRow(termId: string | undefined): void {
+  if (termId === undefined) {
+    return;
+  }
+  const node = document.querySelector(`[data-term-id="${CSS.escape(termId)}"]`);
+  if (node instanceof HTMLElement) {
+    node.focus();
+  }
 }

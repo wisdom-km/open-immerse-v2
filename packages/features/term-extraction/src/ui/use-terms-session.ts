@@ -2,15 +2,17 @@ import { useEffect, useRef, useState } from "react";
 
 import type { DocTerm, GlossaryEntry, TermsState } from "@oi/contracts";
 
-import { TERMS_LOAD_FAILED } from "./copy.js";
+import { normalizeTermKey } from "../pure.js";
+import { TERMS_GLOSSARY_LOAD_FAILED, TERMS_LOAD_FAILED } from "./copy.js";
 import type { TermsClient } from "./terms-client.js";
 
 export type TermsSession = {
   readonly state: TermsState | undefined;
   readonly loadError: string | undefined;
+  readonly glossaryError: string | undefined;
   readonly glossary: readonly GlossaryEntry[];
   readonly retranslate: boolean;
-  reload: () => Promise<void>;
+  reload: () => Promise<readonly GlossaryEntry[]>;
   markRetranslate: () => void;
   startExtract: () => Promise<void>;
   answerConsent: (
@@ -22,11 +24,15 @@ async function readState(
   client: TermsClient,
   documentId: string,
 ): Promise<TermsState | undefined> {
-  const result = await client.get({ documentId });
-  if (!result.ok) {
+  try {
+    const result = await client.get({ documentId });
+    if (!result.ok) {
+      return undefined;
+    }
+    return result.value;
+  } catch {
     return undefined;
   }
-  return result.value;
 }
 
 export function useTermsSession(
@@ -35,22 +41,38 @@ export function useTermsSession(
 ): TermsSession {
   const [state, setState] = useState<TermsState | undefined>(undefined);
   const [loadError, setLoadError] = useState<string | undefined>(undefined);
+  const [glossaryError, setGlossaryError] = useState<string | undefined>(
+    undefined,
+  );
   const [glossary, setGlossary] = useState<readonly GlossaryEntry[]>([]);
   const [retranslate, setRetranslate] = useState(false);
   const startedIdle = useRef<string | undefined>(undefined);
 
-  const reload = async (): Promise<void> => {
+  const readGlossary = async (): Promise<readonly GlossaryEntry[]> => {
+    try {
+      const listed = await client.listGlossary({ documentId });
+      if (!listed.ok) {
+        setGlossaryError(TERMS_GLOSSARY_LOAD_FAILED);
+        return [];
+      }
+      setGlossaryError(undefined);
+      setGlossary(listed.value);
+      return listed.value;
+    } catch {
+      setGlossaryError(TERMS_GLOSSARY_LOAD_FAILED);
+      return [];
+    }
+  };
+
+  const reload = async (): Promise<readonly GlossaryEntry[]> => {
     const next = await readState(client, documentId);
     if (next === undefined) {
       setLoadError(TERMS_LOAD_FAILED);
-      return;
+      return [];
     }
     setLoadError(undefined);
     setState(next);
-    const listed = await client.listGlossary({ documentId });
-    if (listed.ok) {
-      setGlossary(listed.value);
-    }
+    return await readGlossary();
   };
 
   const startExtract = async (): Promise<void> => {
@@ -78,6 +100,10 @@ export function useTermsSession(
   useEffect(() => {
     startedIdle.current = undefined;
     setRetranslate(false);
+    setState(undefined);
+    setGlossary([]);
+    setLoadError(undefined);
+    setGlossaryError(undefined);
     const boot = async (): Promise<void> => {
       const next = await readState(client, documentId);
       if (next === undefined) {
@@ -86,10 +112,7 @@ export function useTermsSession(
       }
       setLoadError(undefined);
       setState(next);
-      const listed = await client.listGlossary({ documentId });
-      if (listed.ok) {
-        setGlossary(listed.value);
-      }
+      await readGlossary();
       if (next.status === "idle" && startedIdle.current !== documentId) {
         startedIdle.current = documentId;
         await client.retry({ documentId });
@@ -110,6 +133,7 @@ export function useTermsSession(
   return {
     state,
     loadError,
+    glossaryError,
     glossary,
     retranslate,
     reload,
@@ -121,19 +145,26 @@ export function useTermsSession(
   };
 }
 
+export function findGlossaryEntry(
+  glossary: readonly GlossaryEntry[],
+  term: DocTerm,
+): GlossaryEntry | undefined {
+  const key = normalizeTermKey(term.surface);
+  return glossary.find((entry) => normalizeTermKey(entry.source) === key);
+}
+
 export function glossaryNote(
   glossary: readonly GlossaryEntry[],
   term: DocTerm,
 ): string {
-  const found = glossary.find((entry) => entry.source === term.surface);
-  return found?.note ?? "";
+  return findGlossaryEntry(glossary, term)?.note ?? "";
 }
 
 export function glossaryTarget(
   glossary: readonly GlossaryEntry[],
   term: DocTerm,
 ): string {
-  const found = glossary.find((entry) => entry.source === term.surface);
+  const found = findGlossaryEntry(glossary, term);
   if (found !== undefined) {
     return found.target;
   }

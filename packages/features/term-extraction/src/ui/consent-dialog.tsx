@@ -57,7 +57,17 @@ export function ConsentDialog(props: {
         <button type="button" onClick={props.onAlways}>
           {TERMS_CONSENT_ALWAYS}
         </button>
-        <button type="button" onClick={props.onOnce}>
+        <button
+          type="button"
+          className="oi-terms-primary"
+          data-primary="true"
+          style={{
+            background: "var(--oi-accent, #2A6670)",
+            color: "var(--oi-on-accent, #FFFFFF)",
+            fontWeight: 600,
+          }}
+          onClick={props.onOnce}
+        >
           {TERMS_CONSENT_ONCE}
         </button>
       </div>

@@ -10,6 +10,7 @@ import { NativeDialog } from "./native-dialog.js";
 
 export function DeleteConfirmDialog(props: {
   readonly surface: string;
+  readonly error: string | undefined;
   readonly onCancel: () => void;
   readonly onConfirm: () => void;
 }): ReactElement {
@@ -21,6 +22,7 @@ export function DeleteConfirmDialog(props: {
     <NativeDialog labelledBy="oi-terms-delete-title" onCancel={props.onCancel}>
       <h2 id="oi-terms-delete-title">{TERMS_DELETE_TITLE}</h2>
       <p>{deletePrompt(props.surface)}</p>
+      {props.error !== undefined ? <p role="status">{props.error}</p> : null}
       <div>
         <button ref={cancelRef} type="button" onClick={props.onCancel}>
           {TERMS_CANCEL}

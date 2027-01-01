@@ -15,6 +15,7 @@ export function TermsRow(props: {
     <li>
       <button
         type="button"
+        data-term-id={term.termId}
         aria-current={props.selected ? "true" : undefined}
         onClick={props.onOpen}
       >

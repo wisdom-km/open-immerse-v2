@@ -89,7 +89,7 @@ export function TermsList(props: {
       {props.terms.length === 0 ? (
         <p>{TERMS_EMPTY}</p>
       ) : (
-        <ul>
+        <ul data-terms-list="" tabIndex={0} aria-label="术语列表">
           {props.terms.map((term) => (
             <TermsRow
               key={term.termId}

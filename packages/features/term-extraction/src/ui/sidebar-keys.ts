@@ -29,6 +29,9 @@ export function handleSidebarKey(
     return;
   }
   if (event.key === "Enter") {
+    if (!isTermsListContainer(event.target)) {
+      return;
+    }
     openSelected(event, ctx);
     return;
   }
@@ -42,6 +45,10 @@ export function handleSidebarKey(
       ctx.onClose();
     }
   }
+}
+
+function isTermsListContainer(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement && target.matches("[data-terms-list]");
 }
 
 function openSelected(
@@ -64,5 +71,13 @@ function moveSelection(delta: number, ctx: SidebarKeyContext): void {
   const term = ctx.visible[index];
   if (term !== undefined) {
     ctx.setSelectedId(term.termId);
+    focusTermRow(term.termId);
+  }
+}
+
+function focusTermRow(termId: string): void {
+  const node = document.querySelector(`[data-term-id="${CSS.escape(termId)}"]`);
+  if (node instanceof HTMLElement) {
+    node.focus();
   }
 }
