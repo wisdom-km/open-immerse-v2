@@ -239,6 +239,14 @@ it("disables 术语 until a PDF view shape is committed", async () => {
     expect(shell.scripts.at(-1)).toBe(
       'window.dispatchEvent(new Event("oi-view-terms"))',
     );
+    await report(started.handlers, "none", 2);
+    await control.task;
+    const left = walk(shell.template).find((item) => item.label === "术语");
+    expect(left?.enabled).toBe(false);
+    void left?.click?.();
+    expect(shell.scripts.at(-1)).toBe(
+      'window.dispatchEvent(new Event("oi-view-terms"))',
+    );
   } finally {
     started.close();
   }

@@ -17,8 +17,9 @@ import { flushSync } from "react-dom";
 
 import type { ReaderViewSlot } from "./reader-view-report.js";
 import { viewTermsEvent } from "./shell-events.js";
-import { desktopTermsClient } from "./terms-client.js";
+import { cancelDesktopExtraction, desktopTermsClient } from "./terms-client.js";
 import { useTermsDialogGuard } from "./terms-dialog-guard.js";
+import { useTermsEscape } from "./terms-escape.js";
 
 export function ReaderTermsScreen(props: {
   readonly id: string;
@@ -33,9 +34,12 @@ export function ReaderTermsScreen(props: {
   readonly onOpenAiSettings: () => void;
 }): ReactElement {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [termsEpoch, setTermsEpoch] = useState(0);
+  const [cancelError, setCancelError] = useState<string | undefined>(undefined);
   const jumpRef = useRef<ReaderJumpHandle | undefined>(undefined);
   const termsClient = useMemo(() => desktopTermsClient(), []);
   const settingsOpen = props.settingsOpen;
+  const wasSettingsOpen = useRef(settingsOpen);
   useTermsDialogGuard();
   const toggleSidebar = useCallback(() => {
     if (settingsOpen) {
@@ -46,6 +50,27 @@ export function ReaderTermsScreen(props: {
   const closeSidebar = useCallback(() => {
     setSidebarOpen(false);
   }, []);
+  useTermsEscape({ settingsOpen, sidebarOpen, closeSidebar });
+  useEffect(() => {
+    const opened = wasSettingsOpen.current && !settingsOpen;
+    wasSettingsOpen.current = settingsOpen;
+    if (opened && sidebarOpen) {
+      setTermsEpoch((epoch) => epoch + 1);
+    }
+  }, [settingsOpen, sidebarOpen]);
+  const cancelExtraction = useCallback(
+    async (jobId: string) => {
+      setCancelError(undefined);
+      const result = await cancelDesktopExtraction({
+        documentId: props.id,
+        jobId,
+      });
+      if (!result.ok) {
+        setCancelError("没有取消抽取");
+      }
+    },
+    [props.id, termsClient],
+  );
   const bindJump = useCallback((handle: ReaderJumpHandle | undefined) => {
     jumpRef.current = handle;
   }, []);
@@ -75,15 +100,22 @@ export function ReaderTermsScreen(props: {
       sidebarToggleLabel="术语"
       onBindJump={bindJump}
       renderSidebar={() => (
-        <TermsSidebar
-          client={termsClient}
-          documentId={props.id}
-          onJumpToPage={(page) => {
-            jumpRef.current?.jumpToPage(page);
-          }}
-          onOpenAiSettings={props.onOpenAiSettings}
-          onClose={closeSidebar}
-        />
+        <>
+          {cancelError === undefined ? null : (
+            <p role="status">{cancelError}</p>
+          )}
+          <TermsSidebar
+            key={`${props.id}:${String(termsEpoch)}`}
+            client={termsClient}
+            documentId={props.id}
+            onJumpToPage={(page) => {
+              jumpRef.current?.jumpToPage(page);
+            }}
+            onOpenAiSettings={props.onOpenAiSettings}
+            onClose={closeSidebar}
+            onCancelExtraction={cancelExtraction}
+          />
+        </>
       )}
     />
   );

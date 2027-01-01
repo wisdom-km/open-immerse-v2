@@ -61,6 +61,7 @@ it("registers one handle for each exposed library command", () => {
     "shell.reportViewMenu",
     "terms.addGlossaryEntry",
     "terms.answerExtractionConsent",
+    "terms.cancelExtraction",
     "terms.deleteGlossaryEntry",
     "terms.get",
     "terms.listGlossary",

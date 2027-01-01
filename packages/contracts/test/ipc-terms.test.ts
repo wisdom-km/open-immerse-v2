@@ -5,6 +5,7 @@ import type { IpcCommandDescriptor } from "../src/ipc/descriptor.js";
 import {
   addGlossaryEntry,
   answerExtractionConsent,
+  cancelExtraction,
   deleteGlossaryEntry,
   getTerms,
   listGlossary,
@@ -61,6 +62,7 @@ it("lists the M4 terms channels", () => {
     | "terms.get"
     | "terms.answerExtractionConsent"
     | "terms.retry"
+    | "terms.cancelExtraction"
     | "terms.listGlossary"
     | "terms.addGlossaryEntry"
     | "terms.updateGlossaryEntry"
@@ -71,6 +73,7 @@ it("lists the M4 terms channels", () => {
     "terms.get",
     "terms.answerExtractionConsent",
     "terms.retry",
+    "terms.cancelExtraction",
     "terms.listGlossary",
     "terms.addGlossaryEntry",
     "terms.updateGlossaryEntry",
@@ -84,6 +87,7 @@ it("matches command descriptor shapes", () => {
     getTerms,
     answerExtractionConsent,
     retryExtraction,
+    cancelExtraction,
     listGlossary,
     addGlossaryEntry,
     updateGlossaryEntry,

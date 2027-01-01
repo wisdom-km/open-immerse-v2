@@ -405,72 +405,62 @@ export type OiError<Channel extends string> =
                                                                                   | "sender_rejected"
                                                                                   | "invalid_payload"
                                                                                   | "handler_threw"
-                                                                              : Channel extends "terms.deleteGlossaryEntry"
+                                                                              : Channel extends "terms.cancelExtraction"
                                                                                 ?
                                                                                     | "not_found"
                                                                                     | "sender_rejected"
                                                                                     | "invalid_payload"
                                                                                     | "handler_threw"
-                                                                                : Channel extends "terms.get"
+                                                                                : Channel extends "terms.deleteGlossaryEntry"
                                                                                   ?
                                                                                       | "not_found"
                                                                                       | "sender_rejected"
                                                                                       | "invalid_payload"
                                                                                       | "handler_threw"
-                                                                                  : Channel extends "terms.listGlossary"
+                                                                                  : Channel extends "terms.get"
                                                                                     ?
                                                                                         | "not_found"
                                                                                         | "sender_rejected"
                                                                                         | "invalid_payload"
                                                                                         | "handler_threw"
-                                                                                    : Channel extends "terms.retry"
+                                                                                    : Channel extends "terms.listGlossary"
                                                                                       ?
                                                                                           | "not_found"
-                                                                                          | "provider_not_configured"
-                                                                                          | "budget_exhausted"
-                                                                                          | "budget_cap_unset"
-                                                                                          | "consent_required"
-                                                                                          | "egress_refused"
                                                                                           | "sender_rejected"
                                                                                           | "invalid_payload"
                                                                                           | "handler_threw"
-                                                                                      : Channel extends "terms.updateGlossaryEntry"
+                                                                                      : Channel extends "terms.retry"
                                                                                         ?
                                                                                             | "not_found"
+                                                                                            | "provider_not_configured"
+                                                                                            | "budget_exhausted"
+                                                                                            | "budget_cap_unset"
+                                                                                            | "consent_required"
+                                                                                            | "egress_refused"
                                                                                             | "sender_rejected"
                                                                                             | "invalid_payload"
                                                                                             | "handler_threw"
-                                                                                        : Channel extends "translation.cancelDocument"
+                                                                                        : Channel extends "terms.updateGlossaryEntry"
                                                                                           ?
                                                                                               | "not_found"
                                                                                               | "sender_rejected"
                                                                                               | "invalid_payload"
                                                                                               | "handler_threw"
-                                                                                          : Channel extends "translation.getBlocks"
+                                                                                          : Channel extends "translation.cancelDocument"
                                                                                             ?
                                                                                                 | "not_found"
-                                                                                                | "revision_stale"
-                                                                                                | "rejected"
                                                                                                 | "sender_rejected"
                                                                                                 | "invalid_payload"
                                                                                                 | "handler_threw"
-                                                                                            : Channel extends "translation.retranslateBlock"
+                                                                                            : Channel extends "translation.getBlocks"
                                                                                               ?
                                                                                                   | "not_found"
-                                                                                                  | "provider_not_configured"
-                                                                                                  | "budget_exhausted"
-                                                                                                  | "budget_cap_unset"
-                                                                                                  | "consent_required"
-                                                                                                  | "egress_refused"
                                                                                                   | "revision_stale"
-                                                                                                  | "block_not_translatable"
-                                                                                                  | "already_retranslating"
-                                                                                                  | "cancelled"
                                                                                                   | "rejected"
                                                                                                   | "sender_rejected"
                                                                                                   | "invalid_payload"
                                                                                                   | "handler_threw"
-                                                                                              : Channel extends "translation.startDocument"
+                                                                                              : Channel extends "translation.retranslateBlock"
                                                                                                 ?
                                                                                                     | "not_found"
                                                                                                     | "provider_not_configured"
@@ -479,10 +469,26 @@ export type OiError<Channel extends string> =
                                                                                                     | "consent_required"
                                                                                                     | "egress_refused"
                                                                                                     | "revision_stale"
+                                                                                                    | "block_not_translatable"
+                                                                                                    | "already_retranslating"
+                                                                                                    | "cancelled"
+                                                                                                    | "rejected"
                                                                                                     | "sender_rejected"
                                                                                                     | "invalid_payload"
                                                                                                     | "handler_threw"
-                                                                                                : never;
+                                                                                                : Channel extends "translation.startDocument"
+                                                                                                  ?
+                                                                                                      | "not_found"
+                                                                                                      | "provider_not_configured"
+                                                                                                      | "budget_exhausted"
+                                                                                                      | "budget_cap_unset"
+                                                                                                      | "consent_required"
+                                                                                                      | "egress_refused"
+                                                                                                      | "revision_stale"
+                                                                                                      | "sender_rejected"
+                                                                                                      | "invalid_payload"
+                                                                                                      | "handler_threw"
+                                                                                                  : never;
 
 declare global {
   interface Window {
@@ -1590,6 +1596,290 @@ declare global {
             | { readonly code: "budget_cap_unset"; readonly retryable: false }
             | { readonly code: "consent_required"; readonly retryable: false }
             | { readonly code: "egress_refused"; readonly retryable: false }
+            | { readonly code: "sender_rejected"; readonly retryable: false }
+            | { readonly code: "invalid_payload"; readonly retryable: false }
+            | { readonly code: "handler_threw"; readonly retryable: true }
+          >
+        >;
+        /** idempotent: false */
+        cancelExtraction(
+          input: Readonly<{ documentId: string; jobId: string }>,
+        ): Promise<
+          Result<
+            Readonly<
+              | Readonly<{
+                  status: "not_configured";
+                  terms: readonly Readonly<{
+                    definition?: Readonly<{
+                      blockId: string;
+                      page: number;
+                      text: string;
+                    }>;
+                    domain: Readonly<{
+                      id: string;
+                      name: string;
+                      source: "llm" | "user";
+                    }> | null;
+                    firstOccurrence: Readonly<{
+                      blockId: string;
+                      page: number;
+                      sourceBlockId: string;
+                    }>;
+                    inGlossary: boolean;
+                    keepOriginal: boolean;
+                    occurrences: number;
+                    surface: string;
+                    termId: string;
+                    translation: string | null;
+                    variants: readonly string[];
+                  }>[];
+                }>
+              | Readonly<{
+                  quote: Readonly<{
+                    estCost: number | "unknown";
+                    estRequests: number;
+                    estTokens: number;
+                    model: string;
+                    monthRemaining: number | null;
+                    perPaperCap: number | null;
+                    sends: "text_layer_only";
+                    vendorId: string;
+                    wouldExceed: null | "per_paper" | "monthly";
+                  }>;
+                  status: "needs_consent";
+                  terms: readonly Readonly<{
+                    definition?: Readonly<{
+                      blockId: string;
+                      page: number;
+                      text: string;
+                    }>;
+                    domain: Readonly<{
+                      id: string;
+                      name: string;
+                      source: "llm" | "user";
+                    }> | null;
+                    firstOccurrence: Readonly<{
+                      blockId: string;
+                      page: number;
+                      sourceBlockId: string;
+                    }>;
+                    inGlossary: boolean;
+                    keepOriginal: boolean;
+                    occurrences: number;
+                    surface: string;
+                    termId: string;
+                    translation: string | null;
+                    variants: readonly string[];
+                  }>[];
+                }>
+              | Readonly<{
+                  quote: Readonly<{
+                    estCost: number | "unknown";
+                    estRequests: number;
+                    estTokens: number;
+                    model: string;
+                    monthRemaining: number | null;
+                    perPaperCap: number | null;
+                    sends: "text_layer_only";
+                    vendorId: string;
+                    wouldExceed: null | "per_paper" | "monthly";
+                  }>;
+                  status: "blocked_budget";
+                  terms: readonly Readonly<{
+                    definition?: Readonly<{
+                      blockId: string;
+                      page: number;
+                      text: string;
+                    }>;
+                    domain: Readonly<{
+                      id: string;
+                      name: string;
+                      source: "llm" | "user";
+                    }> | null;
+                    firstOccurrence: Readonly<{
+                      blockId: string;
+                      page: number;
+                      sourceBlockId: string;
+                    }>;
+                    inGlossary: boolean;
+                    keepOriginal: boolean;
+                    occurrences: number;
+                    surface: string;
+                    termId: string;
+                    translation: string | null;
+                    variants: readonly string[];
+                  }>[];
+                }>
+              | Readonly<{
+                  status: "declined";
+                  terms: readonly Readonly<{
+                    definition?: Readonly<{
+                      blockId: string;
+                      page: number;
+                      text: string;
+                    }>;
+                    domain: Readonly<{
+                      id: string;
+                      name: string;
+                      source: "llm" | "user";
+                    }> | null;
+                    firstOccurrence: Readonly<{
+                      blockId: string;
+                      page: number;
+                      sourceBlockId: string;
+                    }>;
+                    inGlossary: boolean;
+                    keepOriginal: boolean;
+                    occurrences: number;
+                    surface: string;
+                    termId: string;
+                    translation: string | null;
+                    variants: readonly string[];
+                  }>[];
+                }>
+              | Readonly<{
+                  status: "idle";
+                  terms: readonly Readonly<{
+                    definition?: Readonly<{
+                      blockId: string;
+                      page: number;
+                      text: string;
+                    }>;
+                    domain: Readonly<{
+                      id: string;
+                      name: string;
+                      source: "llm" | "user";
+                    }> | null;
+                    firstOccurrence: Readonly<{
+                      blockId: string;
+                      page: number;
+                      sourceBlockId: string;
+                    }>;
+                    inGlossary: boolean;
+                    keepOriginal: boolean;
+                    occurrences: number;
+                    surface: string;
+                    termId: string;
+                    translation: string | null;
+                    variants: readonly string[];
+                  }>[];
+                }>
+              | Readonly<{
+                  jobId: string;
+                  pagesDone: number;
+                  pagesTotal: number;
+                  spent: number | "unknown";
+                  status: "extracting";
+                  terms: readonly Readonly<{
+                    definition?: Readonly<{
+                      blockId: string;
+                      page: number;
+                      text: string;
+                    }>;
+                    domain: Readonly<{
+                      id: string;
+                      name: string;
+                      source: "llm" | "user";
+                    }> | null;
+                    firstOccurrence: Readonly<{
+                      blockId: string;
+                      page: number;
+                      sourceBlockId: string;
+                    }>;
+                    inGlossary: boolean;
+                    keepOriginal: boolean;
+                    occurrences: number;
+                    surface: string;
+                    termId: string;
+                    translation: string | null;
+                    variants: readonly string[];
+                  }>[];
+                }>
+              | Readonly<{
+                  extractorVersion: string;
+                  status: "ready";
+                  terms: readonly Readonly<{
+                    definition?: Readonly<{
+                      blockId: string;
+                      page: number;
+                      text: string;
+                    }>;
+                    domain: Readonly<{
+                      id: string;
+                      name: string;
+                      source: "llm" | "user";
+                    }> | null;
+                    firstOccurrence: Readonly<{
+                      blockId: string;
+                      page: number;
+                      sourceBlockId: string;
+                    }>;
+                    inGlossary: boolean;
+                    keepOriginal: boolean;
+                    occurrences: number;
+                    surface: string;
+                    termId: string;
+                    translation: string | null;
+                    variants: readonly string[];
+                  }>[];
+                }>
+              | Readonly<{
+                  status: "no_text_layer";
+                  terms: readonly Readonly<{
+                    definition?: Readonly<{
+                      blockId: string;
+                      page: number;
+                      text: string;
+                    }>;
+                    domain: Readonly<{
+                      id: string;
+                      name: string;
+                      source: "llm" | "user";
+                    }> | null;
+                    firstOccurrence: Readonly<{
+                      blockId: string;
+                      page: number;
+                      sourceBlockId: string;
+                    }>;
+                    inGlossary: boolean;
+                    keepOriginal: boolean;
+                    occurrences: number;
+                    surface: string;
+                    termId: string;
+                    translation: string | null;
+                    variants: readonly string[];
+                  }>[];
+                }>
+              | Readonly<{
+                  failureKind: "network" | "model_error" | "budget_exhausted";
+                  status: "failed";
+                  terms: readonly Readonly<{
+                    definition?: Readonly<{
+                      blockId: string;
+                      page: number;
+                      text: string;
+                    }>;
+                    domain: Readonly<{
+                      id: string;
+                      name: string;
+                      source: "llm" | "user";
+                    }> | null;
+                    firstOccurrence: Readonly<{
+                      blockId: string;
+                      page: number;
+                      sourceBlockId: string;
+                    }>;
+                    inGlossary: boolean;
+                    keepOriginal: boolean;
+                    occurrences: number;
+                    surface: string;
+                    termId: string;
+                    translation: string | null;
+                    variants: readonly string[];
+                  }>[];
+                }>
+            >,
+            | { readonly code: "not_found"; readonly retryable: false }
             | { readonly code: "sender_rejected"; readonly retryable: false }
             | { readonly code: "invalid_payload"; readonly retryable: false }
             | { readonly code: "handler_threw"; readonly retryable: true }

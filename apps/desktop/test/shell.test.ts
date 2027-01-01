@@ -206,9 +206,20 @@ afterEach(() => {
   seen.viewTranslation = 0;
   diag.state.watchOriginal = false;
   diag.state.testOriginalGapMs = undefined;
-  const host = window as unknown as { oi?: { terms?: unknown } };
+  const host = window as unknown as {
+    oi?: {
+      terms?: unknown;
+      shell?: unknown;
+      markdown?: { listRecent: () => Promise<unknown> };
+    };
+  };
   if (host.oi !== undefined) {
     host.oi.terms = idleTerms();
+    delete host.oi.shell;
+    if (host.oi.markdown !== undefined) {
+      host.oi.markdown.listRecent = () =>
+        Promise.resolve({ ok: true, value: [] });
+    }
   }
 });
 
@@ -472,6 +483,246 @@ it("opens 设置 › AI 服务 from the terms sidebar", async () => {
   expect(await screen.findByRole("heading", { name: "AI 服务" })).toBeTruthy();
 });
 
+it("cancels extraction from the terms sidebar", async () => {
+  const cancelled: unknown[] = [];
+  const listeners = new Set<
+    (payload: {
+      readonly documentId: string;
+      readonly state: Record<string, unknown>;
+    }) => void
+  >();
+  const host = window as unknown as {
+    oi: { terms: Record<string, unknown> };
+  };
+  host.oi.terms = {
+    ...idleTerms({
+      status: "extracting",
+      jobId: "job-9",
+      pagesDone: 0,
+      pagesTotal: 2,
+      spent: "unknown",
+      terms: [],
+    }),
+    cancelExtraction: (input: unknown) => {
+      cancelled.push(input);
+      const declined = { status: "declined" as const, terms: [] };
+      for (const listener of listeners) {
+        listener({ documentId: "paper", state: declined });
+      }
+      return Promise.resolve({ ok: true as const, value: declined });
+    },
+    onChanged: (
+      listener: (payload: {
+        readonly documentId: string;
+        readonly state: Record<string, unknown>;
+      }) => void,
+    ) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+  const { Shell } = await import("../src/renderer/shell.js");
+  render(createElement(Shell));
+  fireEvent.click(await screen.findByText("Paper"));
+  fireEvent.dblClick(screen.getByText("Paper"));
+  fireEvent.click(await screen.findByRole("button", { name: "术语" }));
+  fireEvent.click(await screen.findByRole("button", { name: "取消抽取" }));
+  await settled();
+  expect(cancelled).toEqual([{ documentId: "paper", jobId: "job-9" }]);
+  expect(await screen.findByText(/还没有抽取术语/)).toBeTruthy();
+});
+
+it("shows an error when cancelling extraction fails", async () => {
+  const host = window as unknown as {
+    oi: { terms: Record<string, unknown> };
+  };
+  host.oi.terms = {
+    ...idleTerms({
+      status: "extracting",
+      jobId: "job-9",
+      pagesDone: 0,
+      pagesTotal: 2,
+      spent: "unknown",
+      terms: [],
+    }),
+    cancelExtraction: () =>
+      Promise.resolve({
+        ok: false as const,
+        error: { code: "handler_threw" },
+      }),
+  };
+  const { Shell } = await import("../src/renderer/shell.js");
+  render(createElement(Shell));
+  fireEvent.click(await screen.findByText("Paper"));
+  fireEvent.dblClick(screen.getByText("Paper"));
+  fireEvent.click(await screen.findByRole("button", { name: "术语" }));
+  fireEvent.click(await screen.findByRole("button", { name: "取消抽取" }));
+  expect(await screen.findByText("没有取消抽取")).toBeTruthy();
+});
+
+it("returns from term detail on Escape without closing the sidebar", async () => {
+  const host = window as unknown as {
+    oi: { terms: ReturnType<typeof idleTerms> };
+  };
+  host.oi.terms = idleTerms({
+    status: "ready",
+    extractorVersion: "1",
+    terms: [
+      {
+        termId: "t1",
+        surface: "attention",
+        variants: [],
+        translation: "注意力",
+        keepOriginal: false,
+        firstOccurrence: { page: 1, blockId: "b1", sourceBlockId: "sb1" },
+        occurrences: 1,
+        inGlossary: false,
+        domain: null,
+      },
+    ],
+  });
+  const { Shell } = await import("../src/renderer/shell.js");
+  render(createElement(Shell));
+  fireEvent.click(await screen.findByText("Paper"));
+  fireEvent.dblClick(screen.getByText("Paper"));
+  fireEvent.click(await screen.findByRole("button", { name: "术语" }));
+  fireEvent.click(await screen.findByText("attention"));
+  const back = await screen.findByRole("button", { name: "全部术语" });
+  back.focus();
+  fireEvent.keyDown(back, { key: "Escape", bubbles: true });
+  expect(screen.queryByRole("button", { name: "全部术语" })).toBeNull();
+  expect(screen.getByRole("complementary", { name: "侧栏" })).toBeTruthy();
+});
+
+it("closes the terms sidebar on Escape without reopening it", async () => {
+  const { Shell } = await import("../src/renderer/shell.js");
+  render(createElement(Shell));
+  fireEvent.click(await screen.findByText("Paper"));
+  fireEvent.dblClick(screen.getByText("Paper"));
+  fireEvent.click(await screen.findByRole("button", { name: "术语" }));
+  const sidebar = await screen.findByRole("complementary", { name: "侧栏" });
+  sidebar.focus();
+  fireEvent.keyDown(sidebar, { key: "Escape", bubbles: true });
+  expect(screen.queryByRole("complementary", { name: "侧栏" })).toBeNull();
+});
+
+it("keeps the narrow terms sidebar open while typing or composing", async () => {
+  const { Shell } = await import("../src/renderer/shell.js");
+  render(createElement(Shell));
+  fireEvent.click(await screen.findByText("Paper"));
+  fireEvent.dblClick(screen.getByText("Paper"));
+  fireEvent.click(await screen.findByRole("button", { name: "术语" }));
+  const filter = await screen.findByLabelText("筛选术语");
+  filter.focus();
+  fireEvent.keyDown(filter, { key: "Escape", bubbles: true });
+  expect(screen.getByRole("complementary", { name: "侧栏" })).toBeTruthy();
+  fireEvent.keyDown(filter, {
+    key: "Escape",
+    bubbles: true,
+    isComposing: true,
+  });
+  expect(screen.getByRole("complementary", { name: "侧栏" })).toBeTruthy();
+});
+
+it("closes settings with Escape while the narrow terms sidebar is open", async () => {
+  const { Shell } = await import("../src/renderer/shell.js");
+  render(createElement(Shell));
+  fireEvent.click(await screen.findByText("Paper"));
+  fireEvent.dblClick(screen.getByText("Paper"));
+  fireEvent.click(await screen.findByRole("button", { name: "术语" }));
+  window.dispatchEvent(new Event(openSettingsEvent));
+  expect(await screen.findByRole("heading", { name: "AI 服务" })).toBeTruthy();
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(screen.queryByRole("heading", { name: "AI 服务" })).toBeNull();
+  expect(
+    screen.getByRole("complementary", { name: "侧栏", hidden: true }),
+  ).toBeTruthy();
+});
+
+it("reloads terms after returning from AI settings", async () => {
+  let status: Record<string, unknown> = { status: "not_configured", terms: [] };
+  const host = window as unknown as {
+    oi: { terms: ReturnType<typeof idleTerms> };
+  };
+  host.oi.terms = {
+    ...idleTerms(),
+    get: () => Promise.resolve({ ok: true as const, value: status }),
+  };
+  const { Shell } = await import("../src/renderer/shell.js");
+  render(createElement(Shell));
+  fireEvent.click(await screen.findByText("Paper"));
+  fireEvent.dblClick(screen.getByText("Paper"));
+  fireEvent.click(await screen.findByRole("button", { name: "术语" }));
+  expect(await screen.findByText(/还没有选术语抽取服务/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "去设置" }));
+  expect(await screen.findByRole("heading", { name: "AI 服务" })).toBeTruthy();
+  status = {
+    status: "needs_consent",
+    quote: {
+      vendorId: "acme",
+      model: "m1",
+      sends: "text_layer_only",
+      estRequests: 1,
+      estTokens: 10,
+      estCost: "unknown",
+      perPaperCap: null,
+      monthRemaining: null,
+      wouldExceed: null,
+    },
+    terms: [],
+  };
+  fireEvent.click(screen.getByRole("button", { name: "返回" }));
+  expect(await screen.findByRole("button", { name: "本次同意" })).toBeTruthy();
+});
+
+it("reports view-menu none after leaving the PDF reader", async () => {
+  const modes: string[] = [];
+  const host = window as unknown as {
+    oi: {
+      shell?: {
+        reportViewMenu: (input: {
+          readonly op: string;
+          readonly mode?: string;
+        }) => Promise<{ ok: true; value: { epoch: number } }>;
+      };
+    };
+  };
+  host.oi.shell = {
+    reportViewMenu(input) {
+      if (input.op === "submit" && input.mode !== undefined) {
+        modes.push(input.mode);
+      }
+      return Promise.resolve({ ok: true as const, value: { epoch: 1 } });
+    },
+  };
+  const { Shell } = await import("../src/renderer/shell.js");
+  render(createElement(Shell));
+  fireEvent.click(await screen.findByText("Paper"));
+  fireEvent.dblClick(screen.getByText("Paper"));
+  await screen.findByRole("button", { name: "术语" });
+  await settled();
+  expect(modes.at(-1)).not.toBe("none");
+  window.dispatchEvent(new Event(returnLibraryEvent));
+  await screen.findByText("Paper");
+  await settled();
+  expect(modes.at(-1)).toBe("none");
+  fireEvent.click(screen.getByText("Paper"));
+  fireEvent.dblClick(screen.getByText("Paper"));
+  await screen.findByRole("button", { name: "术语" });
+  await settled();
+  expect(modes.at(-1)).not.toBe("none");
+  window.dispatchEvent(new Event(openSettingsEvent));
+  expect(await screen.findByRole("heading", { name: "AI 服务" })).toBeTruthy();
+  await settled();
+  expect(modes.at(-1)).toBe("none");
+  fireEvent.click(screen.getByRole("button", { name: "返回" }));
+  await screen.findByRole("button", { name: "术语" });
+  await settled();
+  expect(modes.at(-1)).not.toBe("none");
+});
+
 it("does not open the terms sidebar while settings cover the PDF reader", async () => {
   const { Shell } = await import("../src/renderer/shell.js");
   render(createElement(Shell));
@@ -524,6 +775,11 @@ function idleTerms(
       Promise.resolve({ ok: true as const, value: state }),
     retry: () =>
       Promise.resolve({ ok: true as const, value: { jobId: "job-1" } }),
+    cancelExtraction: () =>
+      Promise.resolve({
+        ok: true as const,
+        value: { status: "declined" as const, terms: [] },
+      }),
     listGlossary: () => Promise.resolve({ ok: true as const, value: [] }),
     addGlossaryEntry: () =>
       Promise.resolve({

@@ -1,4 +1,4 @@
-export type ReaderViewSlot = "original" | "contrast" | "translation";
+export type ReaderViewSlot = "none" | "original" | "contrast" | "translation";
 
 type ViewMenuRead = { readonly op: "read" };
 

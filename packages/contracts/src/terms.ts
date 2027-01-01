@@ -220,6 +220,14 @@ export const termsRetryResponseSchema = Type.Object(
   closed,
 );
 
+export const termsCancelExtractionRequestSchema = Type.Object(
+  {
+    documentId: documentIdSchema,
+    jobId: jobIdSchema,
+  },
+  closed,
+);
+
 export const termsChangedPayloadSchema = Type.Object(
   {
     documentId: documentIdSchema,
@@ -250,4 +258,7 @@ export type TermsExtractionConsentRequest = Static<
   typeof termsExtractionConsentRequestSchema
 >;
 export type TermsRetryResponse = Static<typeof termsRetryResponseSchema>;
+export type TermsCancelExtractionRequest = Static<
+  typeof termsCancelExtractionRequestSchema
+>;
 export type TermsChangedPayload = Static<typeof termsChangedPayloadSchema>;

@@ -47,6 +47,7 @@ const exposed = [
   "shell.reportViewMenu",
   "terms.addGlossaryEntry",
   "terms.answerExtractionConsent",
+  "terms.cancelExtraction",
   "terms.deleteGlossaryEntry",
   "terms.get",
   "terms.listGlossary",
@@ -65,7 +66,7 @@ it("keeps internal commands off the registry and the preload object", () => {
   const channels = ipcRegistry.map((entry) => entry.channel);
   const keys = keyPaths(preload());
   expect(keys).toEqual([...exposed]);
-  expect(keys).toHaveLength(53);
+  expect(keys).toHaveLength(54);
   expect("terms" in (preload() as object)).toBe(true);
   expect("pdfExtract" in (preload() as object)).toBe(true);
   for (const channel of hidden) {
@@ -127,6 +128,7 @@ it("types the window and the preload return as the same exposed commands", () =>
   expectTypeOf<keyof Window["oi"]["terms"]>().toEqualTypeOf<
     | "addGlossaryEntry"
     | "answerExtractionConsent"
+    | "cancelExtraction"
     | "deleteGlossaryEntry"
     | "get"
     | "listGlossary"

@@ -7,6 +7,7 @@ import {
   glossaryListResponseSchema,
   termsChangedPayloadSchema,
   termsDocumentRequestSchema,
+  termsCancelExtractionRequestSchema,
   termsExtractionConsentRequestSchema,
   termsRetryResponseSchema,
   termsStateSchema,
@@ -92,6 +93,18 @@ export const retryExtraction = {
   transport: "invoke" as const,
 };
 
+/** 中止进行中的抽取。成功后状态回到 declined。 */
+export const cancelExtraction = {
+  channel: "terms.cancelExtraction" as const,
+  kind: "command" as const,
+  request: termsCancelExtractionRequestSchema,
+  response: termsStateSchema,
+  errors: [notFound, ...ipcTransportErrors] as const,
+  idempotent: false as const,
+  expose: true as const,
+  transport: "invoke" as const,
+};
+
 export const listGlossary = {
   channel: "terms.listGlossary" as const,
   kind: "command" as const,
@@ -149,6 +162,7 @@ export const termsIpc = [
   getTerms,
   answerExtractionConsent,
   retryExtraction,
+  cancelExtraction,
   listGlossary,
   addGlossaryEntry,
   updateGlossaryEntry,

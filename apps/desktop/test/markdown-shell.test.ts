@@ -144,6 +144,35 @@ it("does not open the terms sidebar from the markdown reader", async () => {
   expect(screen.queryByRole("complementary", { name: "侧栏" })).toBeNull();
 });
 
+it("reports view-menu none while a Markdown file is open", async () => {
+  const modes: string[] = [];
+  installOi();
+  const host = window as unknown as {
+    oi: {
+      shell?: {
+        reportViewMenu: (input: {
+          readonly op: string;
+          readonly mode?: string;
+        }) => Promise<{ ok: true; value: { epoch: number } }>;
+      };
+    };
+  };
+  host.oi.shell = {
+    reportViewMenu(input) {
+      if (input.op === "submit" && input.mode !== undefined) {
+        modes.push(input.mode);
+      }
+      return Promise.resolve({ ok: true as const, value: { epoch: 1 } });
+    },
+  };
+  render(createElement(Shell));
+  fireEvent.click(await screen.findByText("notes.md"));
+  await screen.findByRole("heading", { name: "notes.md" });
+  await waitFor(() => {
+    expect(modes.at(-1)).toBe("none");
+  });
+});
+
 it("hides the markdown reader and blocks open-file while settings are open", async () => {
   const calls = installOi();
   render(createElement(Shell));

@@ -114,6 +114,10 @@ export function fakeClient(options: {
       },
     ),
     retry: vi.fn(() => ok({ jobId: jobId("job-1") })),
+    cancelExtraction: vi.fn(() => {
+      state = { status: "declined", terms: state.terms };
+      return ok(state);
+    }),
     listGlossary: vi.fn(() =>
       options.failList === true ? Promise.resolve(NOT_FOUND) : ok(glossary),
     ),
@@ -172,10 +176,11 @@ export function fakeClient(options: {
   return client;
 }
 
-it("exposes the eight terms methods and onChanged", () => {
+it("exposes the nine terms methods and onChanged", () => {
   const client = fakeClient({
     state: { status: "idle", terms: [] },
   });
   expect(typeof client.get).toBe("function");
+  expect(typeof client.cancelExtraction).toBe("function");
   expect(typeof client.onChanged).toBe("function");
 });

@@ -31,11 +31,12 @@ export function SettingsScreen(props: {
         return;
       }
       event.preventDefault();
+      event.stopPropagation();
       props.onClose();
     };
-    window.addEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
     return () => {
-      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onKey, true);
     };
   }, [props.onClose]);
   return (
