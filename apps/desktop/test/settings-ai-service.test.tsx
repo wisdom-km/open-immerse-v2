@@ -136,12 +136,12 @@ it("keeps the key and shows an inline alert when save fails", async () => {
 });
 
 it("saves the term-extraction capability on its own form", async () => {
-  let termConfigured = false;
+  let termExtraction: "configured" | "unconfigured" = "unconfigured";
   const save = vi.fn((draft: AiServiceDraft) => {
     expect(draft.capability).toBe("term-extraction");
     expect(draft.vendorId).toBe("acme");
     expect(draft.secret).toBe(SECRET);
-    termConfigured = true;
+    termExtraction = "configured";
     return Promise.resolve({
       ok: true as const,
       value: {
@@ -156,8 +156,15 @@ it("saves the term-extraction capability on its own form", async () => {
   });
   renderScreen({
     save,
-    readTermExtractionConfigured: () =>
-      Promise.resolve({ ok: true as const, value: termConfigured }),
+    readStatus: () =>
+      Promise.resolve({
+        ok: true as const,
+        value: {
+          multimodal: "unconfigured" as const,
+          translation: "unconfigured" as const,
+          termExtraction,
+        },
+      }),
   });
   const form = await screen.findByRole("form", { name: "术语抽取" });
   expect(form.textContent).toContain("未设置");
@@ -268,8 +275,6 @@ function aiClient(over: Partial<AiSettingsClient>): AiSettingsClient {
         ok: true,
         value: { multimodal: "unconfigured", translation: "unconfigured" },
       }),
-    readTermExtractionConfigured: () =>
-      Promise.resolve({ ok: true, value: false }),
     save: () =>
       Promise.resolve({
         ok: true,

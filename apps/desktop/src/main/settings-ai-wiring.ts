@@ -42,10 +42,60 @@ function liveAiSettings(
     noteCatalog(host);
     return saved;
   });
-  commands.set("settings.getAiServiceStatus", () =>
-    handlers.getAiServiceStatus(),
+  commands.set("settings.getAiServiceStatus", async () =>
+    statusWithTermExtraction(handlers),
   );
   return commands;
+}
+
+async function statusWithTermExtraction(
+  handlers: ReturnType<typeof createSettingsAiHandlers>,
+): Promise<unknown> {
+  const status = await handlers.getAiServiceStatus();
+  if (!isOkStatus(status)) {
+    return status;
+  }
+  const term = await handlers.getAiService("term-extraction");
+  if (!term.ok) {
+    return {
+      ok: false,
+      error: { code: term.error.code, retryable: false },
+    };
+  }
+  return {
+    ok: true,
+    value: {
+      multimodal: status.value.multimodal,
+      translation: status.value.translation,
+      termExtraction: term.value === null ? "unconfigured" : "configured",
+    },
+  };
+}
+
+function isOkStatus(value: unknown): value is {
+  readonly ok: true;
+  readonly value: {
+    readonly multimodal: "configured" | "unconfigured";
+    readonly translation: "configured" | "unconfigured";
+  };
+} {
+  if (!isRecord(value) || value.ok !== true || !isRecord(value.value)) {
+    return false;
+  }
+  return (
+    isCapabilityState(value.value.multimodal) &&
+    isCapabilityState(value.value.translation)
+  );
+}
+
+function isCapabilityState(
+  value: unknown,
+): value is "configured" | "unconfigured" {
+  return value === "configured" || value === "unconfigured";
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
 }
 
 function noteCatalog(host: SettingsEgressHost | undefined): void {

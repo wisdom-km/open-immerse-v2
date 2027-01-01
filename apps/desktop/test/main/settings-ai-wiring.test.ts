@@ -40,7 +40,11 @@ it("reports unconfigured AI services before any save", async () => {
       await handlers.get("settings.getAiServiceStatus")?.({}, context),
     ).toEqual({
       ok: true,
-      value: { multimodal: "unconfigured", translation: "unconfigured" },
+      value: {
+        multimodal: "unconfigured",
+        translation: "unconfigured",
+        termExtraction: "unconfigured",
+      },
     });
   });
 });
@@ -67,7 +71,11 @@ it("saves an AI service without returning the secret", async () => {
       await handlers.get("settings.getAiServiceStatus")?.({}, context),
     ).toEqual({
       ok: true,
-      value: { multimodal: "unconfigured", translation: "configured" },
+      value: {
+        multimodal: "unconfigured",
+        translation: "configured",
+        termExtraction: "unconfigured",
+      },
     });
     expect(
       await host.check({
@@ -79,7 +87,7 @@ it("saves an AI service without returning the secret", async () => {
   });
 });
 
-it("saves term-extraction without changing the two-field status", async () => {
+it("reports term-extraction configured from set_providers after save", async () => {
   await withAi(async ({ handlers, host }) => {
     const saved = await handlers.get("settings.saveAiService")?.(
       {
@@ -96,7 +104,11 @@ it("saves term-extraction without changing the two-field status", async () => {
       await handlers.get("settings.getAiServiceStatus")?.({}, context),
     ).toEqual({
       ok: true,
-      value: { multimodal: "unconfigured", translation: "unconfigured" },
+      value: {
+        multimodal: "unconfigured",
+        translation: "unconfigured",
+        termExtraction: "configured",
+      },
     });
     const notices: unknown[] = [];
     host.subscribeConsentRequired((payload) => {
@@ -145,7 +157,11 @@ it("returns secret_unavailable when encryption is off", async () => {
         await handlers.get("settings.getAiServiceStatus")?.({}, context),
       ).toEqual({
         ok: true,
-        value: { multimodal: "unconfigured", translation: "unconfigured" },
+        value: {
+          multimodal: "unconfigured",
+          translation: "unconfigured",
+          termExtraction: "unconfigured",
+        },
       });
     });
   } finally {

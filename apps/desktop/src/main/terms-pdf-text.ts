@@ -8,6 +8,7 @@ import { librarySourcePath, type AppStorage } from "@oi/platform-node";
 
 type PdfjsTextItem = {
   readonly str?: string;
+  readonly hasEOL?: boolean;
 };
 
 type PdfjsPage = {
@@ -112,9 +113,42 @@ async function pageText(
 ): Promise<string> {
   const page = await doc.getPage(pageNumber);
   const content = await page.getTextContent();
-  return content.items
-    .map((item) => (isTextItem(item) && item.str !== undefined ? item.str : ""))
-    .join("");
+  return joinPdfTextItems(content.items);
+}
+
+export function joinPdfTextItems(items: readonly unknown[]): string {
+  let text = "";
+  for (const item of items) {
+    if (!isTextItem(item) || item.str === undefined) {
+      continue;
+    }
+    if (needsWordSpace(text, item.str)) {
+      text += " ";
+    }
+    text += item.str;
+    if (item.hasEOL === true) {
+      text += "\n";
+    }
+  }
+  return text;
+}
+
+function needsWordSpace(previous: string, next: string): boolean {
+  if (previous.length === 0 || next.length === 0) {
+    return false;
+  }
+  const last = previous.at(-1);
+  const first = next.at(0);
+  return (
+    last !== undefined &&
+    first !== undefined &&
+    !isSpace(last) &&
+    !isSpace(first)
+  );
+}
+
+function isSpace(value: string): boolean {
+  return /\s/u.test(value);
 }
 
 async function loadPdfjs(): Promise<PdfjsModule> {

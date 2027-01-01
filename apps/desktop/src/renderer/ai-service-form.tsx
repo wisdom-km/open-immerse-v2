@@ -15,17 +15,11 @@ export function AiServiceForm(props: {
   readonly onSaved?: (() => void) | undefined;
 }): ReactElement {
   const [status, setStatus] = useState<AiServiceStatus | undefined>(undefined);
-  const [termConfigured, setTermConfigured] = useState<boolean | undefined>(
-    undefined,
-  );
   const [error, setError] = useState("");
   const [tick, setTick] = useState(0);
   useEffect(() => {
     let live = true;
-    void Promise.all([
-      props.client.readStatus(),
-      props.client.readTermExtractionConfigured(),
-    ]).then(([result, term]) => {
+    void props.client.readStatus().then((result) => {
       if (!live) {
         return;
       }
@@ -36,7 +30,6 @@ export function AiServiceForm(props: {
         setStatus(undefined);
         setError(settingsErrorCopy(result.error.code));
       }
-      setTermConfigured(term.ok ? term.value : undefined);
     });
     return () => {
       live = false;
@@ -72,7 +65,11 @@ export function AiServiceForm(props: {
       <AiCapabilityForm
         capability="term-extraction"
         title={SETTINGS_TERM_EXTRACTION_LABEL}
-        configured={termConfigured}
+        configured={
+          status === undefined
+            ? undefined
+            : status.termExtraction === "configured"
+        }
         client={props.client}
         onSaved={() => {
           setTick((value) => value + 1);
