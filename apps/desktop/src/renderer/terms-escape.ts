@@ -12,7 +12,12 @@ export function useTermsEscape(input: {
   const closeSidebar = input.closeSidebar;
   useEffect(() => {
     const onCapture = (event: KeyboardEvent): void => {
-      if (event.key !== "Escape" || settingsOpen || !sidebarOpen) {
+      if (
+        event.defaultPrevented ||
+        event.key !== "Escape" ||
+        settingsOpen ||
+        !sidebarOpen
+      ) {
         return;
       }
       if (dialogOpen()) {

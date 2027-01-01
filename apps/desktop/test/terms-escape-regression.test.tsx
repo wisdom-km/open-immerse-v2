@@ -136,6 +136,23 @@ it.each([1400, 900] as const)(
   },
 );
 
+it("does not close the terms sidebar when Escape was already prevented", async () => {
+  const consume = (event: KeyboardEvent): void => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+    }
+  };
+  window.addEventListener("keydown", consume, true);
+  try {
+    await renderReaderAt(1400);
+    await openSidebar();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(sidebar()).toBeTruthy();
+  } finally {
+    window.removeEventListener("keydown", consume, true);
+  }
+});
+
 it.each([1400, 900] as const)(
   "closes only the task popover on Escape at %ipx when the popover opened first",
   async (width) => {
@@ -548,6 +565,8 @@ function idleAi(): AiSettingsClient {
         ok: true,
         value: { multimodal: "unconfigured", translation: "unconfigured" },
       }),
+    readTermExtractionConfigured: () =>
+      Promise.resolve({ ok: true, value: false }),
     save: () =>
       Promise.resolve({
         ok: false,

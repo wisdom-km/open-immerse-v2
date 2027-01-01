@@ -275,6 +275,8 @@ function idleAi(): AiSettingsClient {
         ok: true,
         value: { multimodal: "unconfigured", translation: "unconfigured" },
       }),
+    readTermExtractionConfigured: () =>
+      Promise.resolve({ ok: true, value: false }),
     save: () =>
       Promise.resolve({
         ok: true,

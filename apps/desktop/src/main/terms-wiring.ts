@@ -23,6 +23,7 @@ import {
 
 import { readAiSecret, readStoredBinding } from "./ai-binding-reader.js";
 import { createDesktopBudget } from "./budget-wiring.js";
+import { wrapTermsBudgetGate } from "./terms-budget-gate.js";
 import type { IpcCommandHandler } from "./ipc/ipc-router.js";
 import {
   emptyChatImages,
@@ -92,14 +93,15 @@ export function createTermsHost(storage: AppStorage): TermsHost {
   const controllers = new Map<string, AbortController>();
   const inflight = new Map<string, Promise<unknown>>();
   const budget = createDesktopBudget(storage);
+  const gate = wrapTermsBudgetGate(budget);
   const readSecret = (slot: string) =>
     readAiSecret(storage.layout.secretsFile, electronSecretCipher(), slot);
   const deps: TermUseCaseDeps = {
     store,
     textLayer: createDesktopTextLayerSource(storage),
     config: { current: () => currentConfig(storage) },
-    provider: liveProvider(storage, egress, budget.gate, readSecret),
-    budget: budget.gate,
+    provider: liveProvider(storage, egress, gate, readSecret),
+    budget: gate,
     egress: egress.check,
     consent: egress.consent,
     quotes: {
@@ -219,6 +221,7 @@ async function runRetry(
   value?: { jobId: string };
   error?: { code: string };
 }> {
+  reopenDeclined(store, documentId);
   const release = armStoredConsent(store, egress, storage, documentId);
   const pending = trackJob(
     inflight,
@@ -239,6 +242,17 @@ async function runRetry(
       return step.result;
     }
   }
+}
+
+function reopenDeclined(
+  store: ReturnType<typeof createSqliteTermStore>,
+  documentId: string,
+): void {
+  const current = store.readDocument(documentId);
+  if (current?.status !== "declined") {
+    return;
+  }
+  store.writeDocument({ ...current, status: "idle" });
 }
 
 function armStoredConsent(
@@ -290,7 +304,7 @@ function currentConfig(
 function liveProvider(
   storage: AppStorage,
   egress: ReturnType<typeof createTermEgressSession>,
-  budget: ReturnType<typeof createDesktopBudget>["gate"],
+  budget: ReturnType<typeof wrapTermsBudgetGate>,
   readSecret: (slot: string) => string | undefined,
 ): TermExtractionProvider {
   return {
@@ -317,7 +331,7 @@ function liveProvider(
 function chatFor(
   storage: AppStorage,
   egress: ReturnType<typeof createTermEgressSession>,
-  budget: ReturnType<typeof createDesktopBudget>["gate"],
+  budget: ReturnType<typeof wrapTermsBudgetGate>,
   readSecret: (slot: string) => string | undefined,
 ): ChatTransportDeps | undefined {
   const resolved = resolveProviderTransport({

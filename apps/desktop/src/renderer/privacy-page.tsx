@@ -25,6 +25,7 @@ import {
   withdrawBody,
   withdrawTitle,
 } from "./settings-copy.js";
+import { focusPrivacyNav, restoreFocus } from "./focus-restore.js";
 import type { EgressSettingsClient } from "./settings-client.js";
 import type { EgressDestination } from "./settings-oi.js";
 
@@ -254,6 +255,9 @@ async function confirmWithdraw(
   setError("");
   setStatus(EGRESS_WITHDRAWN);
   refresh();
+  queueMicrotask(() => {
+    restoreFocus(null, [focusPrivacyNav]);
+  });
 }
 
 async function reloadDestinations(

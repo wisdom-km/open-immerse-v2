@@ -20,6 +20,7 @@ import { viewTermsEvent } from "./shell-events.js";
 import { cancelDesktopExtraction, desktopTermsClient } from "./terms-client.js";
 import { useTermsDialogGuard } from "./terms-dialog-guard.js";
 import { useTermsEscape } from "./terms-escape.js";
+import { useTermsFocusRestore } from "./terms-focus-restore.js";
 
 export function ReaderTermsScreen(props: {
   readonly id: string;
@@ -41,6 +42,7 @@ export function ReaderTermsScreen(props: {
   const settingsOpen = props.settingsOpen;
   const wasSettingsOpen = useRef(settingsOpen);
   useTermsDialogGuard();
+  useTermsFocusRestore();
   const toggleSidebar = useCallback(() => {
     if (settingsOpen) {
       return;

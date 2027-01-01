@@ -19,6 +19,7 @@ export type SettingsResult<T> = CommandResult<T>;
 
 export type AiSettingsClient = {
   readStatus(): Promise<SettingsResult<AiServiceStatus>>;
+  readTermExtractionConfigured(): Promise<SettingsResult<boolean>>;
   save(draft: AiServiceDraft): Promise<SettingsResult<AiServiceBinding>>;
 };
 
@@ -41,6 +42,27 @@ export function desktopAiSettingsClient(): AiSettingsClient {
         return missingHandler();
       }
       return settings.getAiServiceStatus({});
+    },
+    async readTermExtractionConfigured() {
+      const settings = readSettingsOi();
+      if (settings === undefined) {
+        return missingHandler();
+      }
+      if (typeof settings.listEgressDestinations !== "function") {
+        return { ok: true, value: false };
+      }
+      const listed = await settings.listEgressDestinations();
+      if (!listed.ok) {
+        return listed;
+      }
+      return {
+        ok: true,
+        value: listed.value.some((destination) =>
+          destination.capabilities.some(
+            (item) => item.id === "term-extraction",
+          ),
+        ),
+      };
     },
     save(draft) {
       const settings = readSettingsOi();
