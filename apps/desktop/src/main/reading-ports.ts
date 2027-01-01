@@ -94,6 +94,7 @@ export function createReadingPorts(input: {
         readSecret,
       }),
   });
+  const adopter = createAdoptedPageAdopter(input.storage);
   const translator = createTranslationScheduler({
     budget,
     store,
@@ -106,13 +107,21 @@ export function createReadingPorts(input: {
         egress: input.egress,
         readSecret,
       }),
+    adoptedBlocksOf(documentId, revisionId) {
+      const listed = adopter.listAdopted(documentId);
+      if (!listed.ok) {
+        return undefined;
+      }
+      return listed.value.find((page) => page.revisionId === revisionId)
+        ?.blocks;
+    },
   });
   const facts = createPageFactsSqliteStore(input.storage);
   return {
     extractor: extract.extractor,
     recognizer,
     translator,
-    adopter: createAdoptedPageAdopter(input.storage),
+    adopter,
     facts,
     extract,
     budget,
