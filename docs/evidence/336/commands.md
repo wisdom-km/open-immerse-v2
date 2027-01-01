@@ -2,7 +2,7 @@
 
 测试提交是 `4dbf24b767159daae45feecf0e510507f615a2c7`（`docs(arch): sync issue 28 day-check items 1-9`）。基线 official main `ad802598ac2a2711d2ec5838c2c6da2cff7cc79a`。本文件是其后的证据提交。
 
-钉住的 Node 是 `/home/ubuntu/.nvm/versions/node/v22.23.4/bin/node`，版本 v22.23.4。`corepack pnpm --version` 打印 `10.34.9`。`uv --version` 打印 `uv 0.13.6`。没有跑全库 `pnpm test`。没有写密钥。
+钉住的 Node 是 `/home/ubuntu/.nvm/versions/node/v22.23.4/bin/node`，版本 v22.23.4。`corepack pnpm --version` 打印 `10.34.9`。`uv --version` 打印 `uv 0.13.6`。第一轮没有跑全库 `pnpm test`。CI `node` 的 Unit tests 随后失败。没有写密钥。
 
 工作目录是仓库根。跑命令前把 `/home/ubuntu/.nvm/versions/node/v22.23.4/bin` 放在 PATH 前面。
 
@@ -15,3 +15,7 @@
 | `node tools/compare-spec-bytes/compare.mjs` | 0 | PRD.md 36 段（201382 bytes）、ARCHITECTURE.md 66 段（391474 bytes）、RULES.md 跨度（2795 bytes）对准 `f8d5d01dc8af81b73689c7229c983192551fa6fe`。68 条路径前缀 |
 
 磁盘核对：`apps/desktop/src/renderer/` 顶层 35 项，与 `docs/arch/03.md`「当前有」清单一致。`packages/worker-client` 与 `fixtures/corpus` 仍不存在。`packages/features/` 现有 `budget`、`diagnostics`、`document`、`formula`、`formula-source`、`ingest`、`jobs`、`library`、`markdown`、`parsing`、`reader`、`settings`、`term-extraction`、`translation`。
+
+## CI `node` 失败与标题 slug
+
+`410896c` 上 CI run `53091492449` 的 `CI / node` 在 Unit tests 失败：`tools/compare-spec-bytes/compare.test.ts` 的 `keeps root heading slugs identical to origin/main`，2131 passed / 1 failed。原因是根 `ARCHITECTURE.md` 与 `docs/arch/02-05.md` 把 §2.5 标题从「18 个切片」改成「19 个切片」，标题 slug 与 `origin/main` 不一致。正文仍写落地后共 19 个切片。标题与根索引锚点改回 `origin/main` 的「18 个切片」，并去掉对应的 heading amendment。`ARCHITECTURE.md` 因此与 `origin/main` 无 diff。

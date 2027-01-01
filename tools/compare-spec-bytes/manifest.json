@@ -852,11 +852,6 @@
     },
     {
       "source": "ARCHITECTURE.md",
-      "old": "### 2.5 与 5 层、18 个切片的映射\n",
-      "new": "### 2.5 与 5 层、19 个切片的映射\n"
-    },
-    {
-      "source": "ARCHITECTURE.md",
       "old": "Q3 的要求是映射到 5 层与 14 个切片；Q4 决定新增 `formula-source` 切片，Markdown 阅读方案（Wisdom 2026-10-30 17:32）新增 `markdown` 切片，架构评审（Wisdom 2026-10-30 19:57 批准）新增编排切片 `ingest` 与预算切片 `budget`，共 18 个；`writing` 为预留位（§4.4，v2 不建）。下表「core」列给出执行规则 1 的五类规则所在文件；CI 规则用通配路径覆盖全部切片，新增切片只要遵守 §3.1 模板即自动受约束。\n",
       "new": "Q3 的要求是映射到 5 层与 14 个切片；Q4 决定新增 `formula-source` 切片，Markdown 阅读方案（Wisdom 2026-10-30 17:32）新增 `markdown` 切片，架构评审（Wisdom 2026-10-30 19:57 批准）新增编排切片 `ingest` 与预算切片 `budget`。ADR 0001（Wisdom 2026-11-04）把术语抽取定为模型能力，现已落地切片 `term-extraction`，共 19 个；`writing` 为预留位（§4.4，v2 不建）。下表「core」列给出执行规则 1 的五类规则所在文件；CI 规则用通配路径覆盖全部切片，新增切片只要遵守 §3.1 模板即自动受约束。\n"
     },
