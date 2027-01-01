@@ -22,7 +22,29 @@ export function budgetMigrationSources(): readonly MigrationSource[] {
 
 export function createDesktopBudget(storage: AppStorage): DesktopBudget {
   applyBudgetMigrations(storage);
-  return createBudgetMain(storage, { nowMs: () => Date.now() });
+  const main = createBudgetMain(storage, { nowMs: () => Date.now() });
+  const loadLimits = main.store.loadLimits.bind(main.store);
+  main.store.loadLimits = () => restoreDefaultPlaceholders(loadLimits());
+  return main;
+}
+
+function restoreDefaultPlaceholders(
+  limits: ReturnType<DesktopBudget["store"]["loadLimits"]>,
+): ReturnType<DesktopBudget["store"]["loadLimits"]> {
+  if (limits.placeholderCounts === true) {
+    return limits;
+  }
+  if (
+    limits.mode === "limited" &&
+    limits.totalAmount === null &&
+    limits.windows.document === null &&
+    limits.windows.day === null &&
+    limits.windows.month === null &&
+    limits.accounts.length === 0
+  ) {
+    return { ...limits, placeholderCounts: true };
+  }
+  return limits;
 }
 
 export function applyBudgetMigrations(storage: AppStorage): void {

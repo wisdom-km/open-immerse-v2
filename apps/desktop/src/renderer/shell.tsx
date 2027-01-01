@@ -10,6 +10,11 @@ import {
 import { flushSync } from "react-dom";
 
 import {
+  currentFocus,
+  focusSettingsTrigger,
+  restoreFocus,
+} from "./focus-restore.js";
+import {
   blockLibraryInput,
   focusLibrary,
   selectedTitle,
@@ -81,6 +86,8 @@ export function Shell(): ReactElement {
   const leaveRef = useRef<(() => void) | undefined>(undefined);
   const navRef = useRef<MenuNav | undefined>(undefined);
   const readerScrollRef = useRef<number | undefined>(undefined);
+  const settingsFocusRef = useRef<HTMLElement | null>(null);
+  const wasSettingsOpen = useRef(false);
   const recent = useMarkdownRecent();
   const markdown = useMarkdownReader(() => {
     void recent.refresh();
@@ -121,13 +128,23 @@ export function Shell(): ReactElement {
     }
   }, [markdown.open, settingsOpen]);
   useLayoutEffect(() => {
+    const closing = wasSettingsOpen.current && !settingsOpen;
+    wasSettingsOpen.current = settingsOpen;
     if (settingsOpen) {
       return;
     }
     const saved = readerScrollRef.current;
     restoreReaderScroll(saved);
+    const trigger = settingsFocusRef.current;
+    settingsFocusRef.current = null;
+    if (closing) {
+      restoreFocus(trigger, [focusSettingsTrigger]);
+    }
     const frame = requestAnimationFrame(() => {
       restoreReaderScroll(saved);
+      if (closing) {
+        restoreFocus(trigger, [focusSettingsTrigger]);
+      }
     });
     return () => {
       cancelAnimationFrame(frame);
@@ -137,6 +154,7 @@ export function Shell(): ReactElement {
     const onEvent = (event: Event): void => {
       if (event.type === openSettingsEvent) {
         readerScrollRef.current = readReaderScroll();
+        settingsFocusRef.current = currentFocus();
         flushSync(() => {
           setSettingsOpen(true);
         });
@@ -199,10 +217,12 @@ export function Shell(): ReactElement {
             onReportView={reportPdfView}
             onOpenSettings={() => {
               readerScrollRef.current = readReaderScroll();
+              settingsFocusRef.current = currentFocus();
               setSettingsOpen(true);
             }}
             onOpenAiSettings={() => {
               readerScrollRef.current = readReaderScroll();
+              settingsFocusRef.current = currentFocus();
               setSettingsOpen(true);
             }}
             onLeave={() => {

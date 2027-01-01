@@ -26,10 +26,10 @@ export function AiServiceForm(props: {
       if (result.ok) {
         setError("");
         setStatus(result.value);
-        return;
+      } else {
+        setStatus(undefined);
+        setError(settingsErrorCopy(result.error.code));
       }
-      setStatus(undefined);
-      setError(settingsErrorCopy(result.error.code));
     });
     return () => {
       live = false;
@@ -65,7 +65,11 @@ export function AiServiceForm(props: {
       <AiCapabilityForm
         capability="term-extraction"
         title={SETTINGS_TERM_EXTRACTION_LABEL}
-        configured={undefined}
+        configured={
+          status === undefined
+            ? undefined
+            : status.termExtraction === "configured"
+        }
         client={props.client}
         onSaved={() => {
           setTick((value) => value + 1);

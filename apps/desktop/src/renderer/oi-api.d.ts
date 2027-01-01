@@ -1103,6 +1103,7 @@ declare global {
           Result<
             Readonly<{
               multimodal: "configured" | "unconfigured";
+              termExtraction?: "configured" | "unconfigured";
               translation: "configured" | "unconfigured";
             }>,
             | { readonly code: "storage_corrupt"; readonly retryable: false }

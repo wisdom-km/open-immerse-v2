@@ -6,6 +6,7 @@ import type {
 } from "@oi/feature-term-extraction";
 
 import { createAdoptedPageAdopter } from "./adopted-page-adopter.js";
+import { pagesFromLocalPdf } from "./terms-pdf-text.js";
 
 export function createDesktopTextLayerSource(
   storage: AppStorage,
@@ -13,16 +14,16 @@ export function createDesktopTextLayerSource(
   const adopter = createAdoptedPageAdopter(storage);
   return {
     read(documentId) {
-      return Promise.resolve(readLayer(storage, adopter, documentId));
+      return readLayer(storage, adopter, documentId);
     },
   };
 }
 
-function readLayer(
+async function readLayer(
   storage: AppStorage,
   adopter: ReturnType<typeof createAdoptedPageAdopter>,
   documentId: string,
-): TextLayerDocument | undefined {
+): Promise<TextLayerDocument | undefined> {
   if (!libraryHas(storage, documentId)) {
     return undefined;
   }
@@ -30,7 +31,11 @@ function readLayer(
   if (adopted.length > 0) {
     return { documentId, pages: adopted };
   }
-  return { documentId, pages: pagesFromFacts(storage, documentId) };
+  const facts = pagesFromFacts(storage, documentId);
+  if (facts.length > 0) {
+    return { documentId, pages: facts };
+  }
+  return { documentId, pages: await pagesFromLocalPdf(storage, documentId) };
 }
 
 function libraryHas(storage: AppStorage, documentId: string): boolean {

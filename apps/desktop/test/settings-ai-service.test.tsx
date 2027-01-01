@@ -23,7 +23,7 @@ afterEach(() => {
 
 it("shows two M4 capability forms without an API or local switch", async () => {
   renderScreen();
-  expect(await screen.findAllByText("未设置")).toHaveLength(2);
+  expect(await screen.findAllByText("未设置")).toHaveLength(3);
   expect(screen.getByRole("form", { name: "页面识别" })).toBeTruthy();
   expect(screen.getByRole("form", { name: "翻译" })).toBeTruthy();
   expect(screen.getByRole("form", { name: "术语抽取" })).toBeTruthy();
@@ -136,10 +136,12 @@ it("keeps the key and shows an inline alert when save fails", async () => {
 });
 
 it("saves the term-extraction capability on its own form", async () => {
+  let termExtraction: "configured" | "unconfigured" = "unconfigured";
   const save = vi.fn((draft: AiServiceDraft) => {
     expect(draft.capability).toBe("term-extraction");
     expect(draft.vendorId).toBe("acme");
     expect(draft.secret).toBe(SECRET);
+    termExtraction = "configured";
     return Promise.resolve({
       ok: true as const,
       value: {
@@ -152,13 +154,26 @@ it("saves the term-extraction capability on its own form", async () => {
       },
     });
   });
-  renderScreen({ save });
-  await screen.findByRole("form", { name: "术语抽取" });
+  renderScreen({
+    save,
+    readStatus: () =>
+      Promise.resolve({
+        ok: true as const,
+        value: {
+          multimodal: "unconfigured" as const,
+          translation: "unconfigured" as const,
+          termExtraction,
+        },
+      }),
+  });
+  const form = await screen.findByRole("form", { name: "术语抽取" });
+  expect(form.textContent).toContain("未设置");
   fill("术语抽取");
   fireEvent.click(saveButtons()[2] ?? missingSave());
   await vi.waitFor(() => {
     expect(save).toHaveBeenCalledTimes(1);
     expect(secretInputs()[2]?.value).toBe("");
+    expect(form.textContent).toContain("已设置");
   });
 });
 

@@ -71,6 +71,10 @@ it("opens settings over the current screen and restores the reading position", a
             readonly translation: "unconfigured";
           };
         }>;
+        listEgressDestinations: () => Promise<{
+          readonly ok: true;
+          readonly value: readonly [];
+        }>;
         onEgressConsentRequired: () => () => void;
       };
     };
@@ -85,6 +89,8 @@ it("opens settings over the current screen and restores the reading position", a
             translation: "unconfigured" as const,
           },
         }),
+      listEgressDestinations: () =>
+        Promise.resolve({ ok: true as const, value: [] }),
       onEgressConsentRequired: () => () => undefined,
     },
   };

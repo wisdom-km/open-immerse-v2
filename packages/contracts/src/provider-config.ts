@@ -64,6 +64,9 @@ export const aiServiceStatusSchema = Type.Object(
       Type.Literal("configured"),
       Type.Literal("unconfigured"),
     ]),
+    termExtraction: Type.Optional(
+      Type.Union([Type.Literal("configured"), Type.Literal("unconfigured")]),
+    ),
   },
   closed,
 );

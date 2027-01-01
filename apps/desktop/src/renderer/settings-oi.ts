@@ -14,6 +14,7 @@ export type ChatFormat =
 export type AiServiceStatus = {
   readonly multimodal: "configured" | "unconfigured";
   readonly translation: "configured" | "unconfigured";
+  readonly termExtraction?: "configured" | "unconfigured";
 };
 
 export type AiServiceDraft = {
