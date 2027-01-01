@@ -26,6 +26,30 @@ it("lists multimodal, translation, and term-extraction capabilities", () => {
   expect(Value.Check(aiServiceCapabilitySchema, "qa")).toBe(false);
 });
 
+it("keeps getAiServiceStatus compatible and accepts optional qa", () => {
+  expect(
+    Value.Check(getAiServiceStatus.response, {
+      multimodal: "unconfigured",
+      translation: "configured",
+    }),
+  ).toBe(true);
+  expect(
+    Value.Check(getAiServiceStatus.response, {
+      multimodal: "configured",
+      translation: "unconfigured",
+      termExtraction: "unconfigured",
+      qa: "unconfigured",
+    }),
+  ).toBe(true);
+  expect(
+    Value.Check(getAiServiceStatus.response, {
+      multimodal: "configured",
+      translation: "configured",
+      qa: "missing",
+    }),
+  ).toBe(false);
+});
+
 it("lists the three chat API formats and no others", () => {
   expectTypeOf<
     Exclude<

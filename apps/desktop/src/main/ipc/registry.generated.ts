@@ -7769,6 +7769,18 @@ export const ipcRegistry: readonly IpcRegistryEntry[] = [
             },
           ],
         },
+        qa: {
+          anyOf: [
+            {
+              const: "configured",
+              type: "string",
+            },
+            {
+              const: "unconfigured",
+              type: "string",
+            },
+          ],
+        },
         termExtraction: {
           anyOf: [
             {

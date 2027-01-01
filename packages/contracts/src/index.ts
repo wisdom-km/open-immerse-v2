@@ -1,21 +1,92 @@
 export type {
   AssetId,
   BlockId,
+  CitationId,
   DocumentId,
   IdInvalid,
   IdKind,
   JobId,
+  NoteId,
   PageRevisionId,
+  QaMessageId,
+  QaSessionId,
   ReservationId,
 } from "./ids.js";
 export {
   parseAssetId,
   parseBlockId,
+  parseCitationId,
   parseDocumentId,
   parseJobId,
+  parseNoteId,
   parsePageRevisionId,
+  parseQaMessageId,
+  parseQaSessionId,
   parseReservationId,
 } from "./ids.js";
+export type {
+  BibliographicRecord,
+  Citation,
+  ContentAnchor,
+  LocatedCitation,
+  QuoteLocator,
+  UnverifiedCitation,
+} from "./citation.js";
+export {
+  bibliographicRecordSchema,
+  citationSchema,
+  contentAnchorSchema,
+  quoteLocatorSchema,
+} from "./citation.js";
+export type {
+  Note,
+  NoteAnchorStatus,
+  NotesCreateRequest,
+  NotesDeleteRequest,
+  NotesExportMarkdownRequest,
+  NotesGetByIdsRequest,
+  NotesListRequest,
+  NotesReanchorRequest,
+  NotesUpdateRequest,
+} from "./notes.js";
+export {
+  noteAnchorStatusSchema,
+  noteSchema,
+  notesCreateRequestSchema,
+  notesDeleteRequestSchema,
+  notesDeleteResponseSchema,
+  notesExportMarkdownRequestSchema,
+  notesExportMarkdownResponseSchema,
+  notesGetByIdsRequestSchema,
+  notesListRequestSchema,
+  notesReanchorRequestSchema,
+  notesReanchorResponseSchema,
+  notesUpdateRequestSchema,
+} from "./notes.js";
+export type {
+  QaAskRequest,
+  QaAskResponse,
+  QaContext,
+  QaMessage,
+  QaMessageRole,
+  QaSession,
+  QaStreamSnapshot,
+} from "./qa.js";
+export {
+  qaAskRequestSchema,
+  qaAskResponseSchema,
+  qaCancelRequestSchema,
+  qaCancelResponseSchema,
+  qaContextSchema,
+  qaGetSessionRequestSchema,
+  qaGetSessionResponseSchema,
+  qaGetSnapshotRequestSchema,
+  qaListSessionsRequestSchema,
+  qaMessageRoleSchema,
+  qaMessageSchema,
+  qaSessionSchema,
+  qaStreamSnapshotSchema,
+} from "./qa.js";
 export type { Result } from "./result.js";
 export {
   FORMULA_MAX_CHARS,
@@ -176,12 +247,34 @@ export type {
   LibraryRelocateRequest,
 } from "./ipc/library.js";
 export {
+  getBibliographicRecords,
   importDroppedLibrary,
   importLibrary,
   libraryIpc,
   listLibrary,
   relocateLibrary,
 } from "./ipc/library.js";
+export type { NotesChannel, NotesCommands } from "./ipc/notes.js";
+export {
+  createNote,
+  deleteNote,
+  exportNotesMarkdown,
+  getNotesByIds,
+  listNotes,
+  notesIpc,
+  reanchorNotes,
+  updateNote,
+} from "./ipc/notes.js";
+export type { QaChannel, QaCommands } from "./ipc/qa.js";
+export {
+  askQa,
+  cancelQa,
+  getQaSession,
+  getQaSnapshot,
+  listQaSessions,
+  onQaAnswerDelta,
+  qaIpc,
+} from "./ipc/qa.js";
 export type { MarkdownChannel, MarkdownCommands } from "./ipc/markdown.js";
 export {
   closeMarkdown,
@@ -314,12 +407,14 @@ export { readerSessionSchema } from "./reader.js";
 export type {
   LibraryEntry,
   LibraryEntryId,
+  LibraryGetBibliographicRecordsRequest,
   LibrarySort,
   LibrarySortDir,
   LibrarySortField,
   LibrarySourceRecord,
   LibraryView,
 } from "./library.js";
+export { libraryGetBibliographicRecordsRequestSchema } from "./library.js";
 export { healthResponseSchema, readHealthResponse } from "./worker/health.js";
 export {
   matchesWorkerVersion,

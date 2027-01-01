@@ -5,6 +5,7 @@ import { expect, expectTypeOf, it } from "vitest";
 import type { IpcCommandDescriptor } from "../src/ipc/descriptor.js";
 import { ipcTransportErrors } from "../src/ipc/error-codes.js";
 import {
+  getBibliographicRecords,
   importDroppedLibrary,
   importLibrary,
   libraryIpc,
@@ -28,6 +29,7 @@ const idempotentByChannel = {
   "library.importDropped": false,
   "library.list": true,
   "library.relocate": false,
+  "library.getBibliographicRecords": true,
 } as const;
 
 const transportByChannel = {
@@ -35,6 +37,7 @@ const transportByChannel = {
   "library.importDropped": "dropped-file",
   "library.list": "invoke",
   "library.relocate": "invoke",
+  "library.getBibliographicRecords": "invoke",
 } as const;
 
 const errorsByChannel = {
@@ -70,6 +73,12 @@ const errorsByChannel = {
     "cancelled",
     "not_pdf",
     "hash_mismatch",
+    "sender_rejected",
+    "invalid_payload",
+    "handler_threw",
+  ],
+  "library.getBibliographicRecords": [
+    "not_found",
     "sender_rejected",
     "invalid_payload",
     "handler_threw",
@@ -158,6 +167,7 @@ it("exports four exposed library commands with unique channels", () => {
     "library.importDropped",
     "library.list",
     "library.relocate",
+    "library.getBibliographicRecords",
   ]);
   expect(new Set(libraryIpc.map((descriptor) => descriptor.channel)).size).toBe(
     libraryIpc.length,
@@ -167,10 +177,13 @@ it("exports four exposed library commands with unique channels", () => {
   );
   for (const descriptor of libraryIpc) {
     expect(descriptor.kind).toBe("command");
-    expect(descriptor.expose).toBe(true);
+    expect(descriptor.expose).toBe(
+      descriptor.channel !== "library.getBibliographicRecords",
+    );
     expect(settingsChannels.has(descriptor.channel)).toBe(false);
     expectTypeOf(descriptor).toExtend<IpcCommandDescriptor>();
   }
+  expect(getBibliographicRecords.expose).toBe(false);
 });
 
 it("pins transport, idempotent, and snake_case errors", () => {
@@ -421,6 +434,7 @@ it("derives command types from the descriptors", () => {
     | "library.importDropped"
     | "library.list"
     | "library.relocate"
+    | "library.getBibliographicRecords"
   >();
   expectTypeOf<LibraryCommands["list"]>().parameters.toEqualTypeOf<
     [input: Static<typeof listLibrary.request>]

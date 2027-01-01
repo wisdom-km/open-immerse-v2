@@ -86,6 +86,18 @@ export const libraryViewSchema = Type.Union([
   Type.Literal("all"),
 ]);
 
+/** 写作预留：按文献 ID 批量只读引用元数据（AC-27、§4.4）。 */
+export const libraryGetBibliographicRecordsRequestSchema = Type.Object(
+  {
+    documentIds: Type.Array(libraryEntryIdSchema),
+  },
+  closed,
+);
+
+export type LibraryGetBibliographicRecordsRequest = Static<
+  typeof libraryGetBibliographicRecordsRequestSchema
+>;
+
 export type LibrarySortField = Static<typeof librarySortFieldSchema>;
 
 export type LibrarySortDir = Static<typeof librarySortDirSchema>;

@@ -1103,6 +1103,7 @@ declare global {
           Result<
             Readonly<{
               multimodal: "configured" | "unconfigured";
+              qa?: "configured" | "unconfigured";
               termExtraction?: "configured" | "unconfigured";
               translation: "configured" | "unconfigured";
             }>,

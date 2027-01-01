@@ -3,19 +3,27 @@ import { expect, expectTypeOf, it } from "vitest";
 import type {
   AssetId,
   BlockId,
+  CitationId,
   DocumentId,
   IdInvalid,
   IdKind,
   JobId,
+  NoteId,
   PageRevisionId,
+  QaMessageId,
+  QaSessionId,
   ReservationId,
 } from "../src/ids.js";
 import {
   parseAssetId,
   parseBlockId,
+  parseCitationId,
   parseDocumentId,
   parseJobId,
+  parseNoteId,
   parsePageRevisionId,
+  parseQaMessageId,
+  parseQaSessionId,
   parseReservationId,
 } from "../src/ids.js";
 import type { Result } from "../src/result.js";
@@ -28,6 +36,10 @@ const blockDiffersFromJob: Equal<BlockId, JobId> = false;
 const jobDiffersFromAsset: Equal<JobId, AssetId> = false;
 const assetDiffersFromReservation: Equal<AssetId, ReservationId> = false;
 const documentDiffersFromString: Equal<DocumentId, string> = false;
+const noteDiffersFromQaSession: Equal<NoteId, QaSessionId> = false;
+const qaSessionDiffersFromQaMessage: Equal<QaSessionId, QaMessageId> = false;
+const qaMessageDiffersFromCitation: Equal<QaMessageId, CitationId> = false;
+const citationDiffersFromNote: Equal<CitationId, NoteId> = false;
 
 const cases: readonly {
   readonly kind: IdKind;
@@ -39,6 +51,10 @@ const cases: readonly {
   { kind: "JobId", parse: parseJobId },
   { kind: "AssetId", parse: parseAssetId },
   { kind: "ReservationId", parse: parseReservationId },
+  { kind: "NoteId", parse: parseNoteId },
+  { kind: "QaSessionId", parse: parseQaSessionId },
+  { kind: "QaMessageId", parse: parseQaMessageId },
+  { kind: "CitationId", parse: parseCitationId },
 ];
 
 it("keeps branded ids distinct", () => {
@@ -48,6 +64,10 @@ it("keeps branded ids distinct", () => {
   expectTypeOf(jobDiffersFromAsset).toEqualTypeOf<false>();
   expectTypeOf(assetDiffersFromReservation).toEqualTypeOf<false>();
   expectTypeOf(documentDiffersFromString).toEqualTypeOf<false>();
+  expectTypeOf(noteDiffersFromQaSession).toEqualTypeOf<false>();
+  expectTypeOf(qaSessionDiffersFromQaMessage).toEqualTypeOf<false>();
+  expectTypeOf(qaMessageDiffersFromCitation).toEqualTypeOf<false>();
+  expectTypeOf(citationDiffersFromNote).toEqualTypeOf<false>();
 });
 
 it("brands the string when the value is a string", () => {

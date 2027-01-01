@@ -856,6 +856,7 @@ export function createOi(bridge: IpcBridge) {
         Result<
           Readonly<{
             multimodal: "configured" | "unconfigured";
+            qa?: "configured" | "unconfigured";
             termExtraction?: "configured" | "unconfigured";
             translation: "configured" | "unconfigured";
           }>,
