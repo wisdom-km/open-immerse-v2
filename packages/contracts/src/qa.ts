@@ -42,6 +42,21 @@ export const qaMessageRoleSchema = Type.Union([
   Type.Literal("assistant"),
 ]);
 
+/** 问答回合终态。流式开始后取消或失败也要能播报（AC-14、AC-47）。 */
+export const qaTurnStatusSchema = Type.Union([
+  Type.Literal("streaming"),
+  Type.Literal("completed"),
+  Type.Literal("cancelled"),
+  Type.Literal("failed"),
+]);
+
+export const qaTurnErrorSchema = Type.Object(
+  {
+    code: Type.String({ minLength: 1 }),
+  },
+  closed,
+);
+
 export const qaSessionSchema = Type.Object(
   {
     id: sessionIdSchema,
@@ -60,6 +75,8 @@ export const qaMessageSchema = Type.Object(
     role: qaMessageRoleSchema,
     markdown: Type.String(),
     citations: Type.Array(citationSchema),
+    status: qaTurnStatusSchema,
+    error: Type.Optional(qaTurnErrorSchema),
     createdAt: libraryTimestampSchema,
   },
   closed,
@@ -109,6 +126,8 @@ export const qaStreamSnapshotSchema = Type.Object(
     closedBlocks: Type.Array(Type.String()),
     unclosedTail: Type.String(),
     citations: Type.Array(citationSchema),
+    status: qaTurnStatusSchema,
+    error: Type.Optional(qaTurnErrorSchema),
     done: Type.Boolean(),
   },
   closed,
@@ -179,6 +198,8 @@ export const qaGetSnapshotRequestSchema = Type.Object(
 );
 
 export type QaMessageRole = Static<typeof qaMessageRoleSchema>;
+export type QaTurnStatus = Static<typeof qaTurnStatusSchema>;
+export type QaTurnError = Static<typeof qaTurnErrorSchema>;
 export type QaSession = Static<typeof qaSessionSchema>;
 export type QaMessage = Static<typeof qaMessageSchema>;
 export type QaContext = Static<typeof qaContextSchema>;

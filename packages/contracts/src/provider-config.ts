@@ -15,6 +15,7 @@ export const aiServiceCapabilitySchema = Type.Union([
   Type.Literal("multimodal"),
   Type.Literal("translation"),
   Type.Literal("term-extraction"),
+  Type.Literal("qa"),
 ]);
 
 export const modelCapabilitiesSchema = Type.Object(

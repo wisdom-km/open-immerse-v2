@@ -18,6 +18,8 @@ import {
   qaMessageSchema,
   qaSessionSchema,
   qaStreamSnapshotSchema,
+  qaTurnStatusSchema,
+  type QaTurnStatus,
 } from "../src/qa.js";
 
 const documentId = "ab".repeat(32);
@@ -80,6 +82,7 @@ it("persists a QaSession and a QaMessage with citations", () => {
       role: "assistant",
       markdown: "Answer with $x$.",
       citations: [located],
+      status: "completed",
       createdAt: "2027-01-01T00:00:00Z",
     }),
   ).toBe(true);
@@ -119,6 +122,7 @@ it("AC-47 keeps closed blocks and the unclosed tail on the stream snapshot", () 
       closedBlocks: ["Closed paragraph."],
       unclosedTail: "inline $x",
       citations: [located],
+      status: "streaming",
       done: false,
     }),
   ).toBe(true);
@@ -129,9 +133,81 @@ it("AC-47 keeps closed blocks and the unclosed tail on the stream snapshot", () 
       closedBlocks: [],
       unclosedTail: "",
       citations: [],
+      status: "completed",
       done: true,
     }),
   ).toBe(true);
+});
+
+it("records streaming, completed, cancelled, and failed turn states", () => {
+  expectTypeOf<
+    Exclude<QaTurnStatus, "streaming" | "completed" | "cancelled" | "failed">
+  >().toBeNever();
+  for (const status of [
+    "streaming",
+    "completed",
+    "cancelled",
+    "failed",
+  ] as const) {
+    expect(Value.Check(qaTurnStatusSchema, status)).toBe(true);
+    expect(
+      Value.Check(qaMessageSchema, {
+        id: "m1",
+        sessionId: "s1",
+        role: "assistant",
+        markdown: "partial",
+        citations: [],
+        status,
+        createdAt: "2027-01-01T00:00:00Z",
+      }),
+    ).toBe(true);
+  }
+  expect(Value.Check(qaTurnStatusSchema, "done")).toBe(false);
+  expect(
+    Value.Check(qaStreamSnapshotSchema, {
+      sessionId: "s1",
+      messageId: "m1",
+      closedBlocks: ["Partial."],
+      unclosedTail: "",
+      citations: [],
+      status: "cancelled",
+      done: true,
+    }),
+  ).toBe(true);
+  expect(
+    Value.Check(qaStreamSnapshotSchema, {
+      sessionId: "s1",
+      messageId: "m1",
+      closedBlocks: [],
+      unclosedTail: "partial",
+      citations: [],
+      status: "failed",
+      error: { code: "handler_threw" },
+      done: true,
+    }),
+  ).toBe(true);
+  expect(
+    Value.Check(qaMessageSchema, {
+      id: "m1",
+      sessionId: "s1",
+      role: "assistant",
+      markdown: "partial",
+      citations: [],
+      status: "failed",
+      error: { code: "budget_exhausted" },
+      createdAt: "2027-01-01T00:00:00Z",
+    }),
+  ).toBe(true);
+  expect(
+    Value.Check(qaMessageSchema, {
+      id: "m1",
+      sessionId: "s1",
+      role: "assistant",
+      markdown: "Answer with $x$.",
+      citations: [located],
+      createdAt: "2027-01-01T00:00:00Z",
+    }),
+  ).toBe(false);
 });
 
 it("declares qa.ask paid-call errors and cancel", () => {

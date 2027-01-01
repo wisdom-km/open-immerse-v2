@@ -4,7 +4,7 @@ export type CommandResult<T> =
 
 export type AiCapability = "multimodal" | "translation";
 
-export type AiServiceCapability = AiCapability | "term-extraction";
+export type AiServiceCapability = AiCapability | "term-extraction" | "qa";
 
 export type ChatFormat =
   | "openai-chat"
@@ -15,6 +15,7 @@ export type AiServiceStatus = {
   readonly multimodal: "configured" | "unconfigured";
   readonly translation: "configured" | "unconfigured";
   readonly termExtraction?: "configured" | "unconfigured";
+  readonly qa?: "configured" | "unconfigured";
 };
 
 export type AiServiceDraft = {
@@ -28,7 +29,7 @@ export type AiServiceDraft = {
 };
 
 export type AiServiceBinding = {
-  readonly capability: AiCapability | "term-extraction";
+  readonly capability: AiServiceCapability;
   readonly vendorId: string;
   readonly format: ChatFormat;
   readonly baseUrl: string;

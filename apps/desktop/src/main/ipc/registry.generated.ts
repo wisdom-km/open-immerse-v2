@@ -8045,6 +8045,10 @@ export const ipcRegistry: readonly IpcRegistryEntry[] = [
               const: "term-extraction",
               type: "string",
             },
+            {
+              const: "qa",
+              type: "string",
+            },
           ],
         },
         format: {
@@ -8114,6 +8118,10 @@ export const ipcRegistry: readonly IpcRegistryEntry[] = [
             },
             {
               const: "term-extraction",
+              type: "string",
+            },
+            {
+              const: "qa",
               type: "string",
             },
           ],

@@ -71,6 +71,8 @@ export type {
   QaMessageRole,
   QaSession,
   QaStreamSnapshot,
+  QaTurnError,
+  QaTurnStatus,
 } from "./qa.js";
 export {
   qaAskRequestSchema,
@@ -86,6 +88,8 @@ export {
   qaMessageSchema,
   qaSessionSchema,
   qaStreamSnapshotSchema,
+  qaTurnErrorSchema,
+  qaTurnStatusSchema,
 } from "./qa.js";
 export type { Result } from "./result.js";
 export {
