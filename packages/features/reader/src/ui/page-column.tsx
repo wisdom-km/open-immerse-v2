@@ -6,6 +6,7 @@ import {
   type Ref,
 } from "react";
 
+import { PDF_REGION_LABEL } from "./copy.js";
 import type { PageBox } from "./render-scale.js";
 import { paintErrorIsQuiet } from "./pdf-session.js";
 import type { PdfCancel, PdfPaint } from "./reader-client.js";
@@ -37,6 +38,9 @@ export function PageColumn(props: {
       />
       <div
         className="oi-reader-column"
+        data-reader-region="pdf"
+        aria-label={PDF_REGION_LABEL}
+        tabIndex={-1}
         ref={props.columnRef}
         onScroll={() => {
           canvas.onScroll();

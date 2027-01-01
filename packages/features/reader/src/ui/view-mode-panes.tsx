@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 
+import { TRANSLATION_REGION_LABEL } from "./copy.js";
 import type { ReaderViewMode } from "./use-view-mode.js";
 
 export function selectViewMode(
@@ -38,7 +39,14 @@ export function ViewModePanes(props: {
         {props.column}
       </div>
       {props.mode === "original" ? null : (
-        <div className="oi-reader-pane">{props.empty}</div>
+        <div
+          className="oi-reader-pane"
+          data-reader-region="translation"
+          aria-label={TRANSLATION_REGION_LABEL}
+          tabIndex={-1}
+        >
+          {props.empty}
+        </div>
       )}
     </div>
   );
