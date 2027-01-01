@@ -17,6 +17,12 @@ export type ReaderNav = ZoomNav & {
   readonly viewOriginal: () => void;
   readonly viewContrast: () => void;
   readonly viewTranslation: () => void;
+  readonly jumpToPage: (page: number) => void;
+};
+
+export type ReaderJumpHandle = {
+  readonly jumpToPage: (page: number) => void;
+  readonly back: () => void;
 };
 
 type ViewNav = {
@@ -48,6 +54,7 @@ export function navCommands(
   openGoTo: { readonly current: GoToHandle | undefined },
   zoom: ZoomNav,
   view: ViewNav = idleView,
+  jumpToPage: (page: number) => void = idleJump,
 ): ReaderNav {
   return {
     back() {
@@ -69,6 +76,9 @@ export function navCommands(
     viewTranslation() {
       view.viewTranslation();
     },
+    jumpToPage(page: number) {
+      jumpToPage(page);
+    },
     ...zoom,
   };
 }
@@ -80,19 +90,71 @@ export function useBoundNav(
   const latest = useRef(nav);
   latest.current = nav;
   useLayoutEffect(() => {
-    const call = (key: keyof ReaderNav) => () => {
-      latest.current[key]();
-    };
-    bind?.(
-      Object.fromEntries(
-        (Object.keys(latest.current) as (keyof ReaderNav)[]).map((key) => [
-          key,
-          call(key),
-        ]),
-      ) as ReaderNav,
-    );
+    bind?.({
+      back() {
+        latest.current.back();
+      },
+      forward() {
+        latest.current.forward();
+      },
+      openGoTo() {
+        latest.current.openGoTo();
+      },
+      viewOriginal() {
+        latest.current.viewOriginal();
+      },
+      viewContrast() {
+        latest.current.viewContrast();
+      },
+      viewTranslation() {
+        latest.current.viewTranslation();
+      },
+      jumpToPage(page: number) {
+        latest.current.jumpToPage(page);
+      },
+      zoomIn() {
+        latest.current.zoomIn();
+      },
+      zoomOut() {
+        latest.current.zoomOut();
+      },
+      zoomActual() {
+        latest.current.zoomActual();
+      },
+      zoomFitWidth() {
+        latest.current.zoomFitWidth();
+      },
+      zoomFitPage() {
+        latest.current.zoomFitPage();
+      },
+    });
     return () => {
       bind?.(undefined);
     };
   }, [bind]);
+}
+
+export function useBoundJump(
+  bind: ((handle: ReaderJumpHandle | undefined) => void) | undefined,
+  handle: ReaderJumpHandle,
+): void {
+  const latest = useRef(handle);
+  latest.current = handle;
+  useLayoutEffect(() => {
+    bind?.({
+      jumpToPage(page: number) {
+        latest.current.jumpToPage(page);
+      },
+      back() {
+        latest.current.back();
+      },
+    });
+    return () => {
+      bind?.(undefined);
+    };
+  }, [bind]);
+}
+
+function idleJump(): void {
+  return undefined;
 }

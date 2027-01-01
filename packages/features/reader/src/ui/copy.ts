@@ -20,3 +20,8 @@ export function zoomSpoken(percent: number): string {
 export const VIEW_EMPTY_COPY = "这篇论文还没有译文。可以先读原文文字层";
 export const VIEW_ORIGINAL_LINK_WIN = "切到原文（Ctrl+1）";
 export const VIEW_ORIGINAL_LINK_MAC = "切到原文（⌘1）";
+export const TERMS_TOGGLE_LABEL = "术语";
+export const TOOLBAR_REGION_LABEL = "工具栏";
+export const PDF_REGION_LABEL = "PDF 栏";
+export const TRANSLATION_REGION_LABEL = "译文栏";
+export const SIDEBAR_REGION_LABEL = "侧栏";
