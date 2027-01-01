@@ -48,6 +48,16 @@ Anvil 复验确认上一轮阻塞项已修好，但 `terms-escape.ts` 与 `setti
 | `corepack pnpm exec vitest run apps/desktop/test` | 0 | 87 个文件，516 个用例通过。Type Errors 无 |
 | `corepack pnpm --filter desktop e2e` | 0 | 37 个 Playwright 用例通过 |
 
+## `e99572a` 上的命令
+
+Anvil 复验确认上一轮 Esc 回归已修好，但窄窗 900px 下侧栏外输入框的 Esc 仍会冒泡关闭覆盖层，且无 `aria-modal` 的翻译任务浮层与术语侧栏抢 Esc。本提交在 `document` 冒泡阶段拦住输入框与组词期 Esc，并把任意打开的 `dialog[open], [role="dialog"]` 纳入术语 Esc 让路；F6 仍只隔离模态对话框。
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| `GATE_BASE=origin/main corepack pnpm run check` | 0 | 全部门禁跑完。`check-one-slice: 0 feature slice(s)`。`check-deps` 打印 `no dependency violations found (1164 modules, 4067 dependencies cruised)`。`check-pr-size: 4042 non-generated lines ("G12")`。`check-file-size` 打印既有的 `apps/desktop/src/main/library-wiring.ts: 626 lines > 600`、`apps/desktop/src/main/view-menu-gate.ts: 604 lines > 600` 与 `apps/desktop/test/shell.test.ts: 827 lines > 800`，不因此失败。codegen 后工作区干净，随后的 `git diff --exit-code` 退出码 0 |
+| `corepack pnpm exec vitest run apps/desktop/test` | 0 | 87 个文件，524 个用例通过。Type Errors 无 |
+| `corepack pnpm --filter desktop e2e` | 0 | 37 个 Playwright 用例通过 |
+
 ## 日志
 
-`*.log` 被仓库 `.gitignore` 忽略，不入库。完整输出留在本次 Cloud Agent 的 `/opt/cursor/artifacts/`：`pnpm-check-8c57b13.log`、`desktop-tests-8c57b13.log`、`pnpm-check-c49a3c2.log`、`pnpm-check-9a89e06.log`、`desktop-e2e-9a89e06.log`、`pnpm-check-qa.log`、`desktop-tests-qa.log`、`desktop-e2e-qa.log`、`pnpm-check-esc-regression.log`、`desktop-tests-esc-regression.log`、`desktop-e2e-esc-regression.log`。
+`*.log` 被仓库 `.gitignore` 忽略，不入库。完整输出留在本次 Cloud Agent 的 `/opt/cursor/artifacts/`：`pnpm-check-8c57b13.log`、`desktop-tests-8c57b13.log`、`pnpm-check-c49a3c2.log`、`pnpm-check-9a89e06.log`、`desktop-e2e-9a89e06.log`、`pnpm-check-qa.log`、`desktop-tests-qa.log`、`desktop-e2e-qa.log`、`pnpm-check-esc-regression.log`、`desktop-tests-esc-regression.log`、`desktop-e2e-esc-regression.log`、`pnpm-check-esc-overlay.log`、`desktop-tests-esc-overlay.log`、`desktop-e2e-esc-overlay.log`。
