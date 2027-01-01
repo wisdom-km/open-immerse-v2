@@ -1,0 +1,18 @@
+# 术语表入口 U3 桌面装配命令记录
+
+实现提交是 `8c57b13ff283f5be037ebd5e8ae1e790fdeac389`（`feat(desktop): 装配术语侧栏、视图菜单与设置入口`）。基线 `origin/main` 是 `6b7c928499018b5b12019afaa4aaff042b51d720`。
+
+钉住的 Node 是 `/home/ubuntu/.nvm/versions/node/v22.23.4/bin/node`，版本 v22.23.4。`corepack pnpm --version` 打印 `10.34.9`。工作目录是仓库根。跑命令前把 `/home/ubuntu/.nvm/versions/node/v22.23.4/bin` 放在 PATH 前面。没有写密钥。
+
+未提交时跑过一次 `GATE_BASE=origin/main corepack pnpm run check`，退出码 1。当时 G1–G12 已通过，`codegen` 之后的 `git diff --exit-code` 因为工作区仍有未提交改动而失败。没有把那次失败改记成通过。
+
+## `8c57b13` 上的命令
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| `GATE_BASE=origin/main corepack pnpm run check` | 0 | 全部门禁跑完。`check-one-slice: 0 feature slice(s)`。`check-deps` 打印 `no dependency violations found (1157 modules, 4054 dependencies cruised)`。`check-pr-size: 617 non-generated lines ("G12")`，提交说明含 `G12:`。`check-file-size` 打印既有的 `apps/desktop/src/main/library-wiring.ts: 626 lines > 600` 与 `apps/desktop/src/main/view-menu-gate.ts: 604 lines > 600`，不因此失败。codegen 后工作区干净，随后的 `git diff --exit-code` 退出码 0 |
+| `corepack pnpm exec vitest run apps/desktop/test` | 0 | 86 个文件，503 个用例通过。Type Errors 无 |
+
+## 日志
+
+`*.log` 被仓库 `.gitignore` 忽略，不入库。完整输出留在本次 Cloud Agent 的 `/opt/cursor/artifacts/`：`pnpm-check-8c57b13.log`、`desktop-tests-8c57b13.log`。
