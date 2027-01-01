@@ -29,6 +29,7 @@ export type TermsStateFacts = Readonly<{
   terms: readonly DocTerm[];
   failureKind: TermFailureKind | null;
   extractorVersion: string | null;
+  consentGranted: boolean;
 }>;
 
 const STATUSES = [
@@ -36,6 +37,7 @@ const STATUSES = [
   "needs_consent",
   "blocked_budget",
   "declined",
+  "idle",
   "extracting",
   "ready",
   "no_text_layer",
@@ -48,16 +50,17 @@ export function termsStatusNames(): readonly TermsStatusName[] {
   return STATUSES;
 }
 
-/** 由已保存事实算出契约 8 态。不发请求。 */
+/** 由已保存事实算出契约状态。不发请求。 */
 export function decideTermsState(facts: TermsStateFacts): TermsState {
+  const terms = [...facts.terms];
   if (!facts.hasTextLayer || facts.storedStatus === "no_text_layer") {
-    return { status: "no_text_layer" };
+    return { status: "no_text_layer", terms };
   }
   if (!facts.configured) {
-    return { status: "not_configured" };
+    return { status: "not_configured", terms };
   }
   if (facts.storedStatus === "declined") {
-    return { status: "declined" };
+    return { status: "declined", terms };
   }
   if (facts.storedStatus === "extracting" && facts.jobId !== null) {
     return {
@@ -66,13 +69,13 @@ export function decideTermsState(facts: TermsStateFacts): TermsState {
       pagesDone: facts.pagesDone,
       pagesTotal: facts.pagesTotal,
       spent: facts.spent,
-      terms: [...facts.terms],
+      terms,
     };
   }
   if (facts.storedStatus === "ready") {
     return {
       status: "ready",
-      terms: [...facts.terms],
+      terms,
       extractorVersion: facts.extractorVersion ?? EXTRACTOR_VERSION,
     };
   }
@@ -80,21 +83,29 @@ export function decideTermsState(facts: TermsStateFacts): TermsState {
     return {
       status: "failed",
       failureKind: facts.failureKind ?? "model_error",
-      terms: [...facts.terms],
+      terms,
     };
   }
-  if (facts.quote !== null && quoteBlocksExtraction(facts.quote)) {
-    return { status: "blocked_budget", quote: facts.quote };
+  return decideIdleGate(facts, terms);
+}
+
+function decideIdleGate(facts: TermsStateFacts, terms: DocTerm[]): TermsState {
+  if (facts.quote === null) {
+    return { status: "not_configured", terms };
   }
-  if (facts.quote !== null) {
-    return { status: "needs_consent", quote: facts.quote };
+  if (quoteBlocksExtraction(facts.quote)) {
+    return { status: "blocked_budget", quote: facts.quote, terms };
   }
-  return { status: "not_configured" };
+  if (facts.consentGranted) {
+    return { status: "idle", terms };
+  }
+  return { status: "needs_consent", quote: facts.quote, terms };
 }
 
 export function canStartExtraction(state: TermsState): boolean {
   return (
     state.status === "needs_consent" ||
+    state.status === "idle" ||
     state.status === "declined" ||
     state.status === "failed" ||
     state.status === "blocked_budget"

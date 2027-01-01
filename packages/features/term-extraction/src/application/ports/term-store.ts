@@ -25,6 +25,13 @@ export type TermStore = {
   writeDocument(record: StoredDocumentTerms): void;
   listLibraryGlossary(): readonly GlossaryEntry[];
   listDocumentGlossary(documentId: string): readonly GlossaryEntry[];
+  readLibraryGlossary(source: string): GlossaryEntry | undefined;
+  readDocumentGlossary(
+    documentId: string,
+    source: string,
+  ): GlossaryEntry | undefined;
+  insertLibraryGlossary(entry: GlossaryEntry): boolean;
+  insertDocumentGlossary(documentId: string, entry: GlossaryEntry): boolean;
   upsertLibraryGlossary(entry: GlossaryEntry): void;
   upsertDocumentGlossary(documentId: string, entry: GlossaryEntry): void;
   updateLibraryGlossary(entry: GlossaryEntry): boolean;

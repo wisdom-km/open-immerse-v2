@@ -37,6 +37,18 @@ export function createSqliteTermStore(
         [documentId],
       );
     },
+    readLibraryGlossary(source) {
+      return readLibrary(storage, source);
+    },
+    readDocumentGlossary(documentId, source) {
+      return readDocumentGlossary(storage, documentId, source);
+    },
+    insertLibraryGlossary(entry) {
+      return insertLibrary(storage, entry);
+    },
+    insertDocumentGlossary(documentId, entry) {
+      return insertDocument(storage, documentId, entry);
+    },
     upsertLibraryGlossary(entry) {
       upsertLibrary(storage, entry);
     },
@@ -191,6 +203,68 @@ function listGlossary(
     const parsed = glossaryFromRow(row);
     return parsed === undefined ? [] : [parsed];
   });
+}
+
+function readLibrary(
+  storage: AppStorage,
+  source: string,
+): GlossaryEntry | undefined {
+  const row = storage.query(
+    "SELECT source, target, note FROM tx_glossary_library WHERE source_key = ?",
+    [normalizeTermKey(source)],
+  );
+  return row === undefined ? undefined : glossaryFromRow(row);
+}
+
+function readDocumentGlossary(
+  storage: AppStorage,
+  documentId: string,
+  source: string,
+): GlossaryEntry | undefined {
+  const row = storage.query(
+    "SELECT source, target, note FROM tx_glossary_document WHERE document_id = ? AND source_key = ?",
+    [documentId, normalizeTermKey(source)],
+  );
+  return row === undefined ? undefined : glossaryFromRow(row);
+}
+
+function insertLibrary(storage: AppStorage, entry: GlossaryEntry): boolean {
+  if (readLibrary(storage, entry.source) !== undefined) {
+    return false;
+  }
+  storage.execute(
+    `INSERT INTO tx_glossary_library (source_key, source, target, note)
+     VALUES (?, ?, ?, ?)`,
+    [
+      normalizeTermKey(entry.source),
+      entry.source,
+      entry.target,
+      entry.note ?? null,
+    ],
+  );
+  return true;
+}
+
+function insertDocument(
+  storage: AppStorage,
+  documentId: string,
+  entry: GlossaryEntry,
+): boolean {
+  if (readDocumentGlossary(storage, documentId, entry.source) !== undefined) {
+    return false;
+  }
+  storage.execute(
+    `INSERT INTO tx_glossary_document (document_id, source_key, source, target, note)
+     VALUES (?, ?, ?, ?, ?)`,
+    [
+      documentId,
+      normalizeTermKey(entry.source),
+      entry.source,
+      entry.target,
+      entry.note ?? null,
+    ],
+  );
+  return true;
 }
 
 function upsertLibrary(storage: AppStorage, entry: GlossaryEntry): void {

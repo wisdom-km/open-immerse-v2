@@ -93,15 +93,14 @@ export function setup(options?: {
     textLayer: createMemoryTextLayer([
       { documentId: DOCUMENT_ID, pages: options?.pages ?? PAGE_TEXT.pages },
     ]),
-    config: createFixedConfig(
+    config:
       options?.configured === false
-        ? undefined
-        : {
+        ? { current: () => undefined }
+        : createFixedConfig({
             vendorId: "openai",
             model: "gpt-4.1",
             host: "api.openai.com",
-          },
-    ),
+          }),
     provider,
     budget,
     egress,

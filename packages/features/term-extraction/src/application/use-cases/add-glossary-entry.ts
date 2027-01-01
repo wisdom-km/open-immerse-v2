@@ -1,4 +1,4 @@
-import type { GlossaryEntry } from "@oi/contracts";
+import type { GlossaryAddResult, GlossaryEntry } from "@oi/contracts";
 import type { Result } from "@oi/kernel";
 
 import type { TermUseCaseError } from "../errors.js";
@@ -12,7 +12,7 @@ export type GlossaryScope =
 export type AddGlossaryEntry = (
   entry: GlossaryEntry,
   scope?: GlossaryScope,
-) => Promise<Result<GlossaryEntry, TermUseCaseError>>;
+) => Promise<Result<GlossaryAddResult, TermUseCaseError>>;
 
 /** IPC `terms.addGlossaryEntry` 没有 documentId，缺省写入文献库级。 */
 export function createAddGlossaryEntry(
@@ -23,11 +23,36 @@ export function createAddGlossaryEntry(
     if (normalized === undefined) {
       return Promise.resolve({ ok: false, error: { code: "invalid_entry" } });
     }
-    if (scope.kind === "document") {
-      deps.store.upsertDocumentGlossary(scope.documentId, normalized);
-    } else {
-      deps.store.upsertLibraryGlossary(normalized);
+    const existing =
+      scope.kind === "document"
+        ? deps.store.readDocumentGlossary(scope.documentId, normalized.source)
+        : deps.store.readLibraryGlossary(normalized.source);
+    if (existing !== undefined) {
+      return Promise.resolve({
+        ok: true,
+        value: { kind: "conflict", existingTarget: existing.target },
+      });
     }
-    return Promise.resolve({ ok: true, value: normalized });
+    const inserted =
+      scope.kind === "document"
+        ? deps.store.insertDocumentGlossary(scope.documentId, normalized)
+        : deps.store.insertLibraryGlossary(normalized);
+    if (!inserted) {
+      const raced =
+        scope.kind === "document"
+          ? deps.store.readDocumentGlossary(scope.documentId, normalized.source)
+          : deps.store.readLibraryGlossary(normalized.source);
+      return Promise.resolve({
+        ok: true,
+        value: {
+          kind: "conflict",
+          existingTarget: raced?.target ?? normalized.target,
+        },
+      });
+    }
+    return Promise.resolve({
+      ok: true,
+      value: { kind: "added", entry: normalized },
+    });
   };
 }

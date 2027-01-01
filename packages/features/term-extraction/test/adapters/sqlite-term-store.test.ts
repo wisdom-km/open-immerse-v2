@@ -58,7 +58,16 @@ it("applies tx_ migrations idempotently and persists terms and glossary", () => 
         },
       ],
     });
-    store.upsertLibraryGlossary({ source: "attention", target: "注意力" });
+    expect(
+      store.insertLibraryGlossary({ source: "attention", target: "注意力" }),
+    ).toBe(true);
+    expect(
+      store.insertLibraryGlossary({
+        source: "Attention",
+        target: "注意力机制",
+      }),
+    ).toBe(false);
+    expect(store.readLibraryGlossary("attention")?.target).toBe("注意力");
     first.close();
 
     const second = openTerms(root);
