@@ -128,11 +128,62 @@ it("keeps extracted terms when a later page is cancelled", async () => {
   if (!answered.ok) {
     return;
   }
-  expect(answered.value.status).toBe("failed");
-  if (answered.value.status === "failed") {
+  expect(answered.value.status).toBe("declined");
+  if (answered.value.status === "declined") {
     expect(answered.value.terms.length).toBeGreaterThan(0);
   }
   expect(env.provider.calls).toHaveLength(1);
+});
+
+it("returns idle on getTerms after always_vendor consent without prompting again", async () => {
+  const env = setup();
+  env.store.addAlwaysVendor("openai");
+  const state = await env.getTerms(DOCUMENT_ID);
+  expect(state.ok && state.value.status).toBe("idle");
+  expect(env.provider.calls).toHaveLength(0);
+});
+
+it("does not re-prompt after cancel and stays declined until the user starts extraction", async () => {
+  const env = setup();
+  const cancelled = await env.answer(DOCUMENT_ID, "cancel");
+  expect(cancelled.ok && cancelled.value.status).toBe("declined");
+  const again = await env.getTerms(DOCUMENT_ID);
+  expect(again.ok && again.value.status).toBe("declined");
+  expect(env.provider.calls).toHaveLength(0);
+});
+
+it("keeps saved terms when the extractor is not configured", async () => {
+  const env = setup({ configured: false });
+  env.store.writeDocument({
+    documentId: DOCUMENT_ID,
+    status: "ready",
+    jobId: null,
+    pagesDone: 1,
+    pagesTotal: 1,
+    spent: 8,
+    failureKind: null,
+    extractorVersion: "oi-terms/1",
+    consent: "once",
+    completedPages: [1],
+    terms: [
+      {
+        termId: "t_1",
+        surface: "attention",
+        variants: [],
+        translation: "注意力",
+        keepOriginal: false,
+        firstOccurrence: { page: 1, blockId: "b1", sourceBlockId: "sb1" },
+        occurrences: 1,
+        inGlossary: false,
+        domain: null,
+      },
+    ],
+  });
+  const state = await env.getTerms(DOCUMENT_ID);
+  expect(state.ok && state.value.status).toBe("not_configured");
+  if (state.ok && state.value.status === "not_configured") {
+    expect(state.value.terms[0]?.surface).toBe("attention");
+  }
 });
 
 it("dedupes the same term across pages", async () => {

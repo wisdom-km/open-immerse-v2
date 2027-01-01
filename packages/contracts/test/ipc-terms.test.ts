@@ -5,16 +5,19 @@ import type { IpcCommandDescriptor } from "../src/ipc/descriptor.js";
 import {
   addGlossaryEntry,
   answerExtractionConsent,
+  deleteGlossaryEntry,
   getTerms,
   listGlossary,
   onTermsChanged,
   retryExtraction,
   termsIpc,
+  updateGlossaryEntry,
   type TermsChannel,
 } from "../src/ipc/terms.js";
 import { termsIpc as exportedTermsIpc } from "../src/index.js";
 import {
   docTermSchema,
+  glossaryAddResultSchema,
   glossaryEntrySchema,
   termExtractionQuoteSchema,
   termsStateSchema,
@@ -46,7 +49,7 @@ const term = {
   domain: { id: "ai", name: "人工智能", source: "llm" },
 } as const;
 
-it("keeps every terms descriptor unexposed", () => {
+it("keeps every terms descriptor unexposed until desktop wiring", () => {
   for (const descriptor of termsIpc) {
     expect(descriptor.expose).toBe(false);
   }
@@ -60,6 +63,8 @@ it("lists the M4 terms channels", () => {
     | "terms.retry"
     | "terms.listGlossary"
     | "terms.addGlossaryEntry"
+    | "terms.updateGlossaryEntry"
+    | "terms.deleteGlossaryEntry"
     | "terms.onChanged"
   >();
   expect(termsIpc.map((descriptor) => descriptor.channel)).toEqual([
@@ -68,6 +73,8 @@ it("lists the M4 terms channels", () => {
     "terms.retry",
     "terms.listGlossary",
     "terms.addGlossaryEntry",
+    "terms.updateGlossaryEntry",
+    "terms.deleteGlossaryEntry",
     "terms.onChanged",
   ]);
 });
@@ -79,6 +86,8 @@ it("matches command descriptor shapes", () => {
     retryExtraction,
     listGlossary,
     addGlossaryEntry,
+    updateGlossaryEntry,
+    deleteGlossaryEntry,
   ]) {
     expectTypeOf(descriptor).toExtend<IpcCommandDescriptor>();
   }
@@ -107,6 +116,45 @@ it("accepts a glossary entry and rejects a path field", () => {
   ).toBe(false);
 });
 
+it("returns added or conflict with the existing target", () => {
+  expect(
+    Value.Check(glossaryAddResultSchema, {
+      kind: "added",
+      entry: { source: "attention", target: "注意力" },
+    }),
+  ).toBe(true);
+  expect(
+    Value.Check(addGlossaryEntry.response, {
+      kind: "conflict",
+      existingTarget: "注意力",
+    }),
+  ).toBe(true);
+  expect(
+    Value.Check(addGlossaryEntry.response, {
+      source: "attention",
+      target: "注意力",
+    }),
+  ).toBe(false);
+});
+
+it("accepts glossary update and delete requests", () => {
+  expect(
+    Value.Check(updateGlossaryEntry.request, {
+      source: "attention",
+      target: "注意力机制",
+    }),
+  ).toBe(true);
+  expect(
+    Value.Check(deleteGlossaryEntry.request, { source: "attention" }),
+  ).toBe(true);
+  expect(
+    Value.Check(deleteGlossaryEntry.request, {
+      source: "attention",
+      path: "/tmp/paper.pdf",
+    }),
+  ).toBe(false);
+});
+
 it("accepts a document term and rejects a zero occurrence count", () => {
   expect(Value.Check(docTermSchema, term)).toBe(true);
   expect(Value.Check(docTermSchema, { ...term, occurrences: 0 })).toBe(false);
@@ -126,16 +174,32 @@ it("keeps unknown quote cost off a zero amount", () => {
 });
 
 it("accepts each terms state and rejects an unknown status", () => {
+  expect(
+    Value.Check(termsStateSchema, { status: "not_configured", terms: [term] }),
+  ).toBe(true);
   expect(Value.Check(termsStateSchema, { status: "not_configured" })).toBe(
-    true,
+    false,
   );
   expect(
-    Value.Check(termsStateSchema, { status: "needs_consent", quote }),
+    Value.Check(termsStateSchema, {
+      status: "needs_consent",
+      quote,
+      terms: [],
+    }),
   ).toBe(true);
   expect(
-    Value.Check(termsStateSchema, { status: "blocked_budget", quote }),
+    Value.Check(termsStateSchema, {
+      status: "blocked_budget",
+      quote,
+      terms: [term],
+    }),
   ).toBe(true);
-  expect(Value.Check(termsStateSchema, { status: "declined" })).toBe(true);
+  expect(
+    Value.Check(termsStateSchema, { status: "declined", terms: [term] }),
+  ).toBe(true);
+  expect(Value.Check(termsStateSchema, { status: "idle", terms: [] })).toBe(
+    true,
+  );
   expect(
     Value.Check(termsStateSchema, {
       status: "extracting",
@@ -153,7 +217,9 @@ it("accepts each terms state and rejects an unknown status", () => {
       extractorVersion: "v1",
     }),
   ).toBe(true);
-  expect(Value.Check(termsStateSchema, { status: "no_text_layer" })).toBe(true);
+  expect(
+    Value.Check(termsStateSchema, { status: "no_text_layer", terms: [] }),
+  ).toBe(true);
   expect(
     Value.Check(termsStateSchema, {
       status: "failed",
@@ -207,13 +273,13 @@ it("carries document id and state on the change event", () => {
   expect(
     Value.Check(onTermsChanged.payload, {
       documentId,
-      state: { status: "declined" },
+      state: { status: "declined", terms: [] },
     }),
   ).toBe(true);
   expect(
     Value.Check(onTermsChanged.payload, {
       documentId,
-      state: { status: "declined" },
+      state: { status: "declined", terms: [] },
       path: "/tmp/paper.pdf",
     }),
   ).toBe(false);

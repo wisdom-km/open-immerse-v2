@@ -66,6 +66,9 @@ export async function buildTermsState(
           ...(await deps.quotes.current(documentId, config.vendorId)),
         });
   const job = stored.jobId === null ? null : parseJobId(stored.jobId);
+  const consentGranted =
+    stored.consent !== "none" ||
+    (config !== undefined && deps.store.hasAlwaysVendor(config.vendorId));
   return decideTermsState({
     configured: config !== undefined,
     hasTextLayer: layer.pages.some((page) => page.text.trim().length > 0),
@@ -78,6 +81,7 @@ export async function buildTermsState(
     terms,
     failureKind: stored.failureKind,
     extractorVersion: stored.extractorVersion,
+    consentGranted,
   });
 }
 

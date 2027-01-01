@@ -24,6 +24,31 @@ export function createMemoryTermStore(): TermStore {
     listDocumentGlossary(documentId) {
       return [...(documentGlossary.get(documentId)?.values() ?? [])];
     },
+    readLibraryGlossary(source) {
+      return library.get(normalizeTermKey(source));
+    },
+    readDocumentGlossary(documentId, source) {
+      return documentGlossary.get(documentId)?.get(normalizeTermKey(source));
+    },
+    insertLibraryGlossary(entry) {
+      const key = normalizeTermKey(entry.source);
+      if (library.has(key)) {
+        return false;
+      }
+      library.set(key, entry);
+      return true;
+    },
+    insertDocumentGlossary(documentId, entry) {
+      const bucket =
+        documentGlossary.get(documentId) ?? new Map<string, GlossaryEntry>();
+      const key = normalizeTermKey(entry.source);
+      if (bucket.has(key)) {
+        return false;
+      }
+      bucket.set(key, entry);
+      documentGlossary.set(documentId, bucket);
+      return true;
+    },
     upsertLibraryGlossary(entry) {
       library.set(normalizeTermKey(entry.source), entry);
     },

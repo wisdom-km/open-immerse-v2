@@ -124,8 +124,8 @@ function stopCancelled(
 ): StoredDocumentTerms {
   const next: StoredDocumentTerms = {
     ...record,
-    status: record.terms.length === 0 ? "declined" : "failed",
-    failureKind: record.terms.length === 0 ? null : "network",
+    status: "declined",
+    failureKind: null,
     jobId: null,
   };
   deps.store.writeDocument(next);

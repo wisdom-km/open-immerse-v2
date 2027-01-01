@@ -1,4 +1,7 @@
 import {
+  glossaryAddResultSchema,
+  glossaryDeleteRequestSchema,
+  glossaryDeleteResponseSchema,
   glossaryEntrySchema,
   glossaryListRequestSchema,
   glossaryListResponseSchema,
@@ -52,7 +55,8 @@ const extractionErrors = [
 ] as const;
 
 /**
- * 本文术语状态。阶段 3 接线前 expose 为 false。
+ * 本文术语状态。PR 2 接线前 expose 为 false：
+ * 桌面 router 要求每个 expose: true 命令都有 handler，本批不写主进程假接线。
  * 长任务的进度与结果经 terms.onChanged 推送。
  */
 export const getTerms = {
@@ -104,8 +108,30 @@ export const addGlossaryEntry = {
   channel: "terms.addGlossaryEntry" as const,
   kind: "command" as const,
   request: glossaryEntrySchema,
-  response: glossaryEntrySchema,
+  response: glossaryAddResultSchema,
   errors: ipcTransportErrors,
+  idempotent: false as const,
+  expose: false as const,
+  transport: "invoke" as const,
+};
+
+export const updateGlossaryEntry = {
+  channel: "terms.updateGlossaryEntry" as const,
+  kind: "command" as const,
+  request: glossaryEntrySchema,
+  response: glossaryEntrySchema,
+  errors: [notFound, ...ipcTransportErrors] as const,
+  idempotent: false as const,
+  expose: false as const,
+  transport: "invoke" as const,
+};
+
+export const deleteGlossaryEntry = {
+  channel: "terms.deleteGlossaryEntry" as const,
+  kind: "command" as const,
+  request: glossaryDeleteRequestSchema,
+  response: glossaryDeleteResponseSchema,
+  errors: [notFound, ...ipcTransportErrors] as const,
   idempotent: false as const,
   expose: false as const,
   transport: "invoke" as const,
@@ -126,6 +152,8 @@ export const termsIpc = [
   retryExtraction,
   listGlossary,
   addGlossaryEntry,
+  updateGlossaryEntry,
+  deleteGlossaryEntry,
   onTermsChanged,
 ] as const;
 

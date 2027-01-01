@@ -37,6 +37,9 @@ export type {
 export { budgetRefusalSchema, budgetStatusSchema } from "./budget.js";
 export type {
   DocTerm,
+  GlossaryAddResult,
+  GlossaryDeleteRequest,
+  GlossaryDeleteResponse,
   GlossaryEntry,
   TermDomain,
   TermExtractionQuote,
@@ -48,6 +51,9 @@ export type {
 } from "./terms.js";
 export {
   docTermSchema,
+  glossaryAddResultSchema,
+  glossaryDeleteRequestSchema,
+  glossaryDeleteResponseSchema,
   glossaryEntrySchema,
   termExtractionQuoteSchema,
   termsStateSchema,
@@ -289,11 +295,13 @@ export type { TermsChannel, TermsCommands } from "./ipc/terms.js";
 export {
   addGlossaryEntry,
   answerExtractionConsent,
+  deleteGlossaryEntry,
   getTerms,
   listGlossary,
   onTermsChanged,
   retryExtraction,
   termsIpc,
+  updateGlossaryEntry,
 } from "./ipc/terms.js";
 export type {
   ParseServiceConfigured,

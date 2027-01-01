@@ -30,6 +30,37 @@ export const glossaryEntrySchema = Type.Object(
   closed,
 );
 
+export const glossaryDeleteRequestSchema = Type.Object(
+  { source: nonEmpty },
+  closed,
+);
+
+export const glossaryDeleteResponseSchema = Type.Object(
+  { source: nonEmpty },
+  closed,
+);
+
+/**
+ * 加入跨论文术语表：同名 source_key 不覆盖，返回已有译名。
+ * 修改译名走 terms.updateGlossaryEntry。
+ */
+export const glossaryAddResultSchema = Type.Union([
+  Type.Object(
+    {
+      kind: Type.Literal("added"),
+      entry: glossaryEntrySchema,
+    },
+    closed,
+  ),
+  Type.Object(
+    {
+      kind: Type.Literal("conflict"),
+      existingTarget: nonEmpty,
+    },
+    closed,
+  ),
+]);
+
 export const termDomainSchema = Type.Object(
   {
     id: nonEmpty,
@@ -71,6 +102,8 @@ export const docTermSchema = Type.Object(
   closed,
 );
 
+const savedTermsSchema = Type.Array(docTermSchema);
+
 /** DESIGN §4.8.8：C29 / C30 用的 core 估算。金额未知时不写成 0。 */
 export const termExtractionQuoteSchema = Type.Object(
   {
@@ -100,13 +133,19 @@ const termsFailureKindSchema = Type.Union([
 /**
  * DESIGN §4.8.8。规则在 core：是否询问、是否超预算、失败原因都由本状态返回。
  * extracting 带 jobId，取消走 jobs.cancel（ARCH §2.4）。
+ * 未配置、未抽取、取消、无文字层等态仍携带已保存术语，供侧栏照常列出。
+ * idle：已配置且已同意（含长期同意），等待用户主动抽取，不弹确认框。
  */
 export const termsStateSchema = Type.Union([
-  Type.Object({ status: Type.Literal("not_configured") }, closed),
+  Type.Object(
+    { status: Type.Literal("not_configured"), terms: savedTermsSchema },
+    closed,
+  ),
   Type.Object(
     {
       status: Type.Literal("needs_consent"),
       quote: termExtractionQuoteSchema,
+      terms: savedTermsSchema,
     },
     closed,
   ),
@@ -114,10 +153,18 @@ export const termsStateSchema = Type.Union([
     {
       status: Type.Literal("blocked_budget"),
       quote: termExtractionQuoteSchema,
+      terms: savedTermsSchema,
     },
     closed,
   ),
-  Type.Object({ status: Type.Literal("declined") }, closed),
+  Type.Object(
+    { status: Type.Literal("declined"), terms: savedTermsSchema },
+    closed,
+  ),
+  Type.Object(
+    { status: Type.Literal("idle"), terms: savedTermsSchema },
+    closed,
+  ),
   Type.Object(
     {
       status: Type.Literal("extracting"),
@@ -125,24 +172,27 @@ export const termsStateSchema = Type.Union([
       pagesDone: Type.Integer({ minimum: 0 }),
       pagesTotal: Type.Integer({ minimum: 0 }),
       spent: moneyOrUnknownSchema,
-      terms: Type.Array(docTermSchema),
+      terms: savedTermsSchema,
     },
     closed,
   ),
   Type.Object(
     {
       status: Type.Literal("ready"),
-      terms: Type.Array(docTermSchema),
+      terms: savedTermsSchema,
       extractorVersion: nonEmpty,
     },
     closed,
   ),
-  Type.Object({ status: Type.Literal("no_text_layer") }, closed),
+  Type.Object(
+    { status: Type.Literal("no_text_layer"), terms: savedTermsSchema },
+    closed,
+  ),
   Type.Object(
     {
       status: Type.Literal("failed"),
       failureKind: termsFailureKindSchema,
-      terms: Type.Array(docTermSchema),
+      terms: savedTermsSchema,
     },
     closed,
   ),
@@ -186,6 +236,11 @@ export const glossaryListRequestSchema = Type.Object(
 export const glossaryListResponseSchema = Type.Array(glossaryEntrySchema);
 
 export type GlossaryEntry = Static<typeof glossaryEntrySchema>;
+export type GlossaryAddResult = Static<typeof glossaryAddResultSchema>;
+export type GlossaryDeleteRequest = Static<typeof glossaryDeleteRequestSchema>;
+export type GlossaryDeleteResponse = Static<
+  typeof glossaryDeleteResponseSchema
+>;
 export type TermDomain = Static<typeof termDomainSchema>;
 export type DocTerm = Static<typeof docTermSchema>;
 export type TermExtractionQuote = Static<typeof termExtractionQuoteSchema>;
