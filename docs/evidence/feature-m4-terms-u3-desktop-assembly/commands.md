@@ -19,6 +19,15 @@
 | --- | --- | --- |
 | `GATE_BASE=origin/main corepack pnpm run check` | 0 | 全部门禁跑完。`check-one-slice: 0 feature slice(s)`。`check-deps` 0 违规。`check-pr-size: 635 non-generated lines ("G12")`。codegen 后 `git diff --exit-code` 退出码 0 |
 
+## `9a89e06` 上的命令
+
+CI `desktop-e2e-windows` 在 `07d6b72` 上失败：`e2e/parse-degrade-hint.spec.ts` 仍期望设置页有 2 个「保存」按钮，实际是 3 个。本提交把该断言改成 3 个保存按钮、18 行设置字段，并确认「术语抽取」表单可见。
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| `GATE_BASE=origin/main corepack pnpm run check` | 0 | 全部门禁跑完。`check-one-slice: 0 feature slice(s)`。`check-deps` 0 违规。`check-pr-size: 646 non-generated lines ("G12")`。codegen 后 `git diff --exit-code` 退出码 0 |
+| `corepack pnpm --filter desktop e2e` | 0 | 37 个 Playwright 用例通过 |
+
 ## 日志
 
-`*.log` 被仓库 `.gitignore` 忽略，不入库。完整输出留在本次 Cloud Agent 的 `/opt/cursor/artifacts/`：`pnpm-check-8c57b13.log`、`desktop-tests-8c57b13.log`、`pnpm-check-c49a3c2.log`。
+`*.log` 被仓库 `.gitignore` 忽略，不入库。完整输出留在本次 Cloud Agent 的 `/opt/cursor/artifacts/`：`pnpm-check-8c57b13.log`、`desktop-tests-8c57b13.log`、`pnpm-check-c49a3c2.log`、`pnpm-check-9a89e06.log`、`desktop-e2e-9a89e06.log`。
