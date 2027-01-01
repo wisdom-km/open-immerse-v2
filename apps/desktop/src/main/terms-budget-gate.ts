@@ -1,10 +1,9 @@
-import type { BudgetGate } from "@oi/contracts";
-
 import type { DesktopBudget } from "./budget-wiring.js";
 
 type LoadedLimits = ReturnType<DesktopBudget["store"]["loadLimits"]>;
+type TermsBudgetGate = DesktopBudget["gate"];
 
-export function wrapTermsBudgetGate(budget: DesktopBudget): BudgetGate {
+export function wrapTermsBudgetGate(budget: DesktopBudget): TermsBudgetGate {
   return {
     async reserve(request) {
       const first = await budget.gate.reserve(request);

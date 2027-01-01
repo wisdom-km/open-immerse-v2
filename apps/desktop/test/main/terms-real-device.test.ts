@@ -3,7 +3,6 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { parseJobId } from "@oi/contracts";
 import { settingsMigrationsDirectory } from "@oi/feature-settings/main";
 import { librarySourcePath, type AppStorage } from "@oi/platform-node";
 import { expect, it, vi } from "vitest";
@@ -252,12 +251,12 @@ async function call(
   return host.handlers.get(channel)?.(payload, context);
 }
 
-function jobId(value: string) {
-  const parsed = parseJobId(value);
-  if (!parsed.ok) {
-    throw new Error("job id");
-  }
-  return parsed.value;
+function jobId(
+  value: string,
+): Parameters<ReturnType<typeof wrapTermsBudgetGate>["reserve"]>[0]["jobId"] {
+  return value as Parameters<
+    ReturnType<typeof wrapTermsBudgetGate>["reserve"]
+  >[0]["jobId"];
 }
 
 function textPdf(text: string): Buffer {

@@ -100,6 +100,7 @@ export default tseslint.config(
       "apps/desktop/test/reader-settings-refresh.test.tsx",
       "apps/desktop/test/reader-translation-client.test.ts",
       "apps/desktop/test/terms-escape-regression.test.tsx",
+      "apps/desktop/test/terms-focus-restore.test.tsx",
     ],
     languageOptions: {
       parserOptions: {

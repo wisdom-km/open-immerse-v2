@@ -62,7 +62,7 @@ it("returns focus to the terms button after Escape closes settings", async () =>
     expect(
       ["术语", "去设置"].includes(
         document.activeElement instanceof HTMLElement
-          ? (document.activeElement.textContent ?? "")
+          ? document.activeElement.textContent
           : "",
       ),
     ).toBe(true);
