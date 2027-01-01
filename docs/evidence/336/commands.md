@@ -19,3 +19,13 @@
 ## CI `node` 失败与标题 slug
 
 `410896c` 上 CI run `53091492449` 的 `CI / node` 在 Unit tests 失败：`tools/compare-spec-bytes/compare.test.ts` 的 `keeps root heading slugs identical to origin/main`，2131 passed / 1 failed。原因是根 `ARCHITECTURE.md` 与 `docs/arch/02-05.md` 把 §2.5 标题从「18 个切片」改成「19 个切片」，标题 slug 与 `origin/main` 不一致。正文仍写落地后共 19 个切片。标题与根索引锚点改回 `origin/main` 的「18 个切片」，并去掉对应的 heading amendment。`ARCHITECTURE.md` 因此与 `origin/main` 无 diff。
+
+## `3502cd4249beda42ca8e37a450d84122413b494c` 上的命令
+
+标题 slug 修复提交是 `3502cd4249beda42ca8e37a450d84122413b494c`（`docs(arch): keep section 2.5 heading slug identical to main`）。本文件随后补记这三条命令。
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| `corepack pnpm exec vitest run tools/compare-spec-bytes/compare.test.ts` | 0 | 1 file，14 passed。含 `keeps root heading slugs identical to origin/main`。Type Errors: no errors |
+| `GATE_BASE=origin/main corepack pnpm run check` | 0 | 全部门禁跑完。`check-one-slice: 0 feature slice(s)`。`check-pr-size: 105 non-generated lines ("G12")`。`check-file-size` 打印 `apps/desktop/src/main/library-wiring.ts: 604 lines > 600` 与 `apps/desktop/src/main/view-menu-gate.ts: 604 lines > 600`，不因此失败。codegen 后工作区干净 |
+| `node tools/check-docs/check.mjs --report-only` | 0 | `check-docs: report-only`。links 0，anchors 0，status 0，verbatim 0，tree 0，findings 0 |
