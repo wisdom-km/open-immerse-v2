@@ -849,6 +849,71 @@
       "source": "PRD.md",
       "old": "| 预设路线 | 内置的四种组合：多模态+版面、仅多模态、OCR+版面、OCR+版面+Jev。过渡默认是多模态+版面（`multimodal-layout`）。正式全局默认待定，M0 实测后由 Wisdom 决定 |\n",
       "new": "| 预设路线 | 内置的四种组合：多模态+版面、仅多模态、OCR+版面、OCR+版面+Jev。第一版默认是仅多模态（`multimodal-only`）。W-4 的过渡默认 `multimodal-layout` 只保留为历史记录。正式全局默认待定，M0 实测后由 Wisdom 决定 |\n"
+    },
+    {
+      "source": "ARCHITECTURE.md",
+      "old": "### 2.5 与 5 层、18 个切片的映射\n",
+      "new": "### 2.5 与 5 层、19 个切片的映射\n"
+    },
+    {
+      "source": "ARCHITECTURE.md",
+      "old": "Q3 的要求是映射到 5 层与 14 个切片；Q4 决定新增 `formula-source` 切片，Markdown 阅读方案（Wisdom 2026-10-30 17:32）新增 `markdown` 切片，架构评审（Wisdom 2026-10-30 19:57 批准）新增编排切片 `ingest` 与预算切片 `budget`，共 18 个；`writing` 为预留位（§4.4，v2 不建）。下表「core」列给出执行规则 1 的五类规则所在文件；CI 规则用通配路径覆盖全部切片，新增切片只要遵守 §3.1 模板即自动受约束。\n",
+      "new": "Q3 的要求是映射到 5 层与 14 个切片；Q4 决定新增 `formula-source` 切片，Markdown 阅读方案（Wisdom 2026-10-30 17:32）新增 `markdown` 切片，架构评审（Wisdom 2026-10-30 19:57 批准）新增编排切片 `ingest` 与预算切片 `budget`。ADR 0001（Wisdom 2026-11-04）把术语抽取定为模型能力，现已落地切片 `term-extraction`，共 19 个；`writing` 为预留位（§4.4，v2 不建）。下表「core」列给出执行规则 1 的五类规则所在文件；CI 规则用通配路径覆盖全部切片，新增切片只要遵守 §3.1 模板即自动受约束。\n"
+    },
+    {
+      "source": "ARCHITECTURE.md",
+      "old": "| `translation` | `placeholder`、`integrity-check`（校验、失败条件）、`markdown-restore`（校验：占位还原后公式与片段表一致）、`block-scope`（哪些块是翻译块）、`block-status`（状态转移：success / failed / retranslating）、`adopted-version`（采用哪个版本）、`cache-key`（含公式决定摘要） | `translatePage`、`retranslateBlock`、`getBlocks`、`polishTranslation`、事件 `onBlockChanged` | 无（译文由 reader 渲染） | `llm-translation-provider`（经 `providers`）、`sqlite-translation-store` |\n",
+      "new": "| `translation` | `placeholder`、`integrity-check`（校验、失败条件）、`markdown-restore`（校验：占位还原后公式与片段表一致）、`block-scope`（哪些块是翻译块）、`block-status`（状态转移：success / failed / retranslating）、`adopted-version`（采用哪个版本）、`cache-key`（含公式决定摘要） | `translatePage`、`retranslateBlock`、`getBlocks`、`polishTranslation`、事件 `onBlockChanged` | 无（译文由 reader 渲染） | `llm-translation-provider`（经 `providers`）、`sqlite-translation-store` |\n| `term-extraction` | `term-normalize`（校验：术语键）、`term-dedupe`、`term-merge`、`term-sort`、`extraction-quote`（计价：抽取估算）、`failure-kind`（失败条件）、`terms-state`（状态转移）、`parse-extraction`、`extraction-prompt` | `terms.get`、`terms.answerExtractionConsent`、`terms.retry`、`terms.listGlossary`、`terms.addGlossaryEntry`、事件 `terms.onChanged`（契约 `expose` 为 false） | 无（本切片没有 `src/ui/`） | `sqlite-term-store`、`llm-term-extraction-provider`（经 `providers`） |\n"
+    },
+    {
+      "source": "ARCHITECTURE.md",
+      "old": "│     ├─ src/renderer/                # 当前有 index.html、oi-api.d.ts、main.tsx、slots.ts、library.css、reader-client.ts、reader.css、shell-events.ts、shell.tsx、settings-client.ts、settings.css、css-modules.d.ts、library-scene.ts、markdown-client.ts、markdown-shell.css、markdown-shell.tsx、markdown-view-model.ts、reader-view-report.ts、use-markdown-reader.ts、use-markdown-recent.ts；路由、全局 Provider 为计划中。slots.ts 现为文献库贡献数组（非正式布局系统）\n",
+      "new": "│     ├─ src/renderer/                # 当前有 index.html、oi-api.d.ts、main.tsx、slots.ts、library.css、reader-client.ts、reader.css、shell-events.ts、shell.tsx、settings-client.ts、settings.css、css-modules.d.ts、library-scene.ts、markdown-client.ts、markdown-shell.css、markdown-shell.tsx、markdown-view-model.ts、reader-view-report.ts、use-markdown-reader.ts、use-markdown-recent.ts、ai-capability-form.tsx、ai-service-form.tsx、ai-service-status.ts、confirm-dialog.tsx、dialog-focus.ts、egress-consent-dialog.tsx、egress-consent-host.tsx、egress-destination-list.tsx、pdf-extract/、privacy-page.tsx、reader-translation-client.ts、settings-copy.ts、settings-fields.tsx、settings-oi.ts、settings-screen.tsx；路由、全局 Provider 为计划中。slots.ts 现为文献库贡献数组（非正式布局系统）\n"
+    },
+    {
+      "source": "ARCHITECTURE.md",
+      "old": "│  ├─ providers/                      # 服务商适配层：注册表、按 API 格式的适配器、鉴权方式、契约测试套件（§7.9）。注册表、适配器、鉴权方式、契约测试套件计划中\n",
+      "new": "│  ├─ providers/                      # 已建。服务商适配层：注册表、按 API 格式的适配器、鉴权方式、契约测试套件（§7.9）。src/ 现有 registry/、formats/、auth/、testing/\n"
+    },
+    {
+      "source": "ARCHITECTURE.md",
+      "old": "│     ├─ document/  formula/  translation/  # 计划中\n",
+      "new": "│     ├─ document/  formula/  translation/  # 已建\n│     ├─ term-extraction/             # 已建。@oi/feature-term-extraction\n"
+    },
+    {
+      "source": "ARCHITECTURE.md",
+      "old": "│     ├─ settings/                    # 已建（部分：解析服务状态，#205、#208；密钥经 file-secret-store 写入 main 的 secrets.bin，#250；设置界面有 settings-screen、settings-dialog、ai-service-form、about-diagnostics-form 等，#250、#252。完整服务商配置、外发同意与完整设置面尚未建）\n",
+      "new": "│     ├─ settings/                    # 已建（部分：解析服务状态，#205、#208；密钥经 file-secret-store 写入 main 的 secrets.bin，#250；服务商配置已落地：save-ai-service.ts 等，#294；外发同意已落地：answer-egress-consent.ts，以及 renderer 的 settings-screen.tsx、ai-service-form.tsx、egress-consent-dialog.tsx、privacy-page.tsx 等，#294、#326。设置界面还有 settings-dialog、about-diagnostics-form 等，#250、#252）\n"
+    },
+    {
+      "source": "ARCHITECTURE.md",
+      "old": "│  ├─ providers/                      # 计划中。各服务商的契约测试样例（合成数据，不含真实 Key 与论文页面，§7.9.7）\n",
+      "new": "│  ├─ providers/                      # 已建。各服务商的契约测试样例（合成数据，不含真实 Key 与论文页面，§7.9.7）。现有 anthropic/、gemini/、ollama/、openai/、openai-chat-baseline/、qianfan/、zhipu/\n"
+    },
+    {
+      "source": "ARCHITECTURE.md",
+      "old": "│  ├─ parsing-rules/                  # 计划中。解析规则集的两侧对拍夹具：reading-order/、scan-detect/、paragraphs/（合成几何与文字，§7.10）\n",
+      "new": "│  ├─ parsing-rules/                  # 已建。解析规则集的两侧对拍夹具：formula-spans/、paragraphs/、scan-detect/，以及 manifest.json（合成几何与文字，§7.10）\n"
+    },
+    {
+      "source": "ARCHITECTURE.md",
+      "old": "| `translation` | 自然语言翻译、占位保护、完整性校验、Markdown 还原、译文区块记录（D6，§8.1.1）、润色、缓存 | `domain/placeholder.ts`（抽取与恢复；原文里的 `⟦`、`⟧` 也作为字面片段保护，§7.11）· `domain/integrity-check.ts`（公式占位 / 数字 / 引用）· `domain/markdown-restore.ts`（占位还原为 `$…$` / `$$…$$`、模型文字中的 `$`、`<`、`[[` 转义、还原后公式与片段表逐个比对）· `domain/block-scope.ts`（按块类型判定是否为翻译块，§8.1.1）· `domain/block-status.ts`（success / failed / retranslating 状态转移）· `domain/adopted-version.ts`（显示哪个版本）· `domain/cache-key.ts`（§8.1.1 的键组成与公式决定摘要 `formulaDigest`）· `domain/segmenter.ts`（只按上下文窗口把块分批，不切分、不合并块，§7.11）· `domain/glossary.ts`（术语命中与摘要，§7.11）· `application/use-cases/translate-page.ts` · `application/use-cases/retranslate-block.ts` · `application/use-cases/get-blocks.ts`（经 `markdown` 的 seam 解析出 `MdDocument`）· `application/use-cases/polish-translation.ts` · `application/ports/translation-provider.ts` · `application/ports/translation-store.ts` · `application/ports/glossary-provider.ts`（v2 装配只注入空实现）· `adapters/sqlite-translation-store.ts`（表前缀 `tr_`）· `adapters/llm-translation-provider.ts`（经 `@oi/providers` 的 `ChatTransport`；服务商只在注册表里，§7.9） |\n",
+      "new": "| `translation` | 自然语言翻译、占位保护、完整性校验、Markdown 还原、译文区块记录（D6，§8.1.1）、润色、缓存 | `domain/placeholder.ts`（抽取与恢复；原文里的 `⟦`、`⟧` 也作为字面片段保护，§7.11）· `domain/integrity-check.ts`（公式占位 / 数字 / 引用）· `domain/markdown-restore.ts`（占位还原为 `$…$` / `$$…$$`、模型文字中的 `$`、`<`、`[[` 转义、还原后公式与片段表逐个比对）· `domain/block-scope.ts`（按块类型判定是否为翻译块，§8.1.1）· `domain/block-status.ts`（success / failed / retranslating 状态转移）· `domain/adopted-version.ts`（显示哪个版本）· `domain/cache-key.ts`（§8.1.1 的键组成与公式决定摘要 `formulaDigest`）· `domain/segmenter.ts`（只按上下文窗口把块分批，不切分、不合并块，§7.11）· `domain/glossary.ts`（术语命中与摘要，§7.11）· `application/use-cases/translate-page.ts` · `application/use-cases/retranslate-block.ts` · `application/use-cases/get-blocks.ts`（经 `markdown` 的 seam 解析出 `MdDocument`）· `application/use-cases/polish-translation.ts` · `application/ports/translation-provider.ts` · `application/ports/translation-store.ts` · `application/ports/glossary-provider.ts`（v2 装配只注入空实现）· `adapters/sqlite-translation-store.ts`（表前缀 `tr_`）· `adapters/llm-translation-provider.ts`（经 `@oi/providers` 的 `ChatTransport`；服务商只在注册表里，§7.9） |\n| `term-extraction` | 本文术语抽取、术语候选规范化、两层术语表（论文级 / 文献库级） | `domain/term-normalize.ts` · `domain/term-dedupe.ts` · `domain/term-merge.ts` · `domain/term-sort.ts` · `domain/extraction-quote.ts` · `domain/failure-kind.ts` · `domain/terms-state.ts` · `domain/parse-extraction.ts` · `domain/extraction-prompt.ts` · `application/use-cases/get-terms.ts` · `application/use-cases/run-document-extraction.ts` · `application/use-cases/answer-extraction-consent.ts` · `application/use-cases/retry-extraction.ts` · `application/use-cases/list-glossary.ts` · `application/use-cases/add-glossary-entry.ts` · `application/ports/term-store.ts` · `application/ports/term-extraction-provider.ts` · `adapters/sqlite-term-store.ts` · `adapters/llm-term-extraction-provider.ts`（经 `@oi/providers` 的 `ChatTransport`；服务商只在注册表里，§7.9） |\n"
+    },
+    {
+      "source": "ARCHITECTURE.md",
+      "old": "- `packages/providers/src/testing/`（计划中）按能力提供共享套件：`chat`、`vision`、`streaming`、`ocr`、`errors`、`auth`、`budget-egress`。每个格式适配器跑它支持的能力对应的套件；每条注册表记录至少跑 `auth` 与 `errors`。2026-11-05 核对 `origin/main`：`packages/providers/src/` 只有 `index.ts`，内容是 `export {}`。\n",
+      "new": "- `packages/providers/src/testing/` 已建，按能力提供共享套件：`chat`、`vision`、`streaming`、`ocr`、`errors`、`auth`、`budget-egress`。每个格式适配器跑它支持的能力对应的套件；每条注册表记录至少跑 `auth` 与 `errors`。目录内现有 `suite-chat.ts`、`suite-auth.ts`、`suite-errors.ts`、`run-chat-suites.ts` 等。\n"
+    },
+    {
+      "source": "ARCHITECTURE.md",
+      "old": "| 服务商适配层 | `packages/providers/src/testing/`（计划中）的共享套件 | 每个格式适配器跑它支持的能力对应的套件（chat、vision、streaming、ocr、errors、auth、budget-egress）；每条注册表记录至少跑 auth 与 errors；样例在 `fixtures/providers/<vendor>/`，全部是合成数据（§7.9.7） |\n",
+      "new": "| 服务商适配层 | `packages/providers/src/testing/` 的共享套件 | 每个格式适配器跑它支持的能力对应的套件（chat、vision、streaming、ocr、errors、auth、budget-egress）；每条注册表记录至少跑 auth 与 errors；样例在 `fixtures/providers/<vendor>/`，全部是合成数据（§7.9.7） |\n"
+    },
+    {
+      "source": "ARCHITECTURE.md",
+      "old": "G13–G16 与 5 层、18 个切片的关系：规则全部按通配路径写（`features/[^/]+/src/<层>/`），因此对每个切片的 domain、application、ui 同时生效，不需要逐切片登记，新增的 `markdown` 切片自动受约束；",
+      "new": "G13–G16 与 5 层、19 个切片的关系：规则全部按通配路径写（`features/[^/]+/src/<层>/`），因此对每个切片的 domain、application、ui 同时生效，不需要逐切片登记，新增的 `markdown` 与 `term-extraction` 切片自动受约束；"
     }
   ]
 }
