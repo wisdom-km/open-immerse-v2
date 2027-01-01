@@ -6,13 +6,12 @@ import path from "node:path";
 import { createLibraryMain } from "@oi/feature-library/main";
 import { settingsMigrationsDirectory } from "@oi/feature-settings/main";
 import { readSliceMigrations } from "@oi/platform-node";
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import type { IpcCommandContext } from "../../src/main/ipc/ipc-router.js";
 import { createSettingsEgressHost } from "../../src/main/settings-egress-host.js";
 import { settingsAiCommandHandlers } from "../../src/main/settings-ai-wiring.js";
 import { settingsCommandHandlers } from "../../src/main/settings-wiring.js";
-import { desktopAiSettingsClient } from "../../src/renderer/settings-client.js";
 
 vi.mock("electron", () => {
   return {
@@ -35,15 +34,9 @@ const context: IpcCommandContext = {
   senderWebContentsId: 0,
 };
 
-afterEach(() => {
-  Reflect.deleteProperty(globalThis, "window");
-});
-
 it("reads term-extraction configured from set_providers without egress consent", async () => {
   await withSettings(async ({ ai, settings, host, storage }) => {
-    installWindow(ai, settings);
-    const client = desktopAiSettingsClient();
-    expect(await client.readStatus()).toEqual({
+    expect(await ai.get("settings.getAiServiceStatus")?.({}, context)).toEqual({
       ok: true,
       value: {
         multimodal: "unconfigured",
@@ -62,7 +55,7 @@ it("reads term-extraction configured from set_providers without egress consent",
         "term-extraction",
       ]),
     ).toMatchObject({ purpose: "term-extraction" });
-    expect(await client.readStatus()).toEqual({
+    expect(await ai.get("settings.getAiServiceStatus")?.({}, context)).toEqual({
       ok: true,
       value: {
         multimodal: "unconfigured",
@@ -80,7 +73,7 @@ it("reads term-extraction configured from set_providers without egress consent",
         context,
       ),
     ).toMatchObject({ ok: true });
-    expect(await client.readStatus()).toEqual({
+    expect(await ai.get("settings.getAiServiceStatus")?.({}, context)).toEqual({
       ok: true,
       value: {
         multimodal: "unconfigured",
@@ -95,27 +88,6 @@ it("reads term-extraction configured from set_providers without egress consent",
     ).toMatchObject({ purpose: "term-extraction" });
   });
 });
-
-function installWindow(
-  ai: ReturnType<typeof settingsAiCommandHandlers>,
-  settings: ReturnType<typeof settingsCommandHandlers>,
-): void {
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: {
-      oi: {
-        settings: {
-          getAiServiceStatus: (input: Record<string, never>) =>
-            ai.get("settings.getAiServiceStatus")?.(input, context),
-          saveAiService: (draft: unknown) =>
-            ai.get("settings.saveAiService")?.(draft, context),
-          listEgressDestinations: () =>
-            settings.get("settings.listEgressDestinations")?.({}, context),
-        },
-      },
-    },
-  });
-}
 
 async function grantAlways(
   host: ReturnType<typeof createSettingsEgressHost>,
