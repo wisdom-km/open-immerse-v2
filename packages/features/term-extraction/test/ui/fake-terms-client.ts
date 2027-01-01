@@ -60,9 +60,14 @@ function ok<T>(value: T): Promise<Ok<T>> {
   return Promise.resolve({ ok: true, value });
 }
 
-const FAIL = {
+const NOT_FOUND = {
   ok: false as const,
   error: { code: "not_found" as const, retryable: false as const },
+};
+
+const HANDLER_THREW = {
+  ok: false as const,
+  error: { code: "handler_threw" as const, retryable: true as const },
 };
 
 export function fakeClient(options: {
@@ -110,14 +115,14 @@ export function fakeClient(options: {
     ),
     retry: vi.fn(() => ok({ jobId: jobId("job-1") })),
     listGlossary: vi.fn(() =>
-      options.failList === true ? Promise.resolve(FAIL) : ok(glossary),
+      options.failList === true ? Promise.resolve(NOT_FOUND) : ok(glossary),
     ),
     addGlossaryEntry: vi.fn(() => {
       if (options.throwAdd === true) {
         return Promise.reject(new Error("ipc"));
       }
       if (options.failAdd === true) {
-        return Promise.resolve(FAIL);
+        return Promise.resolve(HANDLER_THREW);
       }
       return ok(
         options.addResult ?? {
@@ -128,7 +133,7 @@ export function fakeClient(options: {
     }),
     updateGlossaryEntry: vi.fn((entry: GlossaryEntry) => {
       if (options.failUpdate === true || entry.target.trim() === "") {
-        return Promise.resolve(FAIL);
+        return Promise.resolve(NOT_FOUND);
       }
       glossary = glossary.map((item) =>
         item.source === entry.source ? entry : item,
@@ -137,7 +142,7 @@ export function fakeClient(options: {
     }),
     deleteGlossaryEntry: vi.fn((input: { source: string }) => {
       if (options.failDelete === true) {
-        return Promise.resolve(FAIL);
+        return Promise.resolve(NOT_FOUND);
       }
       glossary = glossary.filter((item) => item.source !== input.source);
       state = {
