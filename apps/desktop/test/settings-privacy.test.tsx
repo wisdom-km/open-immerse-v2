@@ -170,6 +170,35 @@ it("does not show the empty destination copy when the list read fails", async ()
   expect(screen.queryByText("还没有服务商收到过数据")).toBeNull();
 });
 
+it("shows term-extraction consent and withdraws it from 数据去向", async () => {
+  const withdraw = vi.fn((vendorId: string) =>
+    Promise.resolve({ ok: true as const, value: { vendorId } }),
+  );
+  const listDestinations = vi.fn(() =>
+    Promise.resolve({
+      ok: true as const,
+      value:
+        withdraw.mock.calls.length === 0
+          ? [termVendor()]
+          : ([] as EgressDestination[]),
+    }),
+  );
+  renderPrivacy({ listDestinations, withdraw });
+  fireEvent.click(screen.getByRole("button", { name: "隐私与数据" }));
+  const row = await screen.findByText("术语抽取");
+  const item = row.closest("li");
+  expect(item?.textContent).toContain("术语抽取");
+  expect(item?.textContent).toContain("只发文字层文本");
+  expect(item?.textContent).toContain("已同意");
+  expect(screen.queryByRole("link")).toBeNull();
+  expect(document.body.textContent).not.toContain("预算");
+  fireEvent.click(screen.getByRole("button", { name: "撤回同意" }));
+  const dialog = await screen.findByRole("dialog");
+  fireEvent.click(within(dialog).getByRole("button", { name: "撤回同意" }));
+  expect(await screen.findByText("已撤回")).toBeTruthy();
+  expect(withdraw).toHaveBeenCalledWith("acme");
+});
+
 it("separates capability name, sends, and status in the destination list", async () => {
   renderPrivacy({
     listDestinations: () =>
@@ -204,6 +233,21 @@ function grantedVendor(): EgressDestination {
         id: "multimodal",
         name: "页面识别",
         sends: ["rendered_page_image"],
+        status: "granted",
+      },
+    ],
+  };
+}
+
+function termVendor(): EgressDestination {
+  return {
+    vendorId: "acme",
+    providerName: "Acme",
+    capabilities: [
+      {
+        id: "term-extraction",
+        name: "术语抽取",
+        sends: ["text_layer_only"],
         status: "granted",
       },
     ],

@@ -10,6 +10,7 @@ import {
   SETTINGS_NAV_LABEL,
   SETTINGS_PRIVACY_LABEL,
 } from "./settings-copy.js";
+import { modalDialogOpen } from "./modal-dialog.js";
 import type {
   AiSettingsClient,
   EgressSettingsClient,
@@ -30,12 +31,16 @@ export function SettingsScreen(props: {
       if (event.key !== "Escape" || event.defaultPrevented) {
         return;
       }
+      if (event.isComposing || modalDialogOpen()) {
+        return;
+      }
       event.preventDefault();
+      event.stopPropagation();
       props.onClose();
     };
-    window.addEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
     return () => {
-      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onKey, true);
     };
   }, [props.onClose]);
   return (

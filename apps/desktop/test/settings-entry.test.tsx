@@ -3,7 +3,10 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createElement, useEffect, type ReactElement } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { openSettingsEvent } from "../src/renderer/shell-events.js";
+import {
+  openSettingsEvent,
+  viewTermsEvent,
+} from "../src/renderer/shell-events.js";
 
 vi.mock("@oi/feature-library/app", () => ({
   LibraryApp(props: { readonly onOpen: (id: string) => void }): ReactElement {
@@ -90,6 +93,9 @@ it("opens settings over the current screen and restores the reading position", a
   window.dispatchEvent(new Event(openSettingsEvent));
   expect(await screen.findByRole("heading", { name: "AI 服务" })).toBeTruthy();
   expect(library().hidden).toBe(true);
+  window.dispatchEvent(new Event(viewTermsEvent));
+  expect(screen.queryByRole("complementary", { name: "侧栏" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "术语" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "返回" }));
   expect(screen.queryByRole("heading", { name: "AI 服务" })).toBeNull();
   expect(library().hidden).toBe(false);

@@ -1,5 +1,4 @@
 import { LibraryApp } from "@oi/feature-library/app";
-import { ReaderScreen } from "@oi/feature-reader/ui";
 import {
   useCallback,
   useEffect,
@@ -16,6 +15,7 @@ import {
   selectedTitle,
 } from "./library-scene.js";
 import { MarkdownShell } from "./markdown-shell.js";
+import { ReaderTermsScreen } from "./reader-terms-screen.js";
 import { EgressConsentHost } from "./egress-consent-host.js";
 import { desktopReaderClient } from "./reader-client.js";
 import {
@@ -74,6 +74,9 @@ export function Shell(): ReactElement {
   const [reportView] = useState(() =>
     createReaderViewReporter(readViewMenuShell),
   );
+  const lastPdfMode = useRef<"original" | "contrast" | "translation">(
+    "original",
+  );
   const [title, setTitle] = useState("");
   const leaveRef = useRef<(() => void) | undefined>(undefined);
   const navRef = useRef<MenuNav | undefined>(undefined);
@@ -90,6 +93,25 @@ export function Shell(): ReactElement {
     navRef.current = nav;
   }, []);
   const reading = openId !== undefined || markdown.open;
+  const pdfMenuLive = openId !== undefined && !settingsOpen && !markdown.open;
+  const reportPdfView = useCallback(
+    (mode: ReaderViewSlot) => {
+      if (mode !== "none") {
+        lastPdfMode.current = mode;
+      }
+      if (pdfMenuLive) {
+        reportView(mode);
+      }
+    },
+    [pdfMenuLive, reportView],
+  );
+  useEffect(() => {
+    if (!pdfMenuLive) {
+      reportView("none");
+      return;
+    }
+    reportView(lastPdfMode.current);
+  }, [pdfMenuLive, reportView]);
   useEffect(() => blockLibraryInput(reading), [reading]);
   useEffect(() => {
     const wasOpen = wasMarkdownOpen.current;
@@ -167,14 +189,19 @@ export function Shell(): ReactElement {
           className={settingsOpen ? "oi-under-settings" : undefined}
           inert={settingsOpen ? true : undefined}
         >
-          <ReaderScreen
+          <ReaderTermsScreen
             id={openId}
             title={title}
             client={readerClient}
+            settingsOpen={settingsOpen}
             onBindLeave={bindLeave}
             onBindNav={bindNav}
-            onReportView={reportView}
+            onReportView={reportPdfView}
             onOpenSettings={() => {
+              readerScrollRef.current = readReaderScroll();
+              setSettingsOpen(true);
+            }}
+            onOpenAiSettings={() => {
               readerScrollRef.current = readReaderScroll();
               setSettingsOpen(true);
             }}

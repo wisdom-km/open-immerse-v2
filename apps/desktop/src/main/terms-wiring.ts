@@ -29,6 +29,7 @@ import {
   resolveProviderTransport,
 } from "./provider-transport-wiring.js";
 import { electronSecretCipher } from "./secret-cipher.js";
+import { cancelRunningExtraction } from "./terms-cancel.js";
 import { createTermEgressSession } from "./terms-egress.js";
 import { createTermsEvents } from "./terms-events.js";
 import { createDesktopGlossaryProvider } from "./terms-glossary.js";
@@ -89,6 +90,7 @@ export function createTermsHost(storage: AppStorage): TermsHost {
   const egress = createTermEgressSession(storage);
   const events = createTermsEvents();
   const controllers = new Map<string, AbortController>();
+  const inflight = new Map<string, Promise<unknown>>();
   const budget = createDesktopBudget(storage);
   const readSecret = (slot: string) =>
     readAiSecret(storage.layout.secretsFile, electronSecretCipher(), slot);
@@ -116,13 +118,12 @@ export function createTermsHost(storage: AppStorage): TermsHost {
   const api: TermsApi = {
     getTerms,
     answer(documentId, decision) {
-      return runGuarded(
-        store,
-        egress,
-        controllers,
-        storage,
+      return trackJob(
+        inflight,
         documentId,
-        (signal) => answer(documentId, decision, signal),
+        runGuarded(store, egress, controllers, storage, documentId, (signal) =>
+          answer(documentId, decision, signal),
+        ),
       );
     },
     retry(documentId) {
@@ -130,10 +131,26 @@ export function createTermsHost(storage: AppStorage): TermsHost {
         store,
         egress,
         controllers,
+        inflight,
         storage,
         documentId,
         (signal) => retry(documentId, signal),
       );
+    },
+    cancel(documentId, jobId) {
+      return cancelRunningExtraction({
+        store,
+        controllers,
+        inflight,
+        documentId,
+        jobId,
+        readState(documentId) {
+          return getTerms(documentId);
+        },
+        publish(id, state) {
+          events.publish({ documentId: id, state });
+        },
+      });
     },
     listGlossary: createListGlossary(deps),
     addGlossary,
@@ -149,6 +166,7 @@ export function createTermsHost(storage: AppStorage): TermsHost {
         controller.abort();
       }
       controllers.clear();
+      inflight.clear();
       events.release();
     },
     revokeVendor(vendorId) {
@@ -156,6 +174,20 @@ export function createTermsHost(storage: AppStorage): TermsHost {
     },
   };
   return host;
+}
+
+function trackJob<T>(
+  inflight: Map<string, Promise<unknown>>,
+  documentId: string,
+  task: Promise<T>,
+): Promise<T> {
+  inflight.set(documentId, task);
+  void task.finally(() => {
+    if (inflight.get(documentId) === task) {
+      inflight.delete(documentId);
+    }
+  });
+  return task;
 }
 
 function runGuarded<T>(
@@ -174,6 +206,7 @@ async function runRetry(
   store: ReturnType<typeof createSqliteTermStore>,
   egress: ReturnType<typeof createTermEgressSession>,
   controllers: Map<string, AbortController>,
+  inflight: Map<string, Promise<unknown>>,
   storage: AppStorage,
   documentId: string,
   run: (signal: AbortSignal) => Promise<{
@@ -187,7 +220,11 @@ async function runRetry(
   error?: { code: string };
 }> {
   const release = armStoredConsent(store, egress, storage, documentId);
-  const pending = run(signalFor(controllers, documentId)).finally(release);
+  const pending = trackJob(
+    inflight,
+    documentId,
+    run(signalFor(controllers, documentId)).finally(release),
+  );
   for (;;) {
     const current = store.readDocument(documentId);
     if (current?.status === "extracting" && current.jobId !== null) {

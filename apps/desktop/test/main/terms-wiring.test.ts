@@ -53,13 +53,14 @@ const context: IpcCommandContext = {
   senderWebContentsId: 0,
 };
 
-it("registers the seven terms commands and keeps getTerms read-only", async () => {
+it("registers the eight terms commands and keeps getTerms read-only", async () => {
   await withHost(async ({ host, storage }) => {
     seedDocument(storage);
     seedProvider(storage);
     expect([...host.handlers.keys()].sort()).toEqual([
       "terms.addGlossaryEntry",
       "terms.answerExtractionConsent",
+      "terms.cancelExtraction",
       "terms.deleteGlossaryEntry",
       "terms.get",
       "terms.listGlossary",
@@ -77,6 +78,39 @@ it("registers the seven terms commands and keeps getTerms read-only", async () =
         DOC,
       ]),
     ).toEqual(before);
+  });
+});
+
+it("cancels an extracting job and returns declined", async () => {
+  await withHost(async ({ host, storage }) => {
+    seedDocument(storage);
+    seedProvider(storage);
+    await call(host, "terms.get", { documentId: DOC });
+    storage.execute(
+      `INSERT INTO tx_documents (
+        document_id, status, job_id, pages_done, pages_total, spent_json,
+        failure_kind, extractor_version, consent, updated_at
+      ) VALUES (?, 'extracting', 'term-1', 0, 1, '"unknown"', NULL, NULL, 'once', '2026-01-01T00:00:00.000Z')
+      ON CONFLICT(document_id) DO UPDATE SET
+        status = 'extracting', job_id = 'term-1', consent = 'once'`,
+      [DOC],
+    );
+    expect(
+      await call(host, "terms.cancelExtraction", {
+        documentId: DOC,
+        jobId: "term-other",
+      }),
+    ).toMatchObject({ ok: false, error: { code: "not_found" } });
+    expect(
+      await call(host, "terms.cancelExtraction", {
+        documentId: DOC,
+        jobId: "term-1",
+      }),
+    ).toMatchObject({ ok: true, value: { status: "declined" } });
+    expect(await call(host, "terms.get", { documentId: DOC })).toMatchObject({
+      ok: true,
+      value: { status: "declined" },
+    });
   });
 });
 

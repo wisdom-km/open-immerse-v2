@@ -51,7 +51,8 @@ import {
   type MenuItemSpec,
   type ShellMenuEntry,
 } from "./library-menu.js";
-import type { ViewSlotDescription } from "./view-menu-mirror.js";
+import { termsMenuEntry, viewTermsEvent } from "./terms-menu.js";
+import type { ViewShape, ViewSlotDescription } from "./view-menu-mirror.js";
 import {
   createViewMenuGate,
   type ViewMenuCandidateGate,
@@ -266,10 +267,10 @@ function installApplicationMenu(epoch?: ViewMenuEpoch): {
     current: null,
   };
   const gate = createViewMenuGate({
-    replace(descriptions) {
+    replace(descriptions, shape) {
       const owner = held.gate;
       if (owner === null) return;
-      const menu = buildMenu(descriptions, owner);
+      const menu = buildMenu(descriptions, owner, shape);
       held.current = { menu, descriptions };
       Menu.setApplicationMenu(menu);
     },
@@ -350,10 +351,11 @@ function windowIsLive(win: BrowserWindow): boolean {
 function buildMenu(
   descriptions: readonly ViewSlotDescription[],
   gate: ViewMenuGate,
+  shape: ViewShape,
 ): Menu {
   return Menu.buildFromTemplate(
     applicationMenuTemplate(platform).map((entry) =>
-      toMenuItem(entry, descriptions, gate),
+      toMenuItem(entry, descriptions, gate, shape),
     ),
   );
 }
@@ -362,11 +364,14 @@ function toMenuItem(
   entry: ShellMenuEntry,
   descriptions: readonly ViewSlotDescription[],
   gate: ViewMenuGate,
+  shape: ViewShape,
 ): MenuItemConstructorOptions {
-  if ("role" in entry) return roleMenu(entry, descriptions, gate);
+  if ("role" in entry) return roleMenu(entry, descriptions, gate, shape);
   return {
     label: entry.label,
-    submenu: entry.items.map((item) => menuEntry(item, descriptions, gate)),
+    submenu: entry.items.map((item) =>
+      menuEntry(item, descriptions, gate, shape),
+    ),
   };
 }
 
@@ -374,20 +379,22 @@ function roleMenu(
   entry: Extract<ShellMenuEntry, { readonly role: string }>,
   descriptions: readonly ViewSlotDescription[],
   gate: ViewMenuGate,
+  shape: ViewShape,
 ): MenuItemConstructorOptions {
   if (entry.role !== "appMenu") return { role: entry.role };
-  return macApplicationMenu(entry.items, descriptions, gate);
+  return macApplicationMenu(entry.items, descriptions, gate, shape);
 }
 
 function macApplicationMenu(
   items: readonly MenuItemSpec[],
   descriptions: readonly ViewSlotDescription[],
   gate: ViewMenuGate,
+  shape: ViewShape,
 ): MenuItemConstructorOptions {
   return {
     label: applicationLabel(),
     submenu: [
-      ...items.map((item) => menuEntry(item, descriptions, gate)),
+      ...items.map((item) => menuEntry(item, descriptions, gate, shape)),
       { type: "separator" },
       { role: "services" },
       { type: "separator" },
@@ -413,7 +420,13 @@ function menuEntry(
   item: MenuItemSpec,
   descriptions: readonly ViewSlotDescription[],
   gate: ViewMenuGate,
+  shape: ViewShape,
 ): MenuItemConstructorOptions {
+  if (item.event === viewTermsEvent) {
+    return termsMenuEntry(item, shape, (event) => {
+      void dispatchMenu(event);
+    });
+  }
   const slot = descriptions.find(
     (description) => description.event === item.event,
   );

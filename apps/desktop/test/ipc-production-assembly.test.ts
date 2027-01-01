@@ -50,6 +50,7 @@ it("covers the generated registry with the production command list", () => {
   handlers.set("terms.get", unusedHandler);
   handlers.set("terms.answerExtractionConsent", unusedHandler);
   handlers.set("terms.retry", unusedHandler);
+  handlers.set("terms.cancelExtraction", unusedHandler);
   handlers.set("terms.listGlossary", unusedHandler);
   handlers.set("terms.addGlossaryEntry", unusedHandler);
   handlers.set("terms.updateGlossaryEntry", unusedHandler);

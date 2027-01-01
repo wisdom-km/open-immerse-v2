@@ -7,6 +7,7 @@ export type TermsApi = {
     decision: "cancel" | "once" | "always_vendor",
   ) => Promise<ResultLike>;
   retry: (documentId: string) => Promise<ResultLike>;
+  cancel: (documentId: string, jobId: string) => Promise<ResultLike>;
   listGlossary: (documentId: string) => Promise<ResultLike>;
   addGlossary: (entry: {
     source: string;
@@ -40,6 +41,7 @@ export function termsCommandHandlers(
   commands.set("terms.retry", (payload) =>
     callDocument(payload, (documentId) => api.retry(documentId)),
   );
+  commands.set("terms.cancelExtraction", (payload) => cancel(api, payload));
   commands.set("terms.listGlossary", (payload) =>
     callDocument(payload, (documentId) => api.listGlossary(documentId)),
   );
@@ -58,6 +60,19 @@ async function callDocument(
     return invalidPayload();
   }
   return asIpc(await run(documentId));
+}
+
+async function cancel(api: TermsApi, payload: unknown): Promise<unknown> {
+  if (!isRecord(payload) || typeof payload.documentId !== "string") {
+    return invalidPayload();
+  }
+  if (payload.documentId.length === 0 || typeof payload.jobId !== "string") {
+    return invalidPayload();
+  }
+  if (payload.jobId.length === 0) {
+    return invalidPayload();
+  }
+  return asIpc(await api.cancel(payload.documentId, payload.jobId));
 }
 
 async function answer(api: TermsApi, payload: unknown): Promise<unknown> {

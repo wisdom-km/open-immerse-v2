@@ -43,6 +43,7 @@ export type {
   GlossaryEntry,
   TermDomain,
   TermExtractionQuote,
+  TermsCancelExtractionRequest,
   TermsChangedPayload,
   TermsDocumentRequest,
   TermsExtractionConsentRequest,
@@ -295,6 +296,7 @@ export type { TermsChannel, TermsCommands } from "./ipc/terms.js";
 export {
   addGlossaryEntry,
   answerExtractionConsent,
+  cancelExtraction,
   deleteGlossaryEntry,
   getTerms,
   listGlossary,

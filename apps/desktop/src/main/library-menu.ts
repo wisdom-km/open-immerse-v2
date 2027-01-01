@@ -4,6 +4,7 @@ export const openSettingsEvent = "oi-open-settings";
 export const viewOriginalEvent = "oi-view-original";
 export const viewBilingualEvent = "oi-view-bilingual";
 export const viewTranslationEvent = "oi-view-translation";
+export const viewTermsEvent = "oi-view-terms";
 
 export type MenuItemSpec = {
   readonly label: string;
@@ -52,6 +53,11 @@ const viewActions = [
   ["实际大小", "oi-zoom-actual", "Cmd+0", "Ctrl+0"],
   ["适合宽度", "oi-zoom-fit-width", "Alt+Cmd+0", "Ctrl+Alt+0"],
 ] as const;
+
+const termsItem: MenuItemSpec = {
+  label: "术语",
+  event: viewTermsEvent,
+};
 
 export type ShellMenuEntry =
   | {
@@ -104,16 +110,22 @@ function viewMenu(platform: string): {
   const mac = platform === "darwin";
   return {
     label: mac ? "显示" : "视图(&V)",
-    items: viewActions.map(([label, event, macKey, winKey]) => ({
-      label,
-      event,
-      accelerator: mac ? macKey : winKey,
-    })),
+    items: [
+      ...viewActions.map(([label, event, macKey, winKey]) => ({
+        label,
+        event,
+        accelerator: mac ? macKey : winKey,
+      })),
+      termsItem,
+    ],
   };
 }
 
 function knownEvent(eventName: string): boolean {
   if (fileMenu.items.some((item) => item.event === eventName)) {
+    return true;
+  }
+  if (eventName === viewTermsEvent) {
     return true;
   }
   return viewActions.some((item) => item[1] === eventName);

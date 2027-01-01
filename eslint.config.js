@@ -99,6 +99,7 @@ export default tseslint.config(
       "apps/desktop/test/reader-ai-status.test.ts",
       "apps/desktop/test/reader-settings-refresh.test.tsx",
       "apps/desktop/test/reader-translation-client.test.ts",
+      "apps/desktop/test/terms-escape-regression.test.tsx",
     ],
     languageOptions: {
       parserOptions: {

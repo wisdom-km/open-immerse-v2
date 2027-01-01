@@ -50,6 +50,7 @@ it("lists the exposed library commands", () => {
     "shell.reportViewMenu",
     "terms.addGlossaryEntry",
     "terms.answerExtractionConsent",
+    "terms.cancelExtraction",
     "terms.deleteGlossaryEntry",
     "terms.get",
     "terms.listGlossary",
@@ -63,7 +64,7 @@ it("lists the exposed library commands", () => {
     "translation.retranslateBlock",
     "translation.startDocument",
   ]);
-  expect(keyPaths(oi)).toHaveLength(53);
+  expect(keyPaths(oi)).toHaveLength(54);
   expect("terms" in oi).toBe(true);
   expect("pdfExtract" in oi).toBe(true);
   expect("invoke" in oi).toBe(false);

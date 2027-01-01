@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactElement } from "react";
 import { AiCapabilityForm } from "./ai-capability-form.js";
 import {
   SETTINGS_MULTIMODAL_LABEL,
+  SETTINGS_TERM_EXTRACTION_LABEL,
   SETTINGS_TRANSLATION_LABEL,
   settingsErrorCopy,
 } from "./settings-copy.js";
@@ -55,6 +56,16 @@ export function AiServiceForm(props: {
         configured={
           status === undefined ? undefined : status.translation === "configured"
         }
+        client={props.client}
+        onSaved={() => {
+          setTick((value) => value + 1);
+          props.onSaved?.();
+        }}
+      />
+      <AiCapabilityForm
+        capability="term-extraction"
+        title={SETTINGS_TERM_EXTRACTION_LABEL}
+        configured={undefined}
         client={props.client}
         onSaved={() => {
           setTick((value) => value + 1);
