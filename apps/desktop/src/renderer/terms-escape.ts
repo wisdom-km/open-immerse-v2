@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-import { modalDialogOpen } from "./modal-dialog.js";
+import { dialogOpen } from "./modal-dialog.js";
 
 export function useTermsEscape(input: {
   readonly settingsOpen: boolean;
@@ -15,7 +15,7 @@ export function useTermsEscape(input: {
       if (event.key !== "Escape" || settingsOpen || !sidebarOpen) {
         return;
       }
-      if (modalDialogOpen()) {
+      if (dialogOpen()) {
         return;
       }
       if (composing(event) || typingTarget(event.target)) {
@@ -30,14 +30,8 @@ export function useTermsEscape(input: {
       event.stopImmediatePropagation();
       closeSidebar();
     };
-    const onSidebarBubble = (event: Event): void => {
-      if (!(event instanceof KeyboardEvent)) {
-        return;
-      }
+    const onDocumentBubble = (event: KeyboardEvent): void => {
       if (event.key !== "Escape" || settingsOpen || !sidebarOpen) {
-        return;
-      }
-      if (modalDialogOpen()) {
         return;
       }
       if (composing(event) || typingTarget(event.target)) {
@@ -45,18 +39,12 @@ export function useTermsEscape(input: {
       }
     };
     window.addEventListener("keydown", onCapture, true);
-    const sidebar = sidebarOpen ? sidebarNode() : null;
-    sidebar?.addEventListener("keydown", onSidebarBubble);
+    document.addEventListener("keydown", onDocumentBubble);
     return () => {
       window.removeEventListener("keydown", onCapture, true);
-      sidebar?.removeEventListener("keydown", onSidebarBubble);
+      document.removeEventListener("keydown", onDocumentBubble);
     };
   }, [closeSidebar, settingsOpen, sidebarOpen]);
-}
-
-function sidebarNode(): HTMLElement | null {
-  const node = document.querySelector("[data-reader-region='sidebar']");
-  return node instanceof HTMLElement ? node : null;
 }
 
 function composing(event: KeyboardEvent): boolean {
@@ -66,6 +54,9 @@ function composing(event: KeyboardEvent): boolean {
 function typingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
     return false;
+  }
+  if (target.isContentEditable) {
+    return true;
   }
   const tag = target.tagName;
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";

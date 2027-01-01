@@ -5,3 +5,7 @@ export function modalDialogOpen(): boolean {
     ) !== null
   );
 }
+
+export function dialogOpen(): boolean {
+  return document.querySelector('dialog[open], [role="dialog"]') !== null;
+}

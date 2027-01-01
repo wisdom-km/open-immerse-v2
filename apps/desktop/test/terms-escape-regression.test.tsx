@@ -10,7 +10,11 @@ import {
 import { createElement } from "react";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 
-import type { ReaderClient } from "@oi/feature-reader/ui";
+import type {
+  ReaderClient,
+  ReaderNav,
+  TranslationPort,
+} from "@oi/feature-reader/ui";
 import type { DiagnosticsClient } from "@oi/feature-settings/ui";
 
 import { ReaderTermsScreen } from "../src/renderer/reader-terms-screen.js";
@@ -24,6 +28,20 @@ import type { EgressConsentRequired } from "../src/renderer/settings-oi.js";
 const consent = {
   emit: undefined as ((payload: EgressConsentRequired) => void) | undefined,
 };
+const originalWidth = window.innerWidth;
+const translationProgress = {
+  emit: undefined as
+    | ((payload: {
+        documentId: string;
+        jobId: string;
+        step: "recognize" | "translate";
+        done: number;
+        total: number;
+        unit: "pages" | "blocks";
+      }) => void)
+    | undefined,
+};
+const boundNav = { current: undefined as ReaderNav | undefined };
 
 beforeAll(async () => {
   vi.stubGlobal("fetch", () => Promise.resolve({ ok: false }));
@@ -34,6 +52,9 @@ beforeAll(async () => {
 afterEach(() => {
   cleanup();
   consent.emit = undefined;
+  translationProgress.emit = undefined;
+  boundNav.current = undefined;
+  setViewport(originalWidth);
   Object.assign(window, { oi: shellOi() });
 });
 
@@ -79,6 +100,72 @@ it("lets Escape leave the go-to-page field while the terms sidebar is open", asy
   expect(screen.getByRole("button", { name: /转到页码/ })).toBeTruthy();
 });
 
+it("keeps the narrow overlay sidebar open when go-to-page handles Escape", async () => {
+  await renderNarrowReader();
+  await openGoToPageField();
+  const field = screen.getByRole("textbox", { name: /转到页码/ });
+  fireEvent.keyDown(field, { key: "Escape", bubbles: true });
+  expect(screen.queryByRole("textbox", { name: /转到页码/ })).toBeNull();
+  expect(screen.getByRole("button", { name: /转到页码/ })).toBeTruthy();
+  expect(overlaySidebar()).toBeTruthy();
+});
+
+it("keeps the narrow overlay sidebar open when composing Escape leaves go-to-page", async () => {
+  await renderNarrowReader();
+  await openGoToPageField();
+  const field = screen.getByRole("textbox", { name: /转到页码/ });
+  fireEvent.keyDown(field, {
+    key: "Escape",
+    isComposing: true,
+    bubbles: true,
+  });
+  expect(screen.queryByRole("textbox", { name: /转到页码/ })).toBeNull();
+  expect(screen.getByRole("button", { name: /转到页码/ })).toBeTruthy();
+  expect(overlaySidebar()).toBeTruthy();
+});
+
+it.each([1400, 900] as const)(
+  "closes only the task popover on Escape at %ipx when the sidebar opened first",
+  async (width) => {
+    await renderReaderAt(width, { translation: true });
+    await openSidebar();
+    await openTaskPopover();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "翻译任务" })).toBeNull();
+    expect(sidebar()).toBeTruthy();
+  },
+);
+
+it.each([1400, 900] as const)(
+  "closes only the task popover on Escape at %ipx when the popover opened first",
+  async (width) => {
+    await renderReaderAt(width, { translation: true });
+    await openTaskPopover();
+    await openSidebar();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "翻译任务" })).toBeNull();
+    expect(sidebar()).toBeTruthy();
+  },
+);
+
+it.each([1400, 900] as const)(
+  "closes only the task popover on Escape at %ipx while term detail stays open",
+  async (width) => {
+    readyTerm();
+    await renderReaderAt(width, { translation: true });
+    await openSidebar();
+    fireEvent.click(await screen.findByText("attention"));
+    expect(
+      await screen.findByRole("button", { name: "全部术语" }),
+    ).toBeTruthy();
+    await openTaskPopover();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "翻译任务" })).toBeNull();
+    expect(screen.getByRole("button", { name: "全部术语" })).toBeTruthy();
+    expect(sidebar()).toBeTruthy();
+  },
+);
+
 it("closes only the withdraw confirm dialog when Escape is pressed in settings", async () => {
   const onClose = vi.fn();
   render(
@@ -105,6 +192,123 @@ async function openTermsSidebar(): Promise<void> {
   expect(
     await screen.findByRole("complementary", { name: "侧栏" }),
   ).toBeTruthy();
+}
+
+async function renderNarrowReader(): Promise<void> {
+  await renderReaderAt(900);
+  await openSidebar();
+}
+
+async function renderReaderAt(
+  width: number,
+  over: { readonly translation?: boolean } = {},
+): Promise<void> {
+  setViewport(width);
+  render(
+    createElement(ReaderTermsScreen, {
+      id: "paper",
+      title: "Paper",
+      client: readerClient(
+        over.translation === true ? translationPort() : undefined,
+      ),
+      settingsOpen: false,
+      onLeave: () => undefined,
+      onBindLeave: () => undefined,
+      onBindNav: (nav) => {
+        boundNav.current = nav;
+      },
+      onReportView: () => undefined,
+      onOpenSettings: () => undefined,
+      onOpenAiSettings: () => undefined,
+    }),
+  );
+  expect(await screen.findByRole("button", { name: /转到页码/ })).toBeTruthy();
+  setViewport(width);
+}
+
+async function openSidebar(): Promise<void> {
+  fireEvent.click(await screen.findByRole("button", { name: "术语" }));
+  expect(
+    await screen.findByRole("complementary", { name: "侧栏" }),
+  ).toBeTruthy();
+}
+
+async function openGoToPageField(): Promise<void> {
+  fireEvent.click(screen.getByRole("button", { name: /转到页码/ }));
+  const field = await screen.findByRole("textbox", { name: /转到页码/ });
+  field.focus();
+}
+
+async function openTaskPopover(): Promise<void> {
+  boundNav.current?.viewContrast();
+  await waitFor(() => {
+    expect(translationProgress.emit).toBeTypeOf("function");
+  });
+  act(() => {
+    translationProgress.emit?.({
+      documentId: "paper",
+      jobId: "job-translate",
+      step: "translate",
+      done: 1,
+      total: 3,
+      unit: "pages",
+    });
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "翻译 1 / 3 页" }));
+  expect(await screen.findByRole("dialog", { name: "翻译任务" })).toBeTruthy();
+}
+
+function sidebar(): HTMLElement {
+  return screen.getByRole("complementary", { name: "侧栏" });
+}
+
+function overlaySidebar(): HTMLElement {
+  const node = sidebar();
+  expect(node.getAttribute("data-sidebar-mode")).toBe("overlay");
+  return node;
+}
+
+function setViewport(width: number): void {
+  Object.defineProperty(window, "innerWidth", {
+    configurable: true,
+    writable: true,
+    value: width,
+  });
+  window.dispatchEvent(new Event("resize"));
+}
+
+function readyTerm(): void {
+  const host = window as unknown as {
+    oi: { terms: Record<string, unknown> };
+  };
+  host.oi.terms = {
+    ...shellOi().terms,
+    get: () =>
+      Promise.resolve({
+        ok: true as const,
+        value: {
+          status: "ready" as const,
+          extractorVersion: "1",
+          terms: [
+            {
+              termId: "t1",
+              surface: "attention",
+              variants: [],
+              translation: "注意力",
+              keepOriginal: false,
+              firstOccurrence: {
+                page: 1,
+                blockId: "b1",
+                sourceBlockId: "sb1",
+              },
+              occurrences: 1,
+              inGlossary: false,
+              domain: null,
+            },
+          ],
+        },
+      }),
+  };
 }
 
 function shellOi() {
@@ -245,7 +449,7 @@ function shellOi() {
   };
 }
 
-function readerClient(): ReaderClient {
+function readerClient(translation?: TranslationPort): ReaderClient {
   return {
     openDocument: () => Promise.resolve({ ok: true }),
     readParseCapabilities: () =>
@@ -273,6 +477,23 @@ function readerClient(): ReaderClient {
         cancel: () => undefined,
         close: () => Promise.resolve(),
       }),
+    ...(translation === undefined ? {} : { translation }),
+  };
+}
+
+function translationPort(): TranslationPort {
+  return {
+    getBlocks: () => Promise.resolve({ ok: true, blocks: [] }),
+    startDocument: () => Promise.resolve({ ok: true, jobId: "job-translate" }),
+    cancelDocument: () => Promise.resolve({ ok: true }),
+    retranslateBlock: () => Promise.resolve({ ok: true }),
+    onProgress: (listener) => {
+      translationProgress.emit = listener;
+      return () => {
+        translationProgress.emit = undefined;
+      };
+    },
+    onBlockChanged: () => () => undefined,
   };
 }
 
