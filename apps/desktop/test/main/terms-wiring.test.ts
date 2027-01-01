@@ -90,7 +90,7 @@ it("cancels an extracting job and returns declined", async () => {
       `INSERT INTO tx_documents (
         document_id, status, job_id, pages_done, pages_total, spent_json,
         failure_kind, extractor_version, consent, updated_at
-      ) VALUES (?, 'extracting', 'term-1', 0, 1, '\"unknown\"', NULL, NULL, 'once', '2026-01-01T00:00:00.000Z')
+      ) VALUES (?, 'extracting', 'term-1', 0, 1, '"unknown"', NULL, NULL, 'once', '2026-01-01T00:00:00.000Z')
       ON CONFLICT(document_id) DO UPDATE SET
         status = 'extracting', job_id = 'term-1', consent = 'once'`,
       [DOC],
