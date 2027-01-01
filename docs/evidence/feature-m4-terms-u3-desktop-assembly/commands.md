@@ -13,6 +13,12 @@
 | `GATE_BASE=origin/main corepack pnpm run check` | 0 | 全部门禁跑完。`check-one-slice: 0 feature slice(s)`。`check-deps` 打印 `no dependency violations found (1157 modules, 4054 dependencies cruised)`。`check-pr-size: 617 non-generated lines ("G12")`，提交说明含 `G12:`。`check-file-size` 打印既有的 `apps/desktop/src/main/library-wiring.ts: 626 lines > 600` 与 `apps/desktop/src/main/view-menu-gate.ts: 604 lines > 600`，不因此失败。codegen 后工作区干净，随后的 `git diff --exit-code` 退出码 0 |
 | `corepack pnpm exec vitest run apps/desktop/test` | 0 | 86 个文件，503 个用例通过。Type Errors 无 |
 
+## `c49a3c2` 上的命令
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| `GATE_BASE=origin/main corepack pnpm run check` | 0 | 全部门禁跑完。`check-one-slice: 0 feature slice(s)`。`check-deps` 0 违规。`check-pr-size: 635 non-generated lines ("G12")`。codegen 后 `git diff --exit-code` 退出码 0 |
+
 ## 日志
 
-`*.log` 被仓库 `.gitignore` 忽略，不入库。完整输出留在本次 Cloud Agent 的 `/opt/cursor/artifacts/`：`pnpm-check-8c57b13.log`、`desktop-tests-8c57b13.log`。
+`*.log` 被仓库 `.gitignore` 忽略，不入库。完整输出留在本次 Cloud Agent 的 `/opt/cursor/artifacts/`：`pnpm-check-8c57b13.log`、`desktop-tests-8c57b13.log`、`pnpm-check-c49a3c2.log`。
