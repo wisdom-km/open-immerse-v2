@@ -1,6 +1,7 @@
 import type { AppStorage } from "@oi/platform-node";
 import type { TermEgressConsent } from "@oi/feature-term-extraction";
-import { TERM_CAPABILITY } from "@oi/feature-term-extraction";
+
+const TERM_CAPABILITY = "term-extraction";
 
 type EgressDecision = "allow" | "ask" | "refused";
 

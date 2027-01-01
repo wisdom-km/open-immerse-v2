@@ -1,7 +1,6 @@
 import { createChatTransport, type ChatTransportDeps } from "@oi/providers";
 import type { AppStorage, MigrationSource } from "@oi/platform-node";
 import { readSliceMigrations } from "@oi/platform-node";
-import { TERM_CAPABILITY } from "@oi/feature-term-extraction";
 import type { GlossaryProvider } from "@oi/feature-translation";
 import {
   createAddGlossaryEntry,
@@ -35,6 +34,8 @@ import { createTermsEvents } from "./terms-events.js";
 import { createDesktopGlossaryProvider } from "./terms-glossary.js";
 import { termsCommandHandlers, type TermsApi } from "./terms-ipc.js";
 import { createDesktopTextLayerSource } from "./terms-text-layer.js";
+
+const TERM_CAPABILITY = "term-extraction";
 
 export type TermsHost = {
   readonly handlers: ReadonlyMap<string, IpcCommandHandler>;
