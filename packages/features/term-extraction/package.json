@@ -13,6 +13,10 @@
       "types": "./src/adapters/index.js",
       "development": "./src/adapters/index.ts",
       "default": "./dist/adapters/index.js"
+    },
+    "./ui": {
+      "types": "./src/ui/index.js",
+      "default": "./src/ui/index.ts"
     }
   },
   "dependencies": {
@@ -20,6 +24,8 @@
     "@oi/kernel": "workspace:*",
     "@oi/platform-node": "workspace:*",
     "@oi/providers": "workspace:*",
-    "@sinclair/typebox": "0.34.52"
+    "@sinclair/typebox": "0.34.52",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   }
 }

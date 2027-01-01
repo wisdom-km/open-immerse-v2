@@ -64,7 +64,9 @@ rewriteTranslationProviderImports(
 
 function emitTree(input) {
   const files = listTs(input.srcRoot).filter(
-    (file) => !file.includes(`${path.sep}testing${path.sep}`),
+    (file) =>
+      !file.includes(`${path.sep}testing${path.sep}`) &&
+      !file.includes(`${path.sep}ui${path.sep}`),
   );
   if (files.length === 0) {
     fail(`no TypeScript sources for ${input.label}`);
