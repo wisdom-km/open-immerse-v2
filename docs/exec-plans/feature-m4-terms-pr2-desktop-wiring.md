@@ -12,11 +12,11 @@
 
 | 步骤 | 计划 | 实际 | 证据 |
 | --- | --- | --- | --- |
-| 1 | 设置接受 `term-extraction`，独立密钥槽 `ai_term_extraction`，外发声明 `text_layer_only`，迁移 `0004` |  |  |
-| 2 | 桌面装配 `tx_*` 迁移、8 条 `terms.*` handler、文字层、预算、取消与退出清理 |  |  |
-| 3 | 初翻与单块重译注入真实 `GlossaryProvider`；空表提示词逐字节一致；读取失败不降级为空表 |  |  |
-| 4 | `terms.*` 改为 `expose: true` 并 codegen |  |  |
-| 5 | 单测与 `GATE_BASE=origin/main corepack pnpm run check` |  |  |
+| 1 | 设置接受 `term-extraction`，独立密钥槽 `ai_term_extraction`，外发声明 `text_layer_only`，迁移 `0004` | 已做。`saveAiService` 写入 `ai_term_extraction`；声明文案「只发文字层文本」；撤回长期同意时清 `tx_always_vendors` | `packages/features/settings/test/core/save-ai-service.test.ts`、`apps/desktop/test/main/settings-ai-wiring.test.ts`、`apps/desktop/test/main/terms-wiring.test.ts` |
+| 2 | 桌面装配 `tx_*` 迁移、8 条 `terms.*` handler、文字层、预算、取消与退出清理 | 已做。7 条命令 handler 加 `terms.onChanged`；`getTerms` 只读；取消返回 `declined`，长期同意返回 `idle`；不叠加全局两按钮外发框 | `apps/desktop/test/main/terms-wiring.test.ts` |
+| 3 | 初翻与单块重译注入真实 `GlossaryProvider`；空表提示词逐字节一致；读取失败不降级为空表 | 已做。空表提示词与现有实现逐字节一致；命中进入初翻与单块重译；读取失败分别返回 `provider_failed` 与 `rejected` | `apps/desktop/test/main/terms-glossary-translation.test.ts` |
+| 4 | `terms.*` 改为 `expose: true` 并 codegen | 已做。8 条契约 `expose: true`，preload / registry / `oi-api.d.ts` 已生成 | `packages/contracts/test/ipc-terms.test.ts`、`apps/desktop/test/reading-command-surface.test.ts` |
+| 5 | 单测与 `GATE_BASE=origin/main corepack pnpm run check` | `7d87b07` 上 check 退出码 0。全量 `pnpm test` 退出码 1，失败是 G18 / G7 夹具 5000ms 超时 | `docs/evidence/feature-m4-terms-pr2-desktop-wiring/commands.md` |
 
 ## 决策记录（Decision Log）
 
@@ -32,4 +32,4 @@
 
 ## 自检
 
-- [ ] 影响 arch / prd 吗？影响就在同一个 PR 里更新。
+- [x] 影响 arch / prd 吗？这次不改规格，不适用。
