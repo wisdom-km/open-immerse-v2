@@ -90,6 +90,8 @@ export default tseslint.config(
       "packages/features/markdown/test/ui/*.{ts,tsx}",
       "packages/features/reader/src/ui/*.{ts,tsx}",
       "packages/features/reader/test/ui/*.{ts,tsx}",
+      "packages/features/term-extraction/src/ui/*.{ts,tsx}",
+      "packages/features/term-extraction/test/ui/*.{ts,tsx}",
       "apps/desktop/src/renderer/*.{ts,tsx}",
       "apps/desktop/test/settings-ai-service.test.tsx",
       "apps/desktop/test/settings-privacy.test.tsx",
