@@ -53,11 +53,21 @@ export function acceptAiServiceDraft(
 }
 
 export function credentialSlotFor(capability: AiServiceCapability): string {
-  return capability === "multimodal" ? "ai_multimodal" : "ai_translation";
+  if (capability === "multimodal") {
+    return "ai_multimodal";
+  }
+  if (capability === "term-extraction") {
+    return "ai_term_extraction";
+  }
+  return "ai_translation";
 }
 
 function asCapability(value: string): AiServiceCapability | undefined {
-  if (value === "multimodal" || value === "translation") {
+  if (
+    value === "multimodal" ||
+    value === "translation" ||
+    value === "term-extraction"
+  ) {
     return value;
   }
   return undefined;

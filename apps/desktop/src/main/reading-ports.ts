@@ -3,10 +3,15 @@ import { createChatTransport } from "@oi/providers";
 import {
   createRetranslateBlock,
   createTranslateBlock,
+  type GlossaryProvider,
   type RetranslateBlock,
   type TranslationStore,
 } from "@oi/feature-translation";
 import { createLlmTranslationProvider } from "@oi/feature-translation/adapters";
+import {
+  applyTermExtractionMigrations,
+  createSqliteTermStore,
+} from "@oi/feature-term-extraction/adapters";
 
 import { readAiSecret, readStoredBinding } from "./ai-binding-reader.js";
 import { createAdoptedPageAdopter } from "./adopted-page-adopter.js";
@@ -32,6 +37,10 @@ import { createRecognizerAdapter } from "./recognizer-adapter.js";
 import { electronSecretCipher } from "./secret-cipher.js";
 import type { SettingsEgressHost } from "./settings-egress-host.js";
 import { createTranslationScheduler } from "./translation-scheduler.js";
+import {
+  createDesktopGlossaryProvider,
+  isGlossaryReadError,
+} from "./terms-glossary.js";
 
 export type DesktopRetranslateBlock = (
   request: Parameters<RetranslateBlock>[0],
@@ -43,7 +52,8 @@ export type DesktopRetranslateBlock = (
         readonly code:
           | "provider_not_configured"
           | "consent_required"
-          | "egress_refused";
+          | "egress_refused"
+          | "rejected";
       };
     }
 >;
@@ -95,9 +105,16 @@ export function createReadingPorts(input: {
       }),
   });
   const adopter = createAdoptedPageAdopter(input.storage);
+  applyTermExtractionMigrations(input.storage);
+  const glossary = createDesktopGlossaryProvider(
+    createSqliteTermStore(input.storage, {
+      nowIso: () => new Date().toISOString(),
+    }),
+  );
   const translator = createTranslationScheduler({
     budget,
     store,
+    glossary,
     resolveTransport: () =>
       resolveLiveTransport({
         storage: input.storage,
@@ -133,6 +150,7 @@ export function createReadingPorts(input: {
           budget,
           egress: input.egress,
           readSecret,
+          glossary,
         },
         withLiveBinding(input.storage, request),
       ),
@@ -187,6 +205,7 @@ async function runLiveRetranslate(
     readonly budget: ProviderBudget;
     readonly egress: SettingsEgressHost;
     readonly readSecret: (slot: string) => string | undefined;
+    readonly glossary: GlossaryProvider;
   },
   request: Parameters<RetranslateBlock>[0],
 ): ReturnType<DesktopRetranslateBlock> {
@@ -205,18 +224,25 @@ async function runLiveRetranslate(
   if (egress !== undefined) {
     return egress;
   }
-  return createRetranslateBlock({
-    store: input.store,
-    clock: { nowIso: () => new Date().toISOString() },
-    translateBlock: createTranslateBlock({
+  try {
+    return await createRetranslateBlock({
       store: input.store,
-      provider: createLlmTranslationProvider({ chat: resolved.chat }),
-      budget: input.budget,
-      glossary: { entriesFor: () => Promise.resolve([]) },
       clock: { nowIso: () => new Date().toISOString() },
-      delay: { wait: () => Promise.resolve() },
-    }),
-  })(request);
+      translateBlock: createTranslateBlock({
+        store: input.store,
+        provider: createLlmTranslationProvider({ chat: resolved.chat }),
+        budget: input.budget,
+        glossary: input.glossary,
+        clock: { nowIso: () => new Date().toISOString() },
+        delay: { wait: () => Promise.resolve() },
+      }),
+    })(request);
+  } catch (error) {
+    if (isGlossaryReadError(error)) {
+      return { ok: false, error: { code: "rejected" } };
+    }
+    throw error;
+  }
 }
 
 async function retranslateEgress(input: {

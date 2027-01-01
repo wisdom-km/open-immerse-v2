@@ -37,7 +37,8 @@ export type EgressSendKind =
   | "region_crop_and_candidates"
   | "rendered_page_image"
   | "text_to_translate"
-  | "qa_context";
+  | "qa_context"
+  | "text_layer_only";
 
 export type EgressDestination = {
   readonly vendorId: string;

@@ -56,6 +56,26 @@ it("saves each chat format and returns a binding without secrets", () => {
   }
 });
 
+it("saves term-extraction into its own slot without changing status fields", () => {
+  const store = createMemoryAiServiceStore();
+  const secrets = createMemorySecretStore();
+  const saved = createSaveAiService({ store, secrets })({
+    ...draft,
+    capability: "term-extraction",
+  });
+  expect(saved.ok).toBe(true);
+  expect(secrets.plain("ai_term_extraction")).toBe(SECRET);
+  expect(secrets.plain("ai_multimodal")).toBeUndefined();
+  expect(createGetAiServiceStatus({ store, secrets })({})).toEqual({
+    ok: true,
+    value: { multimodal: "unconfigured", translation: "unconfigured" },
+  });
+  const binding = createGetAiService({ store, secrets })({
+    capability: "term-extraction",
+  });
+  expect(binding.ok && binding.value?.capability).toBe("term-extraction");
+});
+
 it("reports configured status without leaking slots or secrets", () => {
   const store = createMemoryAiServiceStore();
   const secrets = createMemorySecretStore();

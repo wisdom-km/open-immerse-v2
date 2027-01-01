@@ -906,6 +906,7 @@ export function createOi(bridge: IpcBridge) {
                   | "rendered_page_image"
                   | "text_to_translate"
                   | "qa_context"
+                  | "text_layer_only"
                 )[];
                 status: "granted" | "prompt_disabled" | "refused";
               }>[];
@@ -931,6 +932,7 @@ export function createOi(bridge: IpcBridge) {
                 | "rendered_page_image"
                 | "text_to_translate"
                 | "qa_context"
+                | "text_layer_only"
               )[];
             }>[];
             isAddition: boolean;
@@ -1052,6 +1054,959 @@ export function createOi(bridge: IpcBridge) {
         >
       > {
         return call(bridge, "shell.reportViewMenu", input);
+      },
+    },
+    terms: {
+      /** idempotent: false */
+      addGlossaryEntry(
+        input: Readonly<{ note?: string; source: string; target: string }>,
+      ): Promise<
+        Result<
+          Readonly<
+            | Readonly<{
+                entry: Readonly<{
+                  note?: string;
+                  source: string;
+                  target: string;
+                }>;
+                kind: "added";
+              }>
+            | Readonly<{ existingTarget: string; kind: "conflict" }>
+          >,
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "terms.addGlossaryEntry", input);
+      },
+      /** idempotent: false */
+      answerExtractionConsent(
+        input: Readonly<{
+          decision: "cancel" | "once" | "always_vendor";
+          documentId: string;
+        }>,
+      ): Promise<
+        Result<
+          Readonly<
+            | Readonly<{
+                status: "not_configured";
+                terms: readonly Readonly<{
+                  definition?: Readonly<{
+                    blockId: string;
+                    page: number;
+                    text: string;
+                  }>;
+                  domain: Readonly<{
+                    id: string;
+                    name: string;
+                    source: "llm" | "user";
+                  }> | null;
+                  firstOccurrence: Readonly<{
+                    blockId: string;
+                    page: number;
+                    sourceBlockId: string;
+                  }>;
+                  inGlossary: boolean;
+                  keepOriginal: boolean;
+                  occurrences: number;
+                  surface: string;
+                  termId: string;
+                  translation: string | null;
+                  variants: readonly string[];
+                }>[];
+              }>
+            | Readonly<{
+                quote: Readonly<{
+                  estCost: number | "unknown";
+                  estRequests: number;
+                  estTokens: number;
+                  model: string;
+                  monthRemaining: number | null;
+                  perPaperCap: number | null;
+                  sends: "text_layer_only";
+                  vendorId: string;
+                  wouldExceed: null | "per_paper" | "monthly";
+                }>;
+                status: "needs_consent";
+                terms: readonly Readonly<{
+                  definition?: Readonly<{
+                    blockId: string;
+                    page: number;
+                    text: string;
+                  }>;
+                  domain: Readonly<{
+                    id: string;
+                    name: string;
+                    source: "llm" | "user";
+                  }> | null;
+                  firstOccurrence: Readonly<{
+                    blockId: string;
+                    page: number;
+                    sourceBlockId: string;
+                  }>;
+                  inGlossary: boolean;
+                  keepOriginal: boolean;
+                  occurrences: number;
+                  surface: string;
+                  termId: string;
+                  translation: string | null;
+                  variants: readonly string[];
+                }>[];
+              }>
+            | Readonly<{
+                quote: Readonly<{
+                  estCost: number | "unknown";
+                  estRequests: number;
+                  estTokens: number;
+                  model: string;
+                  monthRemaining: number | null;
+                  perPaperCap: number | null;
+                  sends: "text_layer_only";
+                  vendorId: string;
+                  wouldExceed: null | "per_paper" | "monthly";
+                }>;
+                status: "blocked_budget";
+                terms: readonly Readonly<{
+                  definition?: Readonly<{
+                    blockId: string;
+                    page: number;
+                    text: string;
+                  }>;
+                  domain: Readonly<{
+                    id: string;
+                    name: string;
+                    source: "llm" | "user";
+                  }> | null;
+                  firstOccurrence: Readonly<{
+                    blockId: string;
+                    page: number;
+                    sourceBlockId: string;
+                  }>;
+                  inGlossary: boolean;
+                  keepOriginal: boolean;
+                  occurrences: number;
+                  surface: string;
+                  termId: string;
+                  translation: string | null;
+                  variants: readonly string[];
+                }>[];
+              }>
+            | Readonly<{
+                status: "declined";
+                terms: readonly Readonly<{
+                  definition?: Readonly<{
+                    blockId: string;
+                    page: number;
+                    text: string;
+                  }>;
+                  domain: Readonly<{
+                    id: string;
+                    name: string;
+                    source: "llm" | "user";
+                  }> | null;
+                  firstOccurrence: Readonly<{
+                    blockId: string;
+                    page: number;
+                    sourceBlockId: string;
+                  }>;
+                  inGlossary: boolean;
+                  keepOriginal: boolean;
+                  occurrences: number;
+                  surface: string;
+                  termId: string;
+                  translation: string | null;
+                  variants: readonly string[];
+                }>[];
+              }>
+            | Readonly<{
+                status: "idle";
+                terms: readonly Readonly<{
+                  definition?: Readonly<{
+                    blockId: string;
+                    page: number;
+                    text: string;
+                  }>;
+                  domain: Readonly<{
+                    id: string;
+                    name: string;
+                    source: "llm" | "user";
+                  }> | null;
+                  firstOccurrence: Readonly<{
+                    blockId: string;
+                    page: number;
+                    sourceBlockId: string;
+                  }>;
+                  inGlossary: boolean;
+                  keepOriginal: boolean;
+                  occurrences: number;
+                  surface: string;
+                  termId: string;
+                  translation: string | null;
+                  variants: readonly string[];
+                }>[];
+              }>
+            | Readonly<{
+                jobId: string;
+                pagesDone: number;
+                pagesTotal: number;
+                spent: number | "unknown";
+                status: "extracting";
+                terms: readonly Readonly<{
+                  definition?: Readonly<{
+                    blockId: string;
+                    page: number;
+                    text: string;
+                  }>;
+                  domain: Readonly<{
+                    id: string;
+                    name: string;
+                    source: "llm" | "user";
+                  }> | null;
+                  firstOccurrence: Readonly<{
+                    blockId: string;
+                    page: number;
+                    sourceBlockId: string;
+                  }>;
+                  inGlossary: boolean;
+                  keepOriginal: boolean;
+                  occurrences: number;
+                  surface: string;
+                  termId: string;
+                  translation: string | null;
+                  variants: readonly string[];
+                }>[];
+              }>
+            | Readonly<{
+                extractorVersion: string;
+                status: "ready";
+                terms: readonly Readonly<{
+                  definition?: Readonly<{
+                    blockId: string;
+                    page: number;
+                    text: string;
+                  }>;
+                  domain: Readonly<{
+                    id: string;
+                    name: string;
+                    source: "llm" | "user";
+                  }> | null;
+                  firstOccurrence: Readonly<{
+                    blockId: string;
+                    page: number;
+                    sourceBlockId: string;
+                  }>;
+                  inGlossary: boolean;
+                  keepOriginal: boolean;
+                  occurrences: number;
+                  surface: string;
+                  termId: string;
+                  translation: string | null;
+                  variants: readonly string[];
+                }>[];
+              }>
+            | Readonly<{
+                status: "no_text_layer";
+                terms: readonly Readonly<{
+                  definition?: Readonly<{
+                    blockId: string;
+                    page: number;
+                    text: string;
+                  }>;
+                  domain: Readonly<{
+                    id: string;
+                    name: string;
+                    source: "llm" | "user";
+                  }> | null;
+                  firstOccurrence: Readonly<{
+                    blockId: string;
+                    page: number;
+                    sourceBlockId: string;
+                  }>;
+                  inGlossary: boolean;
+                  keepOriginal: boolean;
+                  occurrences: number;
+                  surface: string;
+                  termId: string;
+                  translation: string | null;
+                  variants: readonly string[];
+                }>[];
+              }>
+            | Readonly<{
+                failureKind: "network" | "model_error" | "budget_exhausted";
+                status: "failed";
+                terms: readonly Readonly<{
+                  definition?: Readonly<{
+                    blockId: string;
+                    page: number;
+                    text: string;
+                  }>;
+                  domain: Readonly<{
+                    id: string;
+                    name: string;
+                    source: "llm" | "user";
+                  }> | null;
+                  firstOccurrence: Readonly<{
+                    blockId: string;
+                    page: number;
+                    sourceBlockId: string;
+                  }>;
+                  inGlossary: boolean;
+                  keepOriginal: boolean;
+                  occurrences: number;
+                  surface: string;
+                  termId: string;
+                  translation: string | null;
+                  variants: readonly string[];
+                }>[];
+              }>
+          >,
+          | { readonly code: "not_found"; readonly retryable: false }
+          | {
+              readonly code: "provider_not_configured";
+              readonly retryable: false;
+            }
+          | { readonly code: "budget_exhausted"; readonly retryable: false }
+          | { readonly code: "budget_cap_unset"; readonly retryable: false }
+          | { readonly code: "consent_required"; readonly retryable: false }
+          | { readonly code: "egress_refused"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "terms.answerExtractionConsent", input);
+      },
+      /** idempotent: false */
+      deleteGlossaryEntry(
+        input: Readonly<{ source: string }>,
+      ): Promise<
+        Result<
+          Readonly<{ source: string }>,
+          | { readonly code: "not_found"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "terms.deleteGlossaryEntry", input);
+      },
+      /** idempotent: true */
+      get(input: Readonly<{ documentId: string }>): Promise<
+        Result<
+          Readonly<
+            | Readonly<{
+                status: "not_configured";
+                terms: readonly Readonly<{
+                  definition?: Readonly<{
+                    blockId: string;
+                    page: number;
+                    text: string;
+                  }>;
+                  domain: Readonly<{
+                    id: string;
+                    name: string;
+                    source: "llm" | "user";
+                  }> | null;
+                  firstOccurrence: Readonly<{
+                    blockId: string;
+                    page: number;
+                    sourceBlockId: string;
+                  }>;
+                  inGlossary: boolean;
+                  keepOriginal: boolean;
+                  occurrences: number;
+                  surface: string;
+                  termId: string;
+                  translation: string | null;
+                  variants: readonly string[];
+                }>[];
+              }>
+            | Readonly<{
+                quote: Readonly<{
+                  estCost: number | "unknown";
+                  estRequests: number;
+                  estTokens: number;
+                  model: string;
+                  monthRemaining: number | null;
+                  perPaperCap: number | null;
+                  sends: "text_layer_only";
+                  vendorId: string;
+                  wouldExceed: null | "per_paper" | "monthly";
+                }>;
+                status: "needs_consent";
+                terms: readonly Readonly<{
+                  definition?: Readonly<{
+                    blockId: string;
+                    page: number;
+                    text: string;
+                  }>;
+                  domain: Readonly<{
+                    id: string;
+                    name: string;
+                    source: "llm" | "user";
+                  }> | null;
+                  firstOccurrence: Readonly<{
+                    blockId: string;
+                    page: number;
+                    sourceBlockId: string;
+                  }>;
+                  inGlossary: boolean;
+                  keepOriginal: boolean;
+                  occurrences: number;
+                  surface: string;
+                  termId: string;
+                  translation: string | null;
+                  variants: readonly string[];
+                }>[];
+              }>
+            | Readonly<{
+                quote: Readonly<{
+                  estCost: number | "unknown";
+                  estRequests: number;
+                  estTokens: number;
+                  model: string;
+                  monthRemaining: number | null;
+                  perPaperCap: number | null;
+                  sends: "text_layer_only";
+                  vendorId: string;
+                  wouldExceed: null | "per_paper" | "monthly";
+                }>;
+                status: "blocked_budget";
+                terms: readonly Readonly<{
+                  definition?: Readonly<{
+                    blockId: string;
+                    page: number;
+                    text: string;
+                  }>;
+                  domain: Readonly<{
+                    id: string;
+                    name: string;
+                    source: "llm" | "user";
+                  }> | null;
+                  firstOccurrence: Readonly<{
+                    blockId: string;
+                    page: number;
+                    sourceBlockId: string;
+                  }>;
+                  inGlossary: boolean;
+                  keepOriginal: boolean;
+                  occurrences: number;
+                  surface: string;
+                  termId: string;
+                  translation: string | null;
+                  variants: readonly string[];
+                }>[];
+              }>
+            | Readonly<{
+                status: "declined";
+                terms: readonly Readonly<{
+                  definition?: Readonly<{
+                    blockId: string;
+                    page: number;
+                    text: string;
+                  }>;
+                  domain: Readonly<{
+                    id: string;
+                    name: string;
+                    source: "llm" | "user";
+                  }> | null;
+                  firstOccurrence: Readonly<{
+                    blockId: string;
+                    page: number;
+                    sourceBlockId: string;
+                  }>;
+                  inGlossary: boolean;
+                  keepOriginal: boolean;
+                  occurrences: number;
+                  surface: string;
+                  termId: string;
+                  translation: string | null;
+                  variants: readonly string[];
+                }>[];
+              }>
+            | Readonly<{
+                status: "idle";
+                terms: readonly Readonly<{
+                  definition?: Readonly<{
+                    blockId: string;
+                    page: number;
+                    text: string;
+                  }>;
+                  domain: Readonly<{
+                    id: string;
+                    name: string;
+                    source: "llm" | "user";
+                  }> | null;
+                  firstOccurrence: Readonly<{
+                    blockId: string;
+                    page: number;
+                    sourceBlockId: string;
+                  }>;
+                  inGlossary: boolean;
+                  keepOriginal: boolean;
+                  occurrences: number;
+                  surface: string;
+                  termId: string;
+                  translation: string | null;
+                  variants: readonly string[];
+                }>[];
+              }>
+            | Readonly<{
+                jobId: string;
+                pagesDone: number;
+                pagesTotal: number;
+                spent: number | "unknown";
+                status: "extracting";
+                terms: readonly Readonly<{
+                  definition?: Readonly<{
+                    blockId: string;
+                    page: number;
+                    text: string;
+                  }>;
+                  domain: Readonly<{
+                    id: string;
+                    name: string;
+                    source: "llm" | "user";
+                  }> | null;
+                  firstOccurrence: Readonly<{
+                    blockId: string;
+                    page: number;
+                    sourceBlockId: string;
+                  }>;
+                  inGlossary: boolean;
+                  keepOriginal: boolean;
+                  occurrences: number;
+                  surface: string;
+                  termId: string;
+                  translation: string | null;
+                  variants: readonly string[];
+                }>[];
+              }>
+            | Readonly<{
+                extractorVersion: string;
+                status: "ready";
+                terms: readonly Readonly<{
+                  definition?: Readonly<{
+                    blockId: string;
+                    page: number;
+                    text: string;
+                  }>;
+                  domain: Readonly<{
+                    id: string;
+                    name: string;
+                    source: "llm" | "user";
+                  }> | null;
+                  firstOccurrence: Readonly<{
+                    blockId: string;
+                    page: number;
+                    sourceBlockId: string;
+                  }>;
+                  inGlossary: boolean;
+                  keepOriginal: boolean;
+                  occurrences: number;
+                  surface: string;
+                  termId: string;
+                  translation: string | null;
+                  variants: readonly string[];
+                }>[];
+              }>
+            | Readonly<{
+                status: "no_text_layer";
+                terms: readonly Readonly<{
+                  definition?: Readonly<{
+                    blockId: string;
+                    page: number;
+                    text: string;
+                  }>;
+                  domain: Readonly<{
+                    id: string;
+                    name: string;
+                    source: "llm" | "user";
+                  }> | null;
+                  firstOccurrence: Readonly<{
+                    blockId: string;
+                    page: number;
+                    sourceBlockId: string;
+                  }>;
+                  inGlossary: boolean;
+                  keepOriginal: boolean;
+                  occurrences: number;
+                  surface: string;
+                  termId: string;
+                  translation: string | null;
+                  variants: readonly string[];
+                }>[];
+              }>
+            | Readonly<{
+                failureKind: "network" | "model_error" | "budget_exhausted";
+                status: "failed";
+                terms: readonly Readonly<{
+                  definition?: Readonly<{
+                    blockId: string;
+                    page: number;
+                    text: string;
+                  }>;
+                  domain: Readonly<{
+                    id: string;
+                    name: string;
+                    source: "llm" | "user";
+                  }> | null;
+                  firstOccurrence: Readonly<{
+                    blockId: string;
+                    page: number;
+                    sourceBlockId: string;
+                  }>;
+                  inGlossary: boolean;
+                  keepOriginal: boolean;
+                  occurrences: number;
+                  surface: string;
+                  termId: string;
+                  translation: string | null;
+                  variants: readonly string[];
+                }>[];
+              }>
+          >,
+          | { readonly code: "not_found"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "terms.get", input);
+      },
+      /** idempotent: true */
+      listGlossary(input: Readonly<{ documentId: string }>): Promise<
+        Result<
+          Readonly<
+            readonly Readonly<{
+              note?: string;
+              source: string;
+              target: string;
+            }>[]
+          >,
+          | { readonly code: "not_found"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "terms.listGlossary", input);
+      },
+      onChanged(
+        listener: (
+          payload: Readonly<{
+            documentId: string;
+            state:
+              | Readonly<{
+                  status: "not_configured";
+                  terms: readonly Readonly<{
+                    definition?: Readonly<{
+                      blockId: string;
+                      page: number;
+                      text: string;
+                    }>;
+                    domain: Readonly<{
+                      id: string;
+                      name: string;
+                      source: "llm" | "user";
+                    }> | null;
+                    firstOccurrence: Readonly<{
+                      blockId: string;
+                      page: number;
+                      sourceBlockId: string;
+                    }>;
+                    inGlossary: boolean;
+                    keepOriginal: boolean;
+                    occurrences: number;
+                    surface: string;
+                    termId: string;
+                    translation: string | null;
+                    variants: readonly string[];
+                  }>[];
+                }>
+              | Readonly<{
+                  quote: Readonly<{
+                    estCost: number | "unknown";
+                    estRequests: number;
+                    estTokens: number;
+                    model: string;
+                    monthRemaining: number | null;
+                    perPaperCap: number | null;
+                    sends: "text_layer_only";
+                    vendorId: string;
+                    wouldExceed: null | "per_paper" | "monthly";
+                  }>;
+                  status: "needs_consent";
+                  terms: readonly Readonly<{
+                    definition?: Readonly<{
+                      blockId: string;
+                      page: number;
+                      text: string;
+                    }>;
+                    domain: Readonly<{
+                      id: string;
+                      name: string;
+                      source: "llm" | "user";
+                    }> | null;
+                    firstOccurrence: Readonly<{
+                      blockId: string;
+                      page: number;
+                      sourceBlockId: string;
+                    }>;
+                    inGlossary: boolean;
+                    keepOriginal: boolean;
+                    occurrences: number;
+                    surface: string;
+                    termId: string;
+                    translation: string | null;
+                    variants: readonly string[];
+                  }>[];
+                }>
+              | Readonly<{
+                  quote: Readonly<{
+                    estCost: number | "unknown";
+                    estRequests: number;
+                    estTokens: number;
+                    model: string;
+                    monthRemaining: number | null;
+                    perPaperCap: number | null;
+                    sends: "text_layer_only";
+                    vendorId: string;
+                    wouldExceed: null | "per_paper" | "monthly";
+                  }>;
+                  status: "blocked_budget";
+                  terms: readonly Readonly<{
+                    definition?: Readonly<{
+                      blockId: string;
+                      page: number;
+                      text: string;
+                    }>;
+                    domain: Readonly<{
+                      id: string;
+                      name: string;
+                      source: "llm" | "user";
+                    }> | null;
+                    firstOccurrence: Readonly<{
+                      blockId: string;
+                      page: number;
+                      sourceBlockId: string;
+                    }>;
+                    inGlossary: boolean;
+                    keepOriginal: boolean;
+                    occurrences: number;
+                    surface: string;
+                    termId: string;
+                    translation: string | null;
+                    variants: readonly string[];
+                  }>[];
+                }>
+              | Readonly<{
+                  status: "declined";
+                  terms: readonly Readonly<{
+                    definition?: Readonly<{
+                      blockId: string;
+                      page: number;
+                      text: string;
+                    }>;
+                    domain: Readonly<{
+                      id: string;
+                      name: string;
+                      source: "llm" | "user";
+                    }> | null;
+                    firstOccurrence: Readonly<{
+                      blockId: string;
+                      page: number;
+                      sourceBlockId: string;
+                    }>;
+                    inGlossary: boolean;
+                    keepOriginal: boolean;
+                    occurrences: number;
+                    surface: string;
+                    termId: string;
+                    translation: string | null;
+                    variants: readonly string[];
+                  }>[];
+                }>
+              | Readonly<{
+                  status: "idle";
+                  terms: readonly Readonly<{
+                    definition?: Readonly<{
+                      blockId: string;
+                      page: number;
+                      text: string;
+                    }>;
+                    domain: Readonly<{
+                      id: string;
+                      name: string;
+                      source: "llm" | "user";
+                    }> | null;
+                    firstOccurrence: Readonly<{
+                      blockId: string;
+                      page: number;
+                      sourceBlockId: string;
+                    }>;
+                    inGlossary: boolean;
+                    keepOriginal: boolean;
+                    occurrences: number;
+                    surface: string;
+                    termId: string;
+                    translation: string | null;
+                    variants: readonly string[];
+                  }>[];
+                }>
+              | Readonly<{
+                  jobId: string;
+                  pagesDone: number;
+                  pagesTotal: number;
+                  spent: number | "unknown";
+                  status: "extracting";
+                  terms: readonly Readonly<{
+                    definition?: Readonly<{
+                      blockId: string;
+                      page: number;
+                      text: string;
+                    }>;
+                    domain: Readonly<{
+                      id: string;
+                      name: string;
+                      source: "llm" | "user";
+                    }> | null;
+                    firstOccurrence: Readonly<{
+                      blockId: string;
+                      page: number;
+                      sourceBlockId: string;
+                    }>;
+                    inGlossary: boolean;
+                    keepOriginal: boolean;
+                    occurrences: number;
+                    surface: string;
+                    termId: string;
+                    translation: string | null;
+                    variants: readonly string[];
+                  }>[];
+                }>
+              | Readonly<{
+                  extractorVersion: string;
+                  status: "ready";
+                  terms: readonly Readonly<{
+                    definition?: Readonly<{
+                      blockId: string;
+                      page: number;
+                      text: string;
+                    }>;
+                    domain: Readonly<{
+                      id: string;
+                      name: string;
+                      source: "llm" | "user";
+                    }> | null;
+                    firstOccurrence: Readonly<{
+                      blockId: string;
+                      page: number;
+                      sourceBlockId: string;
+                    }>;
+                    inGlossary: boolean;
+                    keepOriginal: boolean;
+                    occurrences: number;
+                    surface: string;
+                    termId: string;
+                    translation: string | null;
+                    variants: readonly string[];
+                  }>[];
+                }>
+              | Readonly<{
+                  status: "no_text_layer";
+                  terms: readonly Readonly<{
+                    definition?: Readonly<{
+                      blockId: string;
+                      page: number;
+                      text: string;
+                    }>;
+                    domain: Readonly<{
+                      id: string;
+                      name: string;
+                      source: "llm" | "user";
+                    }> | null;
+                    firstOccurrence: Readonly<{
+                      blockId: string;
+                      page: number;
+                      sourceBlockId: string;
+                    }>;
+                    inGlossary: boolean;
+                    keepOriginal: boolean;
+                    occurrences: number;
+                    surface: string;
+                    termId: string;
+                    translation: string | null;
+                    variants: readonly string[];
+                  }>[];
+                }>
+              | Readonly<{
+                  failureKind: "network" | "model_error" | "budget_exhausted";
+                  status: "failed";
+                  terms: readonly Readonly<{
+                    definition?: Readonly<{
+                      blockId: string;
+                      page: number;
+                      text: string;
+                    }>;
+                    domain: Readonly<{
+                      id: string;
+                      name: string;
+                      source: "llm" | "user";
+                    }> | null;
+                    firstOccurrence: Readonly<{
+                      blockId: string;
+                      page: number;
+                      sourceBlockId: string;
+                    }>;
+                    inGlossary: boolean;
+                    keepOriginal: boolean;
+                    occurrences: number;
+                    surface: string;
+                    termId: string;
+                    translation: string | null;
+                    variants: readonly string[];
+                  }>[];
+                }>;
+          }>,
+        ) => void,
+      ): () => void {
+        return listen(bridge, "terms.onChanged", listener);
+      },
+      /** idempotent: false */
+      retry(input: Readonly<{ documentId: string }>): Promise<
+        Result<
+          Readonly<{ jobId: string }>,
+          | { readonly code: "not_found"; readonly retryable: false }
+          | {
+              readonly code: "provider_not_configured";
+              readonly retryable: false;
+            }
+          | { readonly code: "budget_exhausted"; readonly retryable: false }
+          | { readonly code: "budget_cap_unset"; readonly retryable: false }
+          | { readonly code: "consent_required"; readonly retryable: false }
+          | { readonly code: "egress_refused"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "terms.retry", input);
+      },
+      /** idempotent: false */
+      updateGlossaryEntry(
+        input: Readonly<{ note?: string; source: string; target: string }>,
+      ): Promise<
+        Result<
+          Readonly<{ note?: string; source: string; target: string }>,
+          | { readonly code: "not_found"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "terms.updateGlossaryEntry", input);
       },
     },
     translation: {

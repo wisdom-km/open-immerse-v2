@@ -39,6 +39,12 @@
       ],
       "@oi/feature-ingest/adapters": [
         "packages/features/ingest/src/adapters/index.ts"
+      ],
+      "@oi/feature-term-extraction": [
+        "packages/features/term-extraction/src/index.ts"
+      ],
+      "@oi/feature-term-extraction/adapters": [
+        "packages/features/term-extraction/src/adapters/index.ts"
       ]
     }
   },
@@ -62,6 +68,8 @@
     "../../packages/features/ingest/src/index.ts",
     "../../packages/features/ingest/src/application/use-cases/open-document.ts",
     "../../packages/features/ingest/src/adapters/ipc-handlers.ts",
-    "../../packages/features/ingest/src/adapters/index.ts"
+    "../../packages/features/ingest/src/adapters/index.ts",
+    "../../packages/features/term-extraction/src/index.ts",
+    "../../packages/features/term-extraction/src/adapters/index.ts"
   ]
 }

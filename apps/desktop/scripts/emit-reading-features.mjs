@@ -49,8 +49,17 @@ emitTree({
   emittedFromSrc: path.join("packages/features/budget/src"),
   label: "budget",
 });
+emitTree({
+  srcRoot: path.join(repoRoot, "packages/features/term-extraction/src"),
+  dist: path.join(repoRoot, "packages/features/term-extraction/dist"),
+  emittedFromSrc: path.join("packages/features/term-extraction/src"),
+  label: "term-extraction",
+});
 rewriteTranslationProviderImports(
   path.join(repoRoot, "packages/features/translation/dist"),
+);
+rewriteTranslationProviderImports(
+  path.join(repoRoot, "packages/features/term-extraction/dist"),
 );
 
 function emitTree(input) {

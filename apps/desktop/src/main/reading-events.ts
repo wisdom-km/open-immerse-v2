@@ -102,6 +102,7 @@ const egressSendKindSchema: IpcJsonSchema = {
     { const: "rendered_page_image", type: "string" },
     { const: "text_to_translate", type: "string" },
     { const: "qa_context", type: "string" },
+    { const: "text_layer_only", type: "string" },
   ],
 };
 

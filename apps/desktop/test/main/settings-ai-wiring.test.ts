@@ -79,6 +79,41 @@ it("saves an AI service without returning the secret", async () => {
   });
 });
 
+it("saves term-extraction without changing the two-field status", async () => {
+  await withAi(async ({ handlers, host }) => {
+    const saved = await handlers.get("settings.saveAiService")?.(
+      {
+        ...translationDraft(),
+        capability: "term-extraction",
+      },
+      context,
+    );
+    expect(saved).toMatchObject({
+      ok: true,
+      value: { capability: "term-extraction", vendorId: "vendor-a" },
+    });
+    expect(
+      await handlers.get("settings.getAiServiceStatus")?.({}, context),
+    ).toEqual({
+      ok: true,
+      value: { multimodal: "unconfigured", translation: "unconfigured" },
+    });
+    const notices: unknown[] = [];
+    host.subscribeConsentRequired((payload) => {
+      notices.push(payload);
+    });
+    expect(
+      await host.check({
+        vendorId: "vendor-a",
+        capability: "term-extraction",
+        host: "api.example.test",
+      }),
+    ).toBe("ask");
+    expect(JSON.stringify(notices)).toContain("text_layer_only");
+    expect(JSON.stringify(notices)).toContain("术语抽取");
+  });
+});
+
 it("returns save_failed for an incomplete AI draft", async () => {
   await withAi(async ({ handlers }) => {
     expect(

@@ -3,15 +3,7 @@ import { expect, expectTypeOf, it } from "vitest";
 import { ipcRegistry } from "../src/main/ipc/registry.generated.js";
 import { createOi } from "../src/preload/oi.generated.js";
 
-const hidden = [
-  "terms.get",
-  "terms.answerExtractionConsent",
-  "terms.retry",
-  "terms.listGlossary",
-  "terms.addGlossaryEntry",
-  "terms.onChanged",
-  "reader.setZoom",
-] as const;
+const hidden = ["reader.setZoom"] as const;
 
 const exposed = [
   "diagnostics.clearDebugLogs",
@@ -53,6 +45,14 @@ const exposed = [
   "settings.setEgressPromptEnabled",
   "settings.withdrawEgressConsent",
   "shell.reportViewMenu",
+  "terms.addGlossaryEntry",
+  "terms.answerExtractionConsent",
+  "terms.deleteGlossaryEntry",
+  "terms.get",
+  "terms.listGlossary",
+  "terms.onChanged",
+  "terms.retry",
+  "terms.updateGlossaryEntry",
   "translation.cancelDocument",
   "translation.getBlocks",
   "translation.onBlockChanged",
@@ -65,8 +65,8 @@ it("keeps internal commands off the registry and the preload object", () => {
   const channels = ipcRegistry.map((entry) => entry.channel);
   const keys = keyPaths(preload());
   expect(keys).toEqual([...exposed]);
-  expect(keys).toHaveLength(45);
-  expect("terms" in (preload() as object)).toBe(false);
+  expect(keys).toHaveLength(53);
+  expect("terms" in (preload() as object)).toBe(true);
   expect("pdfExtract" in (preload() as object)).toBe(true);
   for (const channel of hidden) {
     expect(channels).not.toContain(channel);
@@ -84,6 +84,7 @@ it("types the window and the preload return as the same exposed commands", () =>
     | "pdfExtract"
     | "settings"
     | "shell"
+    | "terms"
     | "translation"
   >();
   expectTypeOf<keyof Window["oi"]["diagnostics"]>().toEqualTypeOf<
@@ -123,6 +124,16 @@ it("types the window and the preload return as the same exposed commands", () =>
     | "withdrawEgressConsent"
   >();
   expectTypeOf<keyof Window["oi"]["shell"]>().toEqualTypeOf<"reportViewMenu">();
+  expectTypeOf<keyof Window["oi"]["terms"]>().toEqualTypeOf<
+    | "addGlossaryEntry"
+    | "answerExtractionConsent"
+    | "deleteGlossaryEntry"
+    | "get"
+    | "listGlossary"
+    | "onChanged"
+    | "retry"
+    | "updateGlossaryEntry"
+  >();
   expectTypeOf<keyof Window["oi"]["translation"]>().toEqualTypeOf<
     | "cancelDocument"
     | "getBlocks"

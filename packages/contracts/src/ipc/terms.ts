@@ -55,8 +55,7 @@ const extractionErrors = [
 ] as const;
 
 /**
- * 本文术语状态。PR 2 接线前 expose 为 false：
- * 桌面 router 要求每个 expose: true 命令都有 handler，本批不写主进程假接线。
+ * 本文术语状态。桌面主进程注册真实 handler 后开放。
  * 长任务的进度与结果经 terms.onChanged 推送。
  */
 export const getTerms = {
@@ -66,7 +65,7 @@ export const getTerms = {
   response: termsStateSchema,
   errors: [notFound, ...ipcTransportErrors] as const,
   idempotent: true as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -77,7 +76,7 @@ export const answerExtractionConsent = {
   response: termsStateSchema,
   errors: extractionErrors,
   idempotent: false as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -89,7 +88,7 @@ export const retryExtraction = {
   response: termsRetryResponseSchema,
   errors: extractionErrors,
   idempotent: false as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -100,7 +99,7 @@ export const listGlossary = {
   response: glossaryListResponseSchema,
   errors: [notFound, ...ipcTransportErrors] as const,
   idempotent: true as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -111,7 +110,7 @@ export const addGlossaryEntry = {
   response: glossaryAddResultSchema,
   errors: ipcTransportErrors,
   idempotent: false as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -122,7 +121,7 @@ export const updateGlossaryEntry = {
   response: glossaryEntrySchema,
   errors: [notFound, ...ipcTransportErrors] as const,
   idempotent: false as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -133,7 +132,7 @@ export const deleteGlossaryEntry = {
   response: glossaryDeleteResponseSchema,
   errors: [notFound, ...ipcTransportErrors] as const,
   idempotent: false as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -142,7 +141,7 @@ export const onTermsChanged = {
   kind: "event" as const,
   payload: termsChangedPayloadSchema,
   errors: [] as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 

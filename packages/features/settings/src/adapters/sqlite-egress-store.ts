@@ -194,7 +194,8 @@ function asSend(value: unknown): EgressSendKind | undefined {
     value === "region_crop_and_candidates" ||
     value === "rendered_page_image" ||
     value === "text_to_translate" ||
-    value === "qa_context"
+    value === "qa_context" ||
+    value === "text_layer_only"
   ) {
     return value;
   }

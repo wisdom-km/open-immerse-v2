@@ -96,6 +96,9 @@ export function sendKindCopy(kind: string): string {
   if (kind === "qa_context") {
     return "问答上下文";
   }
+  if (kind === "text_layer_only") {
+    return "只发文字层文本";
+  }
   return kind;
 }
 

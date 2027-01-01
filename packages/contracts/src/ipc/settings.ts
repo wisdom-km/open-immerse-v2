@@ -14,6 +14,7 @@ const egressSendKindSchema = Type.Union([
   Type.Literal("rendered_page_image"),
   Type.Literal("text_to_translate"),
   Type.Literal("qa_context"),
+  Type.Literal("text_layer_only"),
 ]);
 
 const egressConsentCapabilitySchema = Type.Object(

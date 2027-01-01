@@ -13,7 +13,7 @@ const SELECT_ONE =
   "SELECT vendor_id, format, base_url, model_id, allowed_hosts, purpose, credential_slot FROM set_providers WHERE purpose = ?";
 
 const SELECT_AI =
-  "SELECT vendor_id, format, base_url, model_id, allowed_hosts, purpose, credential_slot FROM set_providers WHERE purpose IN ('multimodal', 'translation')";
+  "SELECT vendor_id, format, base_url, model_id, allowed_hosts, purpose, credential_slot FROM set_providers WHERE purpose IN ('multimodal', 'translation', 'term-extraction')";
 
 const DELETE_ONE = "DELETE FROM set_providers WHERE purpose = ?";
 
@@ -120,7 +120,11 @@ function parseRow(
 }
 
 function asCapability(value: unknown): AiServiceCapability | undefined {
-  if (value === "multimodal" || value === "translation") {
+  if (
+    value === "multimodal" ||
+    value === "translation" ||
+    value === "term-extraction"
+  ) {
     return value;
   }
   return undefined;

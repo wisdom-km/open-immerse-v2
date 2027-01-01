@@ -19,12 +19,21 @@ const PROFILES: Readonly<
     name: "翻译",
     sends: ["text_to_translate"],
   },
+  "term-extraction": {
+    id: "term-extraction",
+    name: "术语抽取",
+    sends: ["text_layer_only"],
+  },
 };
 
 export function capabilitySendProfile(
   capability: string,
 ): CapabilitySendProfile | undefined {
-  if (capability === "multimodal" || capability === "translation") {
+  if (
+    capability === "multimodal" ||
+    capability === "translation" ||
+    capability === "term-extraction"
+  ) {
     return PROFILES[capability];
   }
   return undefined;

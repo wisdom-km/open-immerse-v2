@@ -14,6 +14,11 @@ import { settingsMigrationsDirectory } from "@oi/feature-settings/main";
 import type { MigrationSource } from "@oi/platform-node";
 
 import { createMarkdownFileEvents } from "./markdown-events.js";
+import {
+  attachTermsHandlers,
+  createTermsHost,
+  termExtractionMigrationSources,
+} from "./terms-wiring.js";
 import { markdownCommandHandlers } from "./markdown-ipc.js";
 import {
   createMarkdownHost,
@@ -70,11 +75,10 @@ export function startLibrary(
   epoch?: ViewMenuEpoch,
   diagnostics?: DiagnosticHost,
 ): ReadonlyMap<string, IpcCommandHandler> {
-  const main = openWiredLibrary(
-    dataRoot,
-    settingsMigrationsDirectory(),
-    markdownMigrationSources(),
-  );
+  const main = openWiredLibrary(dataRoot, settingsMigrationsDirectory(), [
+    ...markdownMigrationSources(),
+    ...termExtractionMigrationSources(),
+  ]);
   const events = createMarkdownFileEvents();
   const markdown = createMarkdownHost(
     main.storage,
@@ -96,16 +100,21 @@ export function startLibrary(
     main,
     egress === undefined ? {} : { egress },
   );
+  const terms = main.storage === null ? null : createTermsHost(main.storage);
   app.on("will-quit", () => {
+    terms?.close();
     pipeline.close();
     markdown.closeHost();
     main.close();
   });
   const installed = installApplicationMenu(epoch);
   void installed.ready.catch(() => undefined);
-  const commands = withReadingPipeline(
-    hostCommands(main, markdown, events, diagnostics, egress),
-    pipeline,
+  const commands = attachTermsHandlers(
+    withReadingPipeline(
+      hostCommands(main, markdown, events, diagnostics, egress),
+      pipeline,
+    ),
+    terms,
   );
   if (epoch === undefined) return commands;
   return withViewMenu(commands, epoch, installed.gate);

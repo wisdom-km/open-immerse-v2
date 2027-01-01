@@ -80,6 +80,9 @@ importers:
       '@oi/feature-settings':
         specifier: workspace:*
         version: link:../../packages/features/settings
+      '@oi/feature-term-extraction':
+        specifier: workspace:*
+        version: link:../../packages/features/term-extraction
       '@oi/feature-translation':
         specifier: workspace:*
         version: link:../../packages/features/translation
