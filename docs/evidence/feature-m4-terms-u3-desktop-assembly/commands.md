@@ -28,6 +28,16 @@ CI `desktop-e2e-windows` 在 `07d6b72` 上失败：`e2e/parse-degrade-hint.spec.
 | `GATE_BASE=origin/main corepack pnpm run check` | 0 | 全部门禁跑完。`check-one-slice: 0 feature slice(s)`。`check-deps` 0 违规。`check-pr-size: 646 non-generated lines ("G12")`。codegen 后 `git diff --exit-code` 退出码 0 |
 | `corepack pnpm --filter desktop e2e` | 0 | 37 个 Playwright 用例通过 |
 
+## `2c76e4d` 上的命令
+
+Anvil Box QA 对 `78776b5` 复现取消抽取无响应、宽窄窗 Esc 冲突、设置返回后侧栏状态陈旧。本提交补上 `terms.cancelExtraction`、桌面取消 handler、幂等关闭侧栏、设置页 Esc 让路、设置返回后重读 `terms.get`，以及离开 PDF 后把视图菜单报成 `none`。
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| `GATE_BASE=origin/main corepack pnpm run check` | 0 | 全部门禁跑完。`check-one-slice: 0 feature slice(s)`。`check-deps` 打印 `no dependency violations found (1162 modules, 4056 dependencies cruised)`。`check-pr-size: 3416 non-generated lines ("G12")`。codegen 后工作区干净，随后的 `git diff --exit-code` 退出码 0 |
+| `corepack pnpm exec vitest run apps/desktop/test` | 0 | 86 个文件，513 个用例通过。Type Errors 无 |
+| `corepack pnpm --filter desktop e2e` | 0 | 37 个 Playwright 用例通过 |
+
 ## 日志
 
-`*.log` 被仓库 `.gitignore` 忽略，不入库。完整输出留在本次 Cloud Agent 的 `/opt/cursor/artifacts/`：`pnpm-check-8c57b13.log`、`desktop-tests-8c57b13.log`、`pnpm-check-c49a3c2.log`、`pnpm-check-9a89e06.log`、`desktop-e2e-9a89e06.log`。
+`*.log` 被仓库 `.gitignore` 忽略，不入库。完整输出留在本次 Cloud Agent 的 `/opt/cursor/artifacts/`：`pnpm-check-8c57b13.log`、`desktop-tests-8c57b13.log`、`pnpm-check-c49a3c2.log`、`pnpm-check-9a89e06.log`、`desktop-e2e-9a89e06.log`、`pnpm-check-qa.log`、`desktop-tests-qa.log`、`desktop-e2e-qa.log`。
