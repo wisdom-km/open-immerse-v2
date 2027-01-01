@@ -61,11 +61,15 @@ export function ReaderTermsScreen(props: {
   const cancelExtraction = useCallback(
     async (jobId: string) => {
       setCancelError(undefined);
-      const result = await cancelDesktopExtraction({
-        documentId: props.id,
-        jobId,
-      });
-      if (!result.ok) {
+      try {
+        const result = await cancelDesktopExtraction({
+          documentId: props.id,
+          jobId,
+        });
+        if (!result.ok) {
+          setCancelError("没有取消抽取");
+        }
+      } catch {
         setCancelError("没有取消抽取");
       }
     },

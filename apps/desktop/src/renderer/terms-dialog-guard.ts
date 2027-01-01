@@ -1,15 +1,17 @@
 import { useEffect } from "react";
 
+import { modalDialogOpen } from "./modal-dialog.js";
+
 export function useTermsDialogGuard(): void {
   useEffect(() => {
     const onCapture = (event: KeyboardEvent): void => {
-      if (event.key !== "F6" || !termsDialogOpen()) {
+      if (event.key !== "F6" || !modalDialogOpen()) {
         return;
       }
       event.stopPropagation();
     };
     const onBubble = (event: KeyboardEvent): void => {
-      if (event.key !== "Escape" || !termsDialogOpen()) {
+      if (event.key !== "Escape" || !modalDialogOpen()) {
         return;
       }
       event.stopImmediatePropagation();
@@ -21,8 +23,4 @@ export function useTermsDialogGuard(): void {
       window.removeEventListener("keydown", onBubble);
     };
   }, []);
-}
-
-function termsDialogOpen(): boolean {
-  return document.querySelector("dialog[open]") !== null;
 }

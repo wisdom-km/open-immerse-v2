@@ -10,6 +10,7 @@ import {
   SETTINGS_NAV_LABEL,
   SETTINGS_PRIVACY_LABEL,
 } from "./settings-copy.js";
+import { modalDialogOpen } from "./modal-dialog.js";
 import type {
   AiSettingsClient,
   EgressSettingsClient,
@@ -28,6 +29,9 @@ export function SettingsScreen(props: {
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       if (event.key !== "Escape" || event.defaultPrevented) {
+        return;
+      }
+      if (event.isComposing || modalDialogOpen()) {
         return;
       }
       event.preventDefault();

@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 
+import { modalDialogOpen } from "./modal-dialog.js";
+
 export function useTermsEscape(input: {
   readonly settingsOpen: boolean;
   readonly sidebarOpen: boolean;
@@ -13,11 +15,10 @@ export function useTermsEscape(input: {
       if (event.key !== "Escape" || settingsOpen || !sidebarOpen) {
         return;
       }
-      if (dialogOpen()) {
+      if (modalDialogOpen()) {
         return;
       }
       if (composing(event) || typingTarget(event.target)) {
-        event.stopImmediatePropagation();
         return;
       }
       if (returnFromDetail()) {
@@ -29,15 +30,33 @@ export function useTermsEscape(input: {
       event.stopImmediatePropagation();
       closeSidebar();
     };
+    const onSidebarBubble = (event: Event): void => {
+      if (!(event instanceof KeyboardEvent)) {
+        return;
+      }
+      if (event.key !== "Escape" || settingsOpen || !sidebarOpen) {
+        return;
+      }
+      if (modalDialogOpen()) {
+        return;
+      }
+      if (composing(event) || typingTarget(event.target)) {
+        event.stopPropagation();
+      }
+    };
     window.addEventListener("keydown", onCapture, true);
+    const sidebar = sidebarOpen ? sidebarNode() : null;
+    sidebar?.addEventListener("keydown", onSidebarBubble);
     return () => {
       window.removeEventListener("keydown", onCapture, true);
+      sidebar?.removeEventListener("keydown", onSidebarBubble);
     };
   }, [closeSidebar, settingsOpen, sidebarOpen]);
 }
 
-function dialogOpen(): boolean {
-  return document.querySelector("dialog[open]") !== null;
+function sidebarNode(): HTMLElement | null {
+  const node = document.querySelector("[data-reader-region='sidebar']");
+  return node instanceof HTMLElement ? node : null;
 }
 
 function composing(event: KeyboardEvent): boolean {
