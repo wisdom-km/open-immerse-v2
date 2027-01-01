@@ -105,6 +105,18 @@ it("registers one view accelerator per platform and the literal events", () => {
   expect(scriptForMenuEvent("oi-zoom-in")).toBe(
     'window.dispatchEvent(new Event("oi-zoom-in"))',
   );
+  expect(scriptForMenuEvent("oi-view-terms")).toBe(
+    'window.dispatchEvent(new Event("oi-view-terms"))',
+  );
+  expect(
+    viewItems("win32").find((item) => item.event === "oi-view-terms"),
+  ).toEqual({ label: "术语", event: "oi-view-terms" });
+  expect(
+    viewItems("darwin").find((item) => item.event === "oi-view-terms"),
+  ).toEqual({ label: "术语", event: "oi-view-terms" });
+  expect(JSON.stringify(applicationMenuTemplate("darwin"))).not.toMatch(
+    /Ctrl\+Shift\+T|Cmd\+Shift\+T|CmdOrCtrl\+Shift\+T/,
+  );
 });
 
 it("reuses the three view events and leaves the template unchecked", () => {
@@ -169,6 +181,7 @@ function viewText(platform: string): string {
   );
   if (entry === undefined || !("items" in entry)) throw new Error(platform);
   return entry.items
+    .filter((item) => item.event !== "oi-view-terms")
     .map((item) => `${item.label} ${item.accelerator ?? ""} ${item.event}`)
     .join("\n");
 }

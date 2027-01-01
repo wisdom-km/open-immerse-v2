@@ -4,9 +4,11 @@ import { createElement, useEffect, type ComponentProps } from "react";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 
 import {
+  openSettingsEvent,
   returnLibraryEvent,
   viewBilingualEvent,
   viewOriginalEvent,
+  viewTermsEvent,
   viewTranslationEvent,
 } from "../src/renderer/shell-events.js";
 
@@ -184,6 +186,8 @@ beforeAll(async () => {
         onProgress: () => () => undefined,
         onBlockChanged: () => () => undefined,
       },
+      terms: idleTerms(),
+      settings: idleSettings(),
     },
   });
   fixtureBits("installed");
@@ -202,6 +206,10 @@ afterEach(() => {
   seen.viewTranslation = 0;
   diag.state.watchOriginal = false;
   diag.state.testOriginalGapMs = undefined;
+  const host = window as unknown as { oi?: { terms?: unknown } };
+  if (host.oi !== undefined) {
+    host.oi.terms = idleTerms();
+  }
 });
 
 it("changes the open reader once per view event and ignores events after leave", async () => {
@@ -390,6 +398,94 @@ it("does not send another invoke when submit fails and no newer slot is reported
   ]);
 });
 
+it("toggles the same terms sidebar from the toolbar and the view menu", async () => {
+  const { Shell } = await import("../src/renderer/shell.js");
+  render(createElement(Shell));
+  expect(screen.queryByRole("button", { name: "术语" })).toBeNull();
+  window.dispatchEvent(new Event(viewTermsEvent));
+  expect(screen.queryByRole("complementary", { name: "侧栏" })).toBeNull();
+  fireEvent.click(await screen.findByText("Paper"));
+  fireEvent.dblClick(screen.getByText("Paper"));
+  const toggle = await screen.findByRole("button", { name: "术语" });
+  expect(toggle.getAttribute("aria-pressed")).toBe("false");
+  fireEvent.click(toggle);
+  expect(
+    await screen.findByRole("complementary", { name: "侧栏" }),
+  ).toBeTruthy();
+  expect(toggle.getAttribute("aria-pressed")).toBe("true");
+  window.dispatchEvent(new Event(viewTermsEvent));
+  expect(screen.queryByRole("complementary", { name: "侧栏" })).toBeNull();
+  window.dispatchEvent(new Event(viewTermsEvent));
+  expect(
+    await screen.findByRole("complementary", { name: "侧栏" }),
+  ).toBeTruthy();
+  window.dispatchEvent(new Event(returnLibraryEvent));
+  expect(screen.queryByRole("button", { name: "术语" })).toBeNull();
+  window.dispatchEvent(new Event(viewTermsEvent));
+  expect(screen.queryByRole("complementary", { name: "侧栏" })).toBeNull();
+});
+
+it("keeps F6 inside an open terms consent dialog", async () => {
+  const host = window as unknown as {
+    oi: { terms: ReturnType<typeof idleTerms> };
+  };
+  host.oi.terms = idleTerms({
+    status: "needs_consent",
+    quote: {
+      vendorId: "acme",
+      model: "m1",
+      sends: "text_layer_only",
+      estRequests: 1,
+      estTokens: 10,
+      estCost: "unknown",
+      perPaperCap: null,
+      monthRemaining: null,
+      wouldExceed: null,
+    },
+    terms: [],
+  });
+  const { Shell } = await import("../src/renderer/shell.js");
+  render(createElement(Shell));
+  fireEvent.click(await screen.findByText("Paper"));
+  fireEvent.dblClick(screen.getByText("Paper"));
+  fireEvent.click(await screen.findByRole("button", { name: "术语" }));
+  const dialog = await screen.findByRole("dialog");
+  const cancel = screen.getByRole("button", { name: "取消" });
+  cancel.focus();
+  window.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "F6", bubbles: true }),
+  );
+  expect(dialog.contains(document.activeElement)).toBe(true);
+});
+
+it("opens 设置 › AI 服务 from the terms sidebar", async () => {
+  const host = window as unknown as {
+    oi: { terms: ReturnType<typeof idleTerms> };
+  };
+  host.oi.terms = idleTerms({ status: "not_configured", terms: [] });
+  const { Shell } = await import("../src/renderer/shell.js");
+  render(createElement(Shell));
+  fireEvent.click(await screen.findByText("Paper"));
+  fireEvent.dblClick(screen.getByText("Paper"));
+  fireEvent.click(await screen.findByRole("button", { name: "术语" }));
+  fireEvent.click(await screen.findByRole("button", { name: "去设置" }));
+  expect(await screen.findByRole("heading", { name: "AI 服务" })).toBeTruthy();
+});
+
+it("does not open the terms sidebar while settings cover the PDF reader", async () => {
+  const { Shell } = await import("../src/renderer/shell.js");
+  render(createElement(Shell));
+  fireEvent.click(await screen.findByText("Paper"));
+  fireEvent.dblClick(screen.getByText("Paper"));
+  await screen.findByRole("button", { name: "术语" });
+  window.dispatchEvent(new Event(openSettingsEvent));
+  expect(await screen.findByRole("heading", { name: "AI 服务" })).toBeTruthy();
+  window.dispatchEvent(new Event(viewTermsEvent));
+  expect(
+    screen.queryByRole("complementary", { name: "侧栏", hidden: true }),
+  ).toBeNull();
+});
+
 async function settled(): Promise<void> {
   for (let turn = 0; turn < 12; turn += 1) {
     await Promise.resolve();
@@ -417,4 +513,59 @@ function callCount(): readonly [number, number, number] {
 
 function dispatchAll(): void {
   for (const name of viewEvents) window.dispatchEvent(new Event(name));
+}
+
+function idleTerms(
+  state: Record<string, unknown> = { status: "idle", terms: [] },
+) {
+  return {
+    get: () => Promise.resolve({ ok: true as const, value: state }),
+    answerExtractionConsent: () =>
+      Promise.resolve({ ok: true as const, value: state }),
+    retry: () =>
+      Promise.resolve({ ok: true as const, value: { jobId: "job-1" } }),
+    listGlossary: () => Promise.resolve({ ok: true as const, value: [] }),
+    addGlossaryEntry: () =>
+      Promise.resolve({
+        ok: true as const,
+        value: { kind: "added" as const, entry: { source: "a", target: "b" } },
+      }),
+    updateGlossaryEntry: () =>
+      Promise.resolve({
+        ok: true as const,
+        value: { source: "a", target: "b" },
+      }),
+    deleteGlossaryEntry: () =>
+      Promise.resolve({ ok: true as const, value: { deleted: true as const } }),
+    onChanged: () => () => undefined,
+  };
+}
+
+function idleSettings() {
+  return {
+    getAiServiceStatus: () =>
+      Promise.resolve({
+        ok: true as const,
+        value: {
+          multimodal: "unconfigured" as const,
+          translation: "unconfigured" as const,
+        },
+      }),
+    saveAiService: () =>
+      Promise.resolve({
+        ok: false as const,
+        error: { code: "handler_threw" },
+      }),
+    getEgressPromptEnabled: () =>
+      Promise.resolve({ ok: true as const, value: { enabled: true } }),
+    setEgressPromptEnabled: () =>
+      Promise.resolve({ ok: true as const, value: { enabled: true } }),
+    listEgressDestinations: () =>
+      Promise.resolve({ ok: true as const, value: [] }),
+    withdrawEgressConsent: () =>
+      Promise.resolve({ ok: true as const, value: { vendorId: "acme" } }),
+    answerEgressConsent: () =>
+      Promise.resolve({ ok: true as const, value: { vendorId: "acme" } }),
+    onEgressConsentRequired: () => () => undefined,
+  };
 }

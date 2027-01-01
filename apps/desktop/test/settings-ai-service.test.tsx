@@ -26,7 +26,8 @@ it("shows two M4 capability forms without an API or local switch", async () => {
   expect(await screen.findAllByText("未设置")).toHaveLength(2);
   expect(screen.getByRole("form", { name: "页面识别" })).toBeTruthy();
   expect(screen.getByRole("form", { name: "翻译" })).toBeTruthy();
-  expect(screen.getAllByRole("button", { name: "保存" })).toHaveLength(2);
+  expect(screen.getByRole("form", { name: "术语抽取" })).toBeTruthy();
+  expect(screen.getAllByRole("button", { name: "保存" })).toHaveLength(3);
   expect(screen.queryByRole("button", { name: "API" })).toBeNull();
   expect(screen.queryByRole("button", { name: "本地" })).toBeNull();
   expect(document.body.textContent).not.toContain("API / 本地");
@@ -49,7 +50,7 @@ it("lets the settings main pane scroll in a 795px viewport", async () => {
   });
   renderScreen();
   expect(await screen.findAllByRole("button", { name: "保存" })).toHaveLength(
-    2,
+    3,
   );
   const shell = settingsNode(".oi-settings");
   const side = settingsNode(".oi-settings-side");
@@ -132,6 +133,33 @@ it("keeps the key and shows an inline alert when save fails", async () => {
   expect(alert.textContent).not.toContain(SECRET);
   expect(secretInputs()[1]?.value).toBe(SECRET);
   expect(screen.queryByText("已设置")).toBeNull();
+});
+
+it("saves the term-extraction capability on its own form", async () => {
+  const save = vi.fn((draft: AiServiceDraft) => {
+    expect(draft.capability).toBe("term-extraction");
+    expect(draft.vendorId).toBe("acme");
+    expect(draft.secret).toBe(SECRET);
+    return Promise.resolve({
+      ok: true as const,
+      value: {
+        capability: "term-extraction" as const,
+        vendorId: "acme",
+        format: "openai-chat" as const,
+        baseUrl: "https://example.test",
+        modelId: "vision",
+        allowedHosts: ["example.test"],
+      },
+    });
+  });
+  renderScreen({ save });
+  await screen.findByRole("form", { name: "术语抽取" });
+  fill("术语抽取");
+  fireEvent.click(saveButtons()[2] ?? missingSave());
+  await vi.waitFor(() => {
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(secretInputs()[2]?.value).toBe("");
+  });
 });
 
 it("shows a save failure instead of a read failure for other save errors", async () => {

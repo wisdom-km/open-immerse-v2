@@ -18,6 +18,8 @@ type FakeItem = {
   label?: string;
   type?: string;
   checked?: boolean;
+  enabled?: boolean;
+  accelerator?: string;
   click?: () => void | Promise<void>;
   submenu?: { items: FakeItem[] } | null;
   role?: string;
@@ -211,6 +213,32 @@ it("commits startup none when a leaf submenu is null and a later view click disp
     ).toBe(true);
     expect(await pressView("原文")).toBe(1);
     expect(shell.scripts).toEqual([scriptFor(viewOriginalEvent)]);
+  } finally {
+    started.close();
+  }
+});
+
+it("disables 术语 until a PDF view shape is committed", async () => {
+  const epoch = createViewMenuEpoch();
+  const page = manualWindow(4);
+  epoch.attach(page.win as never);
+  page.emit("did-navigate", {}, "oi-app://app/index.html");
+  const started = boot(epoch);
+  try {
+    await control.task;
+    const idle = walk(shell.template).find((item) => item.label === "术语");
+    expect(idle?.enabled).toBe(false);
+    expect(idle?.accelerator).toBeUndefined();
+    void idle?.click?.();
+    expect(shell.scripts).toEqual([]);
+    await report(started.handlers, "original", 1);
+    await control.task;
+    const live = walk(shell.template).find((item) => item.label === "术语");
+    expect(live?.enabled).toBe(true);
+    void live?.click?.();
+    expect(shell.scripts.at(-1)).toBe(
+      'window.dispatchEvent(new Event("oi-view-terms"))',
+    );
   } finally {
     started.close();
   }
@@ -636,6 +664,8 @@ type TemplateItem = {
   readonly label?: string;
   readonly type?: string;
   readonly checked?: boolean;
+  readonly enabled?: boolean;
+  readonly accelerator?: string;
   readonly click?: () => void | Promise<void>;
 };
 
@@ -668,6 +698,8 @@ function shapeItem(item: TemplateItem): FakeItem {
     checked: shell.mode === "checked" && view ? true : (item.checked ?? false),
     submenu: null,
   };
+  if (item.enabled !== undefined) shaped.enabled = item.enabled;
+  if (item.accelerator !== undefined) shaped.accelerator = item.accelerator;
   if (item.id !== undefined) shaped.id = item.id;
   if (item.label !== undefined) shaped.label = item.label;
   if (item.click !== undefined) shaped.click = item.click;

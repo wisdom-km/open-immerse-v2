@@ -21,7 +21,7 @@ import {
   TextField,
   isChatFormat,
 } from "./settings-fields.js";
-import type { AiCapability, AiServiceDraft } from "./settings-oi.js";
+import type { AiServiceCapability, AiServiceDraft } from "./settings-oi.js";
 
 type Fields = {
   readonly vendorId: string;
@@ -42,7 +42,7 @@ const blank: Fields = {
 };
 
 export function AiCapabilityForm(props: {
-  readonly capability: AiCapability;
+  readonly capability: AiServiceCapability;
   readonly title: string;
   readonly configured: boolean | undefined;
   readonly client: AiSettingsClient;
@@ -120,7 +120,7 @@ export function AiCapabilityForm(props: {
 
 async function submit(
   props: {
-    readonly capability: AiCapability;
+    readonly capability: AiServiceCapability;
     readonly client: AiSettingsClient;
     readonly onSaved: () => void;
   },
@@ -147,7 +147,7 @@ async function submit(
 }
 
 function draftFromFields(
-  capability: AiCapability,
+  capability: AiServiceCapability,
   fields: Fields,
 ): AiServiceDraft | undefined {
   const allowedHosts = hostLines(fields.hosts);

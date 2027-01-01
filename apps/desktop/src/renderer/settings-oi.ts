@@ -4,6 +4,8 @@ export type CommandResult<T> =
 
 export type AiCapability = "multimodal" | "translation";
 
+export type AiServiceCapability = AiCapability | "term-extraction";
+
 export type ChatFormat =
   | "openai-chat"
   | "anthropic-messages"
@@ -15,7 +17,7 @@ export type AiServiceStatus = {
 };
 
 export type AiServiceDraft = {
-  readonly capability: AiCapability;
+  readonly capability: AiServiceCapability;
   readonly vendorId: string;
   readonly format: ChatFormat;
   readonly baseUrl: string;

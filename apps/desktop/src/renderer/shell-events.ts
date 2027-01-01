@@ -7,6 +7,7 @@ export const goToPageEvent = "oi-go-to-page";
 export const viewOriginalEvent = "oi-view-original";
 export const viewBilingualEvent = "oi-view-bilingual";
 export const viewTranslationEvent = "oi-view-translation";
+export const viewTermsEvent = "oi-view-terms";
 export const zoomInEvent = "oi-zoom-in";
 export const zoomOutEvent = "oi-zoom-out";
 export const zoomActualEvent = "oi-zoom-actual";

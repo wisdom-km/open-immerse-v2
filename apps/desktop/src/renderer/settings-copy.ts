@@ -21,6 +21,7 @@ export const SETTINGS_FORMAT_UNSET = "未选择";
 
 export const SETTINGS_MULTIMODAL_LABEL = "页面识别";
 export const SETTINGS_TRANSLATION_LABEL = "翻译";
+export const SETTINGS_TERM_EXTRACTION_LABEL = "术语抽取";
 
 export const FORMAT_OPENAI = "openai-chat";
 export const FORMAT_ANTHROPIC = "anthropic-messages";

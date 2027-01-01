@@ -1,5 +1,4 @@
 import { LibraryApp } from "@oi/feature-library/app";
-import { ReaderScreen } from "@oi/feature-reader/ui";
 import {
   useCallback,
   useEffect,
@@ -16,6 +15,7 @@ import {
   selectedTitle,
 } from "./library-scene.js";
 import { MarkdownShell } from "./markdown-shell.js";
+import { ReaderTermsScreen } from "./reader-terms-screen.js";
 import { EgressConsentHost } from "./egress-consent-host.js";
 import { desktopReaderClient } from "./reader-client.js";
 import {
@@ -167,14 +167,19 @@ export function Shell(): ReactElement {
           className={settingsOpen ? "oi-under-settings" : undefined}
           inert={settingsOpen ? true : undefined}
         >
-          <ReaderScreen
+          <ReaderTermsScreen
             id={openId}
             title={title}
             client={readerClient}
+            settingsOpen={settingsOpen}
             onBindLeave={bindLeave}
             onBindNav={bindNav}
             onReportView={reportView}
             onOpenSettings={() => {
+              readerScrollRef.current = readReaderScroll();
+              setSettingsOpen(true);
+            }}
+            onOpenAiSettings={() => {
               readerScrollRef.current = readReaderScroll();
               setSettingsOpen(true);
             }}

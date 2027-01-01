@@ -13,6 +13,7 @@ import {
   openFileEvent,
   openSettingsEvent,
   returnLibraryEvent,
+  viewTermsEvent,
 } from "../src/renderer/shell-events.js";
 import { Shell } from "../src/renderer/shell.js";
 
@@ -131,6 +132,16 @@ it("returns to the library from the reader button and the menu event", async () 
   expect(
     calls.filter((call) => call.channel === "markdown.close").length,
   ).toBeGreaterThan(1);
+});
+
+it("does not open the terms sidebar from the markdown reader", async () => {
+  installOi();
+  render(createElement(Shell));
+  fireEvent.click(await screen.findByText("notes.md"));
+  await screen.findByRole("heading", { name: "notes.md" });
+  expect(screen.queryByRole("button", { name: "术语" })).toBeNull();
+  window.dispatchEvent(new Event(viewTermsEvent));
+  expect(screen.queryByRole("complementary", { name: "侧栏" })).toBeNull();
 });
 
 it("hides the markdown reader and blocks open-file while settings are open", async () => {
