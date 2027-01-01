@@ -25,6 +25,4 @@
 
 ## 日志
 
-- `check.log`：`8a60e48` 上的 `GATE_BASE=origin/main corepack pnpm run check`
-- `test.log`：同一提交上的全量 `corepack pnpm test`
-- `test-one-slice-unsigned.log`：失败文件在关闭签名后的重跑
+`*.log` 被仓库 `.gitignore` 忽略，不入库。完整输出留在本次 Cloud Agent 的 `/opt/cursor/artifacts/`：`pnpm-check-8a60e48.log`、`pnpm-test.log`、`pnpm-test-one-slice-unsigned.log`。
