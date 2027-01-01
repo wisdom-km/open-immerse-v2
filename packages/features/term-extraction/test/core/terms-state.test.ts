@@ -6,14 +6,14 @@ import { decideTermsState, termsStatusNames } from "../../src/pure.js";
 const savedTerm = {
   termId: "t1",
   surface: "attention",
-  variants: [],
+  variants: [] as string[],
   translation: "注意力",
   keepOriginal: false,
   firstOccurrence: { page: 1, blockId: "b1", sourceBlockId: "sb1" },
   occurrences: 1,
   inGlossary: false,
   domain: null,
-} as const;
+};
 
 const quote = {
   vendorId: "openai",
