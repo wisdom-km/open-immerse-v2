@@ -6,6 +6,7 @@ import type { AppStorage } from "@oi/platform-node";
 
 import type { IpcCommandHandler } from "./ipc/ipc-router.js";
 import { electronSecretCipher } from "./secret-cipher.js";
+import { revokeTermVendorConsent } from "./terms-egress.js";
 import {
   createSettingsEgressHost,
   type SettingsEgressHost,
@@ -71,7 +72,7 @@ function liveSettings(
     Promise.resolve(answerConsent(host, payload)),
   );
   commands.set("settings.withdrawEgressConsent", (payload: unknown) =>
-    Promise.resolve(withdrawConsent(host, payload)),
+    Promise.resolve(withdrawConsent(host, storage, payload)),
   );
   return commands;
 }
@@ -91,14 +92,32 @@ function answerConsent(host: SettingsEgressHost, payload: unknown): unknown {
   return asIpc(host.answer(input));
 }
 
-function withdrawConsent(host: SettingsEgressHost, payload: unknown): unknown {
+function withdrawConsent(
+  host: SettingsEgressHost,
+  storage: AppStorage,
+  payload: unknown,
+): unknown {
   if (!isRecord(payload) || typeof payload.vendorId !== "string") {
     return invalidPayload();
   }
   if (payload.vendorId.length === 0) {
     return invalidPayload();
   }
-  return asIpc(host.withdraw({ vendorId: payload.vendorId }));
+  const withdrawn = asIpc(host.withdraw({ vendorId: payload.vendorId }));
+  const cleared = revokeTermVendorConsent(storage, payload.vendorId);
+  if (cleared && consentMissing(withdrawn)) {
+    return { ok: true, value: { vendorId: payload.vendorId } };
+  }
+  return withdrawn;
+}
+
+function consentMissing(result: unknown): boolean {
+  return (
+    isRecord(result) &&
+    result.ok === false &&
+    isRecord(result.error) &&
+    result.error.code === "consent_not_granted"
+  );
 }
 
 function answerInput(payload: unknown):

@@ -79,6 +79,7 @@ it("returns Result from each settings egress command", () => {
               | "rendered_page_image"
               | "text_to_translate"
               | "qa_context"
+              | "text_layer_only"
             >;
             status: "granted" | "prompt_disabled" | "refused";
           }>;

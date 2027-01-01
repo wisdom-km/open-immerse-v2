@@ -7872,6 +7872,10 @@ export const ipcRegistry: readonly IpcRegistryEntry[] = [
                         const: "qa_context",
                         type: "string",
                       },
+                      {
+                        const: "text_layer_only",
+                        type: "string",
+                      },
                     ],
                   },
                   type: "array",
@@ -7944,6 +7948,10 @@ export const ipcRegistry: readonly IpcRegistryEntry[] = [
                     },
                     {
                       const: "qa_context",
+                      type: "string",
+                    },
+                    {
+                      const: "text_layer_only",
                       type: "string",
                     },
                   ],
@@ -8304,6 +8312,4634 @@ export const ipcRegistry: readonly IpcRegistryEntry[] = [
         },
       },
       required: ["epoch"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "terms.addGlossaryEntry",
+    idempotent: false,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        note: {
+          type: "string",
+        },
+        source: {
+          minLength: 1,
+          type: "string",
+        },
+        target: {
+          minLength: 1,
+          type: "string",
+        },
+      },
+      required: ["source", "target"],
+      type: "object",
+    },
+    response: {
+      anyOf: [
+        {
+          additionalProperties: false,
+          properties: {
+            entry: {
+              additionalProperties: false,
+              properties: {
+                note: {
+                  type: "string",
+                },
+                source: {
+                  minLength: 1,
+                  type: "string",
+                },
+                target: {
+                  minLength: 1,
+                  type: "string",
+                },
+              },
+              required: ["source", "target"],
+              type: "object",
+            },
+            kind: {
+              const: "added",
+              type: "string",
+            },
+          },
+          required: ["kind", "entry"],
+          type: "object",
+        },
+        {
+          additionalProperties: false,
+          properties: {
+            existingTarget: {
+              minLength: 1,
+              type: "string",
+            },
+            kind: {
+              const: "conflict",
+              type: "string",
+            },
+          },
+          required: ["kind", "existingTarget"],
+          type: "object",
+        },
+      ],
+    },
+  },
+  {
+    kind: "command",
+    channel: "terms.answerExtractionConsent",
+    idempotent: false,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        decision: {
+          anyOf: [
+            {
+              const: "cancel",
+              type: "string",
+            },
+            {
+              const: "once",
+              type: "string",
+            },
+            {
+              const: "always_vendor",
+              type: "string",
+            },
+          ],
+        },
+        documentId: {
+          pattern: "^[0-9a-f]{64}$",
+          type: "string",
+        },
+      },
+      required: ["documentId", "decision"],
+      type: "object",
+    },
+    response: {
+      anyOf: [
+        {
+          additionalProperties: false,
+          properties: {
+            status: {
+              const: "not_configured",
+              type: "string",
+            },
+            terms: {
+              items: {
+                additionalProperties: false,
+                properties: {
+                  definition: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      text: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "text"],
+                    type: "object",
+                  },
+                  domain: {
+                    anyOf: [
+                      {
+                        additionalProperties: false,
+                        properties: {
+                          id: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          name: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          source: {
+                            anyOf: [
+                              {
+                                const: "llm",
+                                type: "string",
+                              },
+                              {
+                                const: "user",
+                                type: "string",
+                              },
+                            ],
+                          },
+                        },
+                        required: ["id", "name", "source"],
+                        type: "object",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  firstOccurrence: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      sourceBlockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "sourceBlockId"],
+                    type: "object",
+                  },
+                  inGlossary: {
+                    type: "boolean",
+                  },
+                  keepOriginal: {
+                    type: "boolean",
+                  },
+                  occurrences: {
+                    minimum: 1,
+                    type: "integer",
+                  },
+                  surface: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  termId: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  translation: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  variants: {
+                    items: {
+                      type: "string",
+                    },
+                    type: "array",
+                  },
+                },
+                required: [
+                  "termId",
+                  "surface",
+                  "variants",
+                  "translation",
+                  "keepOriginal",
+                  "firstOccurrence",
+                  "occurrences",
+                  "inGlossary",
+                  "domain",
+                ],
+                type: "object",
+              },
+              type: "array",
+            },
+          },
+          required: ["status", "terms"],
+          type: "object",
+        },
+        {
+          additionalProperties: false,
+          properties: {
+            quote: {
+              additionalProperties: false,
+              properties: {
+                estCost: {
+                  anyOf: [
+                    {
+                      type: "number",
+                    },
+                    {
+                      const: "unknown",
+                      type: "string",
+                    },
+                  ],
+                },
+                estRequests: {
+                  minimum: 0,
+                  type: "integer",
+                },
+                estTokens: {
+                  minimum: 0,
+                  type: "integer",
+                },
+                model: {
+                  minLength: 1,
+                  type: "string",
+                },
+                monthRemaining: {
+                  anyOf: [
+                    {
+                      type: "number",
+                    },
+                    {
+                      type: "null",
+                    },
+                  ],
+                },
+                perPaperCap: {
+                  anyOf: [
+                    {
+                      type: "number",
+                    },
+                    {
+                      type: "null",
+                    },
+                  ],
+                },
+                sends: {
+                  const: "text_layer_only",
+                  type: "string",
+                },
+                vendorId: {
+                  minLength: 1,
+                  type: "string",
+                },
+                wouldExceed: {
+                  anyOf: [
+                    {
+                      type: "null",
+                    },
+                    {
+                      const: "per_paper",
+                      type: "string",
+                    },
+                    {
+                      const: "monthly",
+                      type: "string",
+                    },
+                  ],
+                },
+              },
+              required: [
+                "vendorId",
+                "model",
+                "sends",
+                "estRequests",
+                "estTokens",
+                "estCost",
+                "perPaperCap",
+                "monthRemaining",
+                "wouldExceed",
+              ],
+              type: "object",
+            },
+            status: {
+              const: "needs_consent",
+              type: "string",
+            },
+            terms: {
+              items: {
+                additionalProperties: false,
+                properties: {
+                  definition: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      text: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "text"],
+                    type: "object",
+                  },
+                  domain: {
+                    anyOf: [
+                      {
+                        additionalProperties: false,
+                        properties: {
+                          id: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          name: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          source: {
+                            anyOf: [
+                              {
+                                const: "llm",
+                                type: "string",
+                              },
+                              {
+                                const: "user",
+                                type: "string",
+                              },
+                            ],
+                          },
+                        },
+                        required: ["id", "name", "source"],
+                        type: "object",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  firstOccurrence: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      sourceBlockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "sourceBlockId"],
+                    type: "object",
+                  },
+                  inGlossary: {
+                    type: "boolean",
+                  },
+                  keepOriginal: {
+                    type: "boolean",
+                  },
+                  occurrences: {
+                    minimum: 1,
+                    type: "integer",
+                  },
+                  surface: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  termId: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  translation: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  variants: {
+                    items: {
+                      type: "string",
+                    },
+                    type: "array",
+                  },
+                },
+                required: [
+                  "termId",
+                  "surface",
+                  "variants",
+                  "translation",
+                  "keepOriginal",
+                  "firstOccurrence",
+                  "occurrences",
+                  "inGlossary",
+                  "domain",
+                ],
+                type: "object",
+              },
+              type: "array",
+            },
+          },
+          required: ["status", "quote", "terms"],
+          type: "object",
+        },
+        {
+          additionalProperties: false,
+          properties: {
+            quote: {
+              additionalProperties: false,
+              properties: {
+                estCost: {
+                  anyOf: [
+                    {
+                      type: "number",
+                    },
+                    {
+                      const: "unknown",
+                      type: "string",
+                    },
+                  ],
+                },
+                estRequests: {
+                  minimum: 0,
+                  type: "integer",
+                },
+                estTokens: {
+                  minimum: 0,
+                  type: "integer",
+                },
+                model: {
+                  minLength: 1,
+                  type: "string",
+                },
+                monthRemaining: {
+                  anyOf: [
+                    {
+                      type: "number",
+                    },
+                    {
+                      type: "null",
+                    },
+                  ],
+                },
+                perPaperCap: {
+                  anyOf: [
+                    {
+                      type: "number",
+                    },
+                    {
+                      type: "null",
+                    },
+                  ],
+                },
+                sends: {
+                  const: "text_layer_only",
+                  type: "string",
+                },
+                vendorId: {
+                  minLength: 1,
+                  type: "string",
+                },
+                wouldExceed: {
+                  anyOf: [
+                    {
+                      type: "null",
+                    },
+                    {
+                      const: "per_paper",
+                      type: "string",
+                    },
+                    {
+                      const: "monthly",
+                      type: "string",
+                    },
+                  ],
+                },
+              },
+              required: [
+                "vendorId",
+                "model",
+                "sends",
+                "estRequests",
+                "estTokens",
+                "estCost",
+                "perPaperCap",
+                "monthRemaining",
+                "wouldExceed",
+              ],
+              type: "object",
+            },
+            status: {
+              const: "blocked_budget",
+              type: "string",
+            },
+            terms: {
+              items: {
+                additionalProperties: false,
+                properties: {
+                  definition: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      text: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "text"],
+                    type: "object",
+                  },
+                  domain: {
+                    anyOf: [
+                      {
+                        additionalProperties: false,
+                        properties: {
+                          id: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          name: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          source: {
+                            anyOf: [
+                              {
+                                const: "llm",
+                                type: "string",
+                              },
+                              {
+                                const: "user",
+                                type: "string",
+                              },
+                            ],
+                          },
+                        },
+                        required: ["id", "name", "source"],
+                        type: "object",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  firstOccurrence: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      sourceBlockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "sourceBlockId"],
+                    type: "object",
+                  },
+                  inGlossary: {
+                    type: "boolean",
+                  },
+                  keepOriginal: {
+                    type: "boolean",
+                  },
+                  occurrences: {
+                    minimum: 1,
+                    type: "integer",
+                  },
+                  surface: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  termId: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  translation: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  variants: {
+                    items: {
+                      type: "string",
+                    },
+                    type: "array",
+                  },
+                },
+                required: [
+                  "termId",
+                  "surface",
+                  "variants",
+                  "translation",
+                  "keepOriginal",
+                  "firstOccurrence",
+                  "occurrences",
+                  "inGlossary",
+                  "domain",
+                ],
+                type: "object",
+              },
+              type: "array",
+            },
+          },
+          required: ["status", "quote", "terms"],
+          type: "object",
+        },
+        {
+          additionalProperties: false,
+          properties: {
+            status: {
+              const: "declined",
+              type: "string",
+            },
+            terms: {
+              items: {
+                additionalProperties: false,
+                properties: {
+                  definition: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      text: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "text"],
+                    type: "object",
+                  },
+                  domain: {
+                    anyOf: [
+                      {
+                        additionalProperties: false,
+                        properties: {
+                          id: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          name: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          source: {
+                            anyOf: [
+                              {
+                                const: "llm",
+                                type: "string",
+                              },
+                              {
+                                const: "user",
+                                type: "string",
+                              },
+                            ],
+                          },
+                        },
+                        required: ["id", "name", "source"],
+                        type: "object",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  firstOccurrence: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      sourceBlockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "sourceBlockId"],
+                    type: "object",
+                  },
+                  inGlossary: {
+                    type: "boolean",
+                  },
+                  keepOriginal: {
+                    type: "boolean",
+                  },
+                  occurrences: {
+                    minimum: 1,
+                    type: "integer",
+                  },
+                  surface: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  termId: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  translation: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  variants: {
+                    items: {
+                      type: "string",
+                    },
+                    type: "array",
+                  },
+                },
+                required: [
+                  "termId",
+                  "surface",
+                  "variants",
+                  "translation",
+                  "keepOriginal",
+                  "firstOccurrence",
+                  "occurrences",
+                  "inGlossary",
+                  "domain",
+                ],
+                type: "object",
+              },
+              type: "array",
+            },
+          },
+          required: ["status", "terms"],
+          type: "object",
+        },
+        {
+          additionalProperties: false,
+          properties: {
+            status: {
+              const: "idle",
+              type: "string",
+            },
+            terms: {
+              items: {
+                additionalProperties: false,
+                properties: {
+                  definition: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      text: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "text"],
+                    type: "object",
+                  },
+                  domain: {
+                    anyOf: [
+                      {
+                        additionalProperties: false,
+                        properties: {
+                          id: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          name: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          source: {
+                            anyOf: [
+                              {
+                                const: "llm",
+                                type: "string",
+                              },
+                              {
+                                const: "user",
+                                type: "string",
+                              },
+                            ],
+                          },
+                        },
+                        required: ["id", "name", "source"],
+                        type: "object",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  firstOccurrence: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      sourceBlockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "sourceBlockId"],
+                    type: "object",
+                  },
+                  inGlossary: {
+                    type: "boolean",
+                  },
+                  keepOriginal: {
+                    type: "boolean",
+                  },
+                  occurrences: {
+                    minimum: 1,
+                    type: "integer",
+                  },
+                  surface: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  termId: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  translation: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  variants: {
+                    items: {
+                      type: "string",
+                    },
+                    type: "array",
+                  },
+                },
+                required: [
+                  "termId",
+                  "surface",
+                  "variants",
+                  "translation",
+                  "keepOriginal",
+                  "firstOccurrence",
+                  "occurrences",
+                  "inGlossary",
+                  "domain",
+                ],
+                type: "object",
+              },
+              type: "array",
+            },
+          },
+          required: ["status", "terms"],
+          type: "object",
+        },
+        {
+          additionalProperties: false,
+          properties: {
+            jobId: {
+              type: "string",
+            },
+            pagesDone: {
+              minimum: 0,
+              type: "integer",
+            },
+            pagesTotal: {
+              minimum: 0,
+              type: "integer",
+            },
+            spent: {
+              anyOf: [
+                {
+                  type: "number",
+                },
+                {
+                  const: "unknown",
+                  type: "string",
+                },
+              ],
+            },
+            status: {
+              const: "extracting",
+              type: "string",
+            },
+            terms: {
+              items: {
+                additionalProperties: false,
+                properties: {
+                  definition: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      text: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "text"],
+                    type: "object",
+                  },
+                  domain: {
+                    anyOf: [
+                      {
+                        additionalProperties: false,
+                        properties: {
+                          id: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          name: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          source: {
+                            anyOf: [
+                              {
+                                const: "llm",
+                                type: "string",
+                              },
+                              {
+                                const: "user",
+                                type: "string",
+                              },
+                            ],
+                          },
+                        },
+                        required: ["id", "name", "source"],
+                        type: "object",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  firstOccurrence: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      sourceBlockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "sourceBlockId"],
+                    type: "object",
+                  },
+                  inGlossary: {
+                    type: "boolean",
+                  },
+                  keepOriginal: {
+                    type: "boolean",
+                  },
+                  occurrences: {
+                    minimum: 1,
+                    type: "integer",
+                  },
+                  surface: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  termId: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  translation: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  variants: {
+                    items: {
+                      type: "string",
+                    },
+                    type: "array",
+                  },
+                },
+                required: [
+                  "termId",
+                  "surface",
+                  "variants",
+                  "translation",
+                  "keepOriginal",
+                  "firstOccurrence",
+                  "occurrences",
+                  "inGlossary",
+                  "domain",
+                ],
+                type: "object",
+              },
+              type: "array",
+            },
+          },
+          required: [
+            "status",
+            "jobId",
+            "pagesDone",
+            "pagesTotal",
+            "spent",
+            "terms",
+          ],
+          type: "object",
+        },
+        {
+          additionalProperties: false,
+          properties: {
+            extractorVersion: {
+              minLength: 1,
+              type: "string",
+            },
+            status: {
+              const: "ready",
+              type: "string",
+            },
+            terms: {
+              items: {
+                additionalProperties: false,
+                properties: {
+                  definition: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      text: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "text"],
+                    type: "object",
+                  },
+                  domain: {
+                    anyOf: [
+                      {
+                        additionalProperties: false,
+                        properties: {
+                          id: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          name: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          source: {
+                            anyOf: [
+                              {
+                                const: "llm",
+                                type: "string",
+                              },
+                              {
+                                const: "user",
+                                type: "string",
+                              },
+                            ],
+                          },
+                        },
+                        required: ["id", "name", "source"],
+                        type: "object",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  firstOccurrence: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      sourceBlockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "sourceBlockId"],
+                    type: "object",
+                  },
+                  inGlossary: {
+                    type: "boolean",
+                  },
+                  keepOriginal: {
+                    type: "boolean",
+                  },
+                  occurrences: {
+                    minimum: 1,
+                    type: "integer",
+                  },
+                  surface: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  termId: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  translation: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  variants: {
+                    items: {
+                      type: "string",
+                    },
+                    type: "array",
+                  },
+                },
+                required: [
+                  "termId",
+                  "surface",
+                  "variants",
+                  "translation",
+                  "keepOriginal",
+                  "firstOccurrence",
+                  "occurrences",
+                  "inGlossary",
+                  "domain",
+                ],
+                type: "object",
+              },
+              type: "array",
+            },
+          },
+          required: ["status", "terms", "extractorVersion"],
+          type: "object",
+        },
+        {
+          additionalProperties: false,
+          properties: {
+            status: {
+              const: "no_text_layer",
+              type: "string",
+            },
+            terms: {
+              items: {
+                additionalProperties: false,
+                properties: {
+                  definition: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      text: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "text"],
+                    type: "object",
+                  },
+                  domain: {
+                    anyOf: [
+                      {
+                        additionalProperties: false,
+                        properties: {
+                          id: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          name: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          source: {
+                            anyOf: [
+                              {
+                                const: "llm",
+                                type: "string",
+                              },
+                              {
+                                const: "user",
+                                type: "string",
+                              },
+                            ],
+                          },
+                        },
+                        required: ["id", "name", "source"],
+                        type: "object",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  firstOccurrence: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      sourceBlockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "sourceBlockId"],
+                    type: "object",
+                  },
+                  inGlossary: {
+                    type: "boolean",
+                  },
+                  keepOriginal: {
+                    type: "boolean",
+                  },
+                  occurrences: {
+                    minimum: 1,
+                    type: "integer",
+                  },
+                  surface: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  termId: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  translation: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  variants: {
+                    items: {
+                      type: "string",
+                    },
+                    type: "array",
+                  },
+                },
+                required: [
+                  "termId",
+                  "surface",
+                  "variants",
+                  "translation",
+                  "keepOriginal",
+                  "firstOccurrence",
+                  "occurrences",
+                  "inGlossary",
+                  "domain",
+                ],
+                type: "object",
+              },
+              type: "array",
+            },
+          },
+          required: ["status", "terms"],
+          type: "object",
+        },
+        {
+          additionalProperties: false,
+          properties: {
+            failureKind: {
+              anyOf: [
+                {
+                  const: "network",
+                  type: "string",
+                },
+                {
+                  const: "model_error",
+                  type: "string",
+                },
+                {
+                  const: "budget_exhausted",
+                  type: "string",
+                },
+              ],
+            },
+            status: {
+              const: "failed",
+              type: "string",
+            },
+            terms: {
+              items: {
+                additionalProperties: false,
+                properties: {
+                  definition: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      text: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "text"],
+                    type: "object",
+                  },
+                  domain: {
+                    anyOf: [
+                      {
+                        additionalProperties: false,
+                        properties: {
+                          id: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          name: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          source: {
+                            anyOf: [
+                              {
+                                const: "llm",
+                                type: "string",
+                              },
+                              {
+                                const: "user",
+                                type: "string",
+                              },
+                            ],
+                          },
+                        },
+                        required: ["id", "name", "source"],
+                        type: "object",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  firstOccurrence: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      sourceBlockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "sourceBlockId"],
+                    type: "object",
+                  },
+                  inGlossary: {
+                    type: "boolean",
+                  },
+                  keepOriginal: {
+                    type: "boolean",
+                  },
+                  occurrences: {
+                    minimum: 1,
+                    type: "integer",
+                  },
+                  surface: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  termId: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  translation: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  variants: {
+                    items: {
+                      type: "string",
+                    },
+                    type: "array",
+                  },
+                },
+                required: [
+                  "termId",
+                  "surface",
+                  "variants",
+                  "translation",
+                  "keepOriginal",
+                  "firstOccurrence",
+                  "occurrences",
+                  "inGlossary",
+                  "domain",
+                ],
+                type: "object",
+              },
+              type: "array",
+            },
+          },
+          required: ["status", "failureKind", "terms"],
+          type: "object",
+        },
+      ],
+    },
+  },
+  {
+    kind: "command",
+    channel: "terms.deleteGlossaryEntry",
+    idempotent: false,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        source: {
+          minLength: 1,
+          type: "string",
+        },
+      },
+      required: ["source"],
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        source: {
+          minLength: 1,
+          type: "string",
+        },
+      },
+      required: ["source"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "terms.get",
+    idempotent: true,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        documentId: {
+          pattern: "^[0-9a-f]{64}$",
+          type: "string",
+        },
+      },
+      required: ["documentId"],
+      type: "object",
+    },
+    response: {
+      anyOf: [
+        {
+          additionalProperties: false,
+          properties: {
+            status: {
+              const: "not_configured",
+              type: "string",
+            },
+            terms: {
+              items: {
+                additionalProperties: false,
+                properties: {
+                  definition: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      text: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "text"],
+                    type: "object",
+                  },
+                  domain: {
+                    anyOf: [
+                      {
+                        additionalProperties: false,
+                        properties: {
+                          id: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          name: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          source: {
+                            anyOf: [
+                              {
+                                const: "llm",
+                                type: "string",
+                              },
+                              {
+                                const: "user",
+                                type: "string",
+                              },
+                            ],
+                          },
+                        },
+                        required: ["id", "name", "source"],
+                        type: "object",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  firstOccurrence: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      sourceBlockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "sourceBlockId"],
+                    type: "object",
+                  },
+                  inGlossary: {
+                    type: "boolean",
+                  },
+                  keepOriginal: {
+                    type: "boolean",
+                  },
+                  occurrences: {
+                    minimum: 1,
+                    type: "integer",
+                  },
+                  surface: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  termId: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  translation: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  variants: {
+                    items: {
+                      type: "string",
+                    },
+                    type: "array",
+                  },
+                },
+                required: [
+                  "termId",
+                  "surface",
+                  "variants",
+                  "translation",
+                  "keepOriginal",
+                  "firstOccurrence",
+                  "occurrences",
+                  "inGlossary",
+                  "domain",
+                ],
+                type: "object",
+              },
+              type: "array",
+            },
+          },
+          required: ["status", "terms"],
+          type: "object",
+        },
+        {
+          additionalProperties: false,
+          properties: {
+            quote: {
+              additionalProperties: false,
+              properties: {
+                estCost: {
+                  anyOf: [
+                    {
+                      type: "number",
+                    },
+                    {
+                      const: "unknown",
+                      type: "string",
+                    },
+                  ],
+                },
+                estRequests: {
+                  minimum: 0,
+                  type: "integer",
+                },
+                estTokens: {
+                  minimum: 0,
+                  type: "integer",
+                },
+                model: {
+                  minLength: 1,
+                  type: "string",
+                },
+                monthRemaining: {
+                  anyOf: [
+                    {
+                      type: "number",
+                    },
+                    {
+                      type: "null",
+                    },
+                  ],
+                },
+                perPaperCap: {
+                  anyOf: [
+                    {
+                      type: "number",
+                    },
+                    {
+                      type: "null",
+                    },
+                  ],
+                },
+                sends: {
+                  const: "text_layer_only",
+                  type: "string",
+                },
+                vendorId: {
+                  minLength: 1,
+                  type: "string",
+                },
+                wouldExceed: {
+                  anyOf: [
+                    {
+                      type: "null",
+                    },
+                    {
+                      const: "per_paper",
+                      type: "string",
+                    },
+                    {
+                      const: "monthly",
+                      type: "string",
+                    },
+                  ],
+                },
+              },
+              required: [
+                "vendorId",
+                "model",
+                "sends",
+                "estRequests",
+                "estTokens",
+                "estCost",
+                "perPaperCap",
+                "monthRemaining",
+                "wouldExceed",
+              ],
+              type: "object",
+            },
+            status: {
+              const: "needs_consent",
+              type: "string",
+            },
+            terms: {
+              items: {
+                additionalProperties: false,
+                properties: {
+                  definition: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      text: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "text"],
+                    type: "object",
+                  },
+                  domain: {
+                    anyOf: [
+                      {
+                        additionalProperties: false,
+                        properties: {
+                          id: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          name: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          source: {
+                            anyOf: [
+                              {
+                                const: "llm",
+                                type: "string",
+                              },
+                              {
+                                const: "user",
+                                type: "string",
+                              },
+                            ],
+                          },
+                        },
+                        required: ["id", "name", "source"],
+                        type: "object",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  firstOccurrence: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      sourceBlockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "sourceBlockId"],
+                    type: "object",
+                  },
+                  inGlossary: {
+                    type: "boolean",
+                  },
+                  keepOriginal: {
+                    type: "boolean",
+                  },
+                  occurrences: {
+                    minimum: 1,
+                    type: "integer",
+                  },
+                  surface: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  termId: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  translation: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  variants: {
+                    items: {
+                      type: "string",
+                    },
+                    type: "array",
+                  },
+                },
+                required: [
+                  "termId",
+                  "surface",
+                  "variants",
+                  "translation",
+                  "keepOriginal",
+                  "firstOccurrence",
+                  "occurrences",
+                  "inGlossary",
+                  "domain",
+                ],
+                type: "object",
+              },
+              type: "array",
+            },
+          },
+          required: ["status", "quote", "terms"],
+          type: "object",
+        },
+        {
+          additionalProperties: false,
+          properties: {
+            quote: {
+              additionalProperties: false,
+              properties: {
+                estCost: {
+                  anyOf: [
+                    {
+                      type: "number",
+                    },
+                    {
+                      const: "unknown",
+                      type: "string",
+                    },
+                  ],
+                },
+                estRequests: {
+                  minimum: 0,
+                  type: "integer",
+                },
+                estTokens: {
+                  minimum: 0,
+                  type: "integer",
+                },
+                model: {
+                  minLength: 1,
+                  type: "string",
+                },
+                monthRemaining: {
+                  anyOf: [
+                    {
+                      type: "number",
+                    },
+                    {
+                      type: "null",
+                    },
+                  ],
+                },
+                perPaperCap: {
+                  anyOf: [
+                    {
+                      type: "number",
+                    },
+                    {
+                      type: "null",
+                    },
+                  ],
+                },
+                sends: {
+                  const: "text_layer_only",
+                  type: "string",
+                },
+                vendorId: {
+                  minLength: 1,
+                  type: "string",
+                },
+                wouldExceed: {
+                  anyOf: [
+                    {
+                      type: "null",
+                    },
+                    {
+                      const: "per_paper",
+                      type: "string",
+                    },
+                    {
+                      const: "monthly",
+                      type: "string",
+                    },
+                  ],
+                },
+              },
+              required: [
+                "vendorId",
+                "model",
+                "sends",
+                "estRequests",
+                "estTokens",
+                "estCost",
+                "perPaperCap",
+                "monthRemaining",
+                "wouldExceed",
+              ],
+              type: "object",
+            },
+            status: {
+              const: "blocked_budget",
+              type: "string",
+            },
+            terms: {
+              items: {
+                additionalProperties: false,
+                properties: {
+                  definition: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      text: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "text"],
+                    type: "object",
+                  },
+                  domain: {
+                    anyOf: [
+                      {
+                        additionalProperties: false,
+                        properties: {
+                          id: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          name: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          source: {
+                            anyOf: [
+                              {
+                                const: "llm",
+                                type: "string",
+                              },
+                              {
+                                const: "user",
+                                type: "string",
+                              },
+                            ],
+                          },
+                        },
+                        required: ["id", "name", "source"],
+                        type: "object",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  firstOccurrence: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      sourceBlockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "sourceBlockId"],
+                    type: "object",
+                  },
+                  inGlossary: {
+                    type: "boolean",
+                  },
+                  keepOriginal: {
+                    type: "boolean",
+                  },
+                  occurrences: {
+                    minimum: 1,
+                    type: "integer",
+                  },
+                  surface: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  termId: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  translation: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  variants: {
+                    items: {
+                      type: "string",
+                    },
+                    type: "array",
+                  },
+                },
+                required: [
+                  "termId",
+                  "surface",
+                  "variants",
+                  "translation",
+                  "keepOriginal",
+                  "firstOccurrence",
+                  "occurrences",
+                  "inGlossary",
+                  "domain",
+                ],
+                type: "object",
+              },
+              type: "array",
+            },
+          },
+          required: ["status", "quote", "terms"],
+          type: "object",
+        },
+        {
+          additionalProperties: false,
+          properties: {
+            status: {
+              const: "declined",
+              type: "string",
+            },
+            terms: {
+              items: {
+                additionalProperties: false,
+                properties: {
+                  definition: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      text: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "text"],
+                    type: "object",
+                  },
+                  domain: {
+                    anyOf: [
+                      {
+                        additionalProperties: false,
+                        properties: {
+                          id: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          name: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          source: {
+                            anyOf: [
+                              {
+                                const: "llm",
+                                type: "string",
+                              },
+                              {
+                                const: "user",
+                                type: "string",
+                              },
+                            ],
+                          },
+                        },
+                        required: ["id", "name", "source"],
+                        type: "object",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  firstOccurrence: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      sourceBlockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "sourceBlockId"],
+                    type: "object",
+                  },
+                  inGlossary: {
+                    type: "boolean",
+                  },
+                  keepOriginal: {
+                    type: "boolean",
+                  },
+                  occurrences: {
+                    minimum: 1,
+                    type: "integer",
+                  },
+                  surface: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  termId: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  translation: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  variants: {
+                    items: {
+                      type: "string",
+                    },
+                    type: "array",
+                  },
+                },
+                required: [
+                  "termId",
+                  "surface",
+                  "variants",
+                  "translation",
+                  "keepOriginal",
+                  "firstOccurrence",
+                  "occurrences",
+                  "inGlossary",
+                  "domain",
+                ],
+                type: "object",
+              },
+              type: "array",
+            },
+          },
+          required: ["status", "terms"],
+          type: "object",
+        },
+        {
+          additionalProperties: false,
+          properties: {
+            status: {
+              const: "idle",
+              type: "string",
+            },
+            terms: {
+              items: {
+                additionalProperties: false,
+                properties: {
+                  definition: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      text: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "text"],
+                    type: "object",
+                  },
+                  domain: {
+                    anyOf: [
+                      {
+                        additionalProperties: false,
+                        properties: {
+                          id: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          name: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          source: {
+                            anyOf: [
+                              {
+                                const: "llm",
+                                type: "string",
+                              },
+                              {
+                                const: "user",
+                                type: "string",
+                              },
+                            ],
+                          },
+                        },
+                        required: ["id", "name", "source"],
+                        type: "object",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  firstOccurrence: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      sourceBlockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "sourceBlockId"],
+                    type: "object",
+                  },
+                  inGlossary: {
+                    type: "boolean",
+                  },
+                  keepOriginal: {
+                    type: "boolean",
+                  },
+                  occurrences: {
+                    minimum: 1,
+                    type: "integer",
+                  },
+                  surface: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  termId: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  translation: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  variants: {
+                    items: {
+                      type: "string",
+                    },
+                    type: "array",
+                  },
+                },
+                required: [
+                  "termId",
+                  "surface",
+                  "variants",
+                  "translation",
+                  "keepOriginal",
+                  "firstOccurrence",
+                  "occurrences",
+                  "inGlossary",
+                  "domain",
+                ],
+                type: "object",
+              },
+              type: "array",
+            },
+          },
+          required: ["status", "terms"],
+          type: "object",
+        },
+        {
+          additionalProperties: false,
+          properties: {
+            jobId: {
+              type: "string",
+            },
+            pagesDone: {
+              minimum: 0,
+              type: "integer",
+            },
+            pagesTotal: {
+              minimum: 0,
+              type: "integer",
+            },
+            spent: {
+              anyOf: [
+                {
+                  type: "number",
+                },
+                {
+                  const: "unknown",
+                  type: "string",
+                },
+              ],
+            },
+            status: {
+              const: "extracting",
+              type: "string",
+            },
+            terms: {
+              items: {
+                additionalProperties: false,
+                properties: {
+                  definition: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      text: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "text"],
+                    type: "object",
+                  },
+                  domain: {
+                    anyOf: [
+                      {
+                        additionalProperties: false,
+                        properties: {
+                          id: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          name: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          source: {
+                            anyOf: [
+                              {
+                                const: "llm",
+                                type: "string",
+                              },
+                              {
+                                const: "user",
+                                type: "string",
+                              },
+                            ],
+                          },
+                        },
+                        required: ["id", "name", "source"],
+                        type: "object",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  firstOccurrence: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      sourceBlockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "sourceBlockId"],
+                    type: "object",
+                  },
+                  inGlossary: {
+                    type: "boolean",
+                  },
+                  keepOriginal: {
+                    type: "boolean",
+                  },
+                  occurrences: {
+                    minimum: 1,
+                    type: "integer",
+                  },
+                  surface: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  termId: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  translation: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  variants: {
+                    items: {
+                      type: "string",
+                    },
+                    type: "array",
+                  },
+                },
+                required: [
+                  "termId",
+                  "surface",
+                  "variants",
+                  "translation",
+                  "keepOriginal",
+                  "firstOccurrence",
+                  "occurrences",
+                  "inGlossary",
+                  "domain",
+                ],
+                type: "object",
+              },
+              type: "array",
+            },
+          },
+          required: [
+            "status",
+            "jobId",
+            "pagesDone",
+            "pagesTotal",
+            "spent",
+            "terms",
+          ],
+          type: "object",
+        },
+        {
+          additionalProperties: false,
+          properties: {
+            extractorVersion: {
+              minLength: 1,
+              type: "string",
+            },
+            status: {
+              const: "ready",
+              type: "string",
+            },
+            terms: {
+              items: {
+                additionalProperties: false,
+                properties: {
+                  definition: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      text: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "text"],
+                    type: "object",
+                  },
+                  domain: {
+                    anyOf: [
+                      {
+                        additionalProperties: false,
+                        properties: {
+                          id: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          name: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          source: {
+                            anyOf: [
+                              {
+                                const: "llm",
+                                type: "string",
+                              },
+                              {
+                                const: "user",
+                                type: "string",
+                              },
+                            ],
+                          },
+                        },
+                        required: ["id", "name", "source"],
+                        type: "object",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  firstOccurrence: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      sourceBlockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "sourceBlockId"],
+                    type: "object",
+                  },
+                  inGlossary: {
+                    type: "boolean",
+                  },
+                  keepOriginal: {
+                    type: "boolean",
+                  },
+                  occurrences: {
+                    minimum: 1,
+                    type: "integer",
+                  },
+                  surface: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  termId: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  translation: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  variants: {
+                    items: {
+                      type: "string",
+                    },
+                    type: "array",
+                  },
+                },
+                required: [
+                  "termId",
+                  "surface",
+                  "variants",
+                  "translation",
+                  "keepOriginal",
+                  "firstOccurrence",
+                  "occurrences",
+                  "inGlossary",
+                  "domain",
+                ],
+                type: "object",
+              },
+              type: "array",
+            },
+          },
+          required: ["status", "terms", "extractorVersion"],
+          type: "object",
+        },
+        {
+          additionalProperties: false,
+          properties: {
+            status: {
+              const: "no_text_layer",
+              type: "string",
+            },
+            terms: {
+              items: {
+                additionalProperties: false,
+                properties: {
+                  definition: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      text: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "text"],
+                    type: "object",
+                  },
+                  domain: {
+                    anyOf: [
+                      {
+                        additionalProperties: false,
+                        properties: {
+                          id: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          name: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          source: {
+                            anyOf: [
+                              {
+                                const: "llm",
+                                type: "string",
+                              },
+                              {
+                                const: "user",
+                                type: "string",
+                              },
+                            ],
+                          },
+                        },
+                        required: ["id", "name", "source"],
+                        type: "object",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  firstOccurrence: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      sourceBlockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "sourceBlockId"],
+                    type: "object",
+                  },
+                  inGlossary: {
+                    type: "boolean",
+                  },
+                  keepOriginal: {
+                    type: "boolean",
+                  },
+                  occurrences: {
+                    minimum: 1,
+                    type: "integer",
+                  },
+                  surface: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  termId: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  translation: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  variants: {
+                    items: {
+                      type: "string",
+                    },
+                    type: "array",
+                  },
+                },
+                required: [
+                  "termId",
+                  "surface",
+                  "variants",
+                  "translation",
+                  "keepOriginal",
+                  "firstOccurrence",
+                  "occurrences",
+                  "inGlossary",
+                  "domain",
+                ],
+                type: "object",
+              },
+              type: "array",
+            },
+          },
+          required: ["status", "terms"],
+          type: "object",
+        },
+        {
+          additionalProperties: false,
+          properties: {
+            failureKind: {
+              anyOf: [
+                {
+                  const: "network",
+                  type: "string",
+                },
+                {
+                  const: "model_error",
+                  type: "string",
+                },
+                {
+                  const: "budget_exhausted",
+                  type: "string",
+                },
+              ],
+            },
+            status: {
+              const: "failed",
+              type: "string",
+            },
+            terms: {
+              items: {
+                additionalProperties: false,
+                properties: {
+                  definition: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      text: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "text"],
+                    type: "object",
+                  },
+                  domain: {
+                    anyOf: [
+                      {
+                        additionalProperties: false,
+                        properties: {
+                          id: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          name: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          source: {
+                            anyOf: [
+                              {
+                                const: "llm",
+                                type: "string",
+                              },
+                              {
+                                const: "user",
+                                type: "string",
+                              },
+                            ],
+                          },
+                        },
+                        required: ["id", "name", "source"],
+                        type: "object",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  firstOccurrence: {
+                    additionalProperties: false,
+                    properties: {
+                      blockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      sourceBlockId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                    },
+                    required: ["page", "blockId", "sourceBlockId"],
+                    type: "object",
+                  },
+                  inGlossary: {
+                    type: "boolean",
+                  },
+                  keepOriginal: {
+                    type: "boolean",
+                  },
+                  occurrences: {
+                    minimum: 1,
+                    type: "integer",
+                  },
+                  surface: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  termId: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  translation: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  variants: {
+                    items: {
+                      type: "string",
+                    },
+                    type: "array",
+                  },
+                },
+                required: [
+                  "termId",
+                  "surface",
+                  "variants",
+                  "translation",
+                  "keepOriginal",
+                  "firstOccurrence",
+                  "occurrences",
+                  "inGlossary",
+                  "domain",
+                ],
+                type: "object",
+              },
+              type: "array",
+            },
+          },
+          required: ["status", "failureKind", "terms"],
+          type: "object",
+        },
+      ],
+    },
+  },
+  {
+    kind: "command",
+    channel: "terms.listGlossary",
+    idempotent: true,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        documentId: {
+          pattern: "^[0-9a-f]{64}$",
+          type: "string",
+        },
+      },
+      required: ["documentId"],
+      type: "object",
+    },
+    response: {
+      items: {
+        additionalProperties: false,
+        properties: {
+          note: {
+            type: "string",
+          },
+          source: {
+            minLength: 1,
+            type: "string",
+          },
+          target: {
+            minLength: 1,
+            type: "string",
+          },
+        },
+        required: ["source", "target"],
+        type: "object",
+      },
+      type: "array",
+    },
+  },
+  {
+    kind: "event",
+    channel: "terms.onChanged",
+    payload: {
+      additionalProperties: false,
+      properties: {
+        documentId: {
+          pattern: "^[0-9a-f]{64}$",
+          type: "string",
+        },
+        state: {
+          anyOf: [
+            {
+              additionalProperties: false,
+              properties: {
+                status: {
+                  const: "not_configured",
+                  type: "string",
+                },
+                terms: {
+                  items: {
+                    additionalProperties: false,
+                    properties: {
+                      definition: {
+                        additionalProperties: false,
+                        properties: {
+                          blockId: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          page: {
+                            minimum: 1,
+                            type: "integer",
+                          },
+                          text: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                        },
+                        required: ["page", "blockId", "text"],
+                        type: "object",
+                      },
+                      domain: {
+                        anyOf: [
+                          {
+                            additionalProperties: false,
+                            properties: {
+                              id: {
+                                minLength: 1,
+                                type: "string",
+                              },
+                              name: {
+                                minLength: 1,
+                                type: "string",
+                              },
+                              source: {
+                                anyOf: [
+                                  {
+                                    const: "llm",
+                                    type: "string",
+                                  },
+                                  {
+                                    const: "user",
+                                    type: "string",
+                                  },
+                                ],
+                              },
+                            },
+                            required: ["id", "name", "source"],
+                            type: "object",
+                          },
+                          {
+                            type: "null",
+                          },
+                        ],
+                      },
+                      firstOccurrence: {
+                        additionalProperties: false,
+                        properties: {
+                          blockId: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          page: {
+                            minimum: 1,
+                            type: "integer",
+                          },
+                          sourceBlockId: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                        },
+                        required: ["page", "blockId", "sourceBlockId"],
+                        type: "object",
+                      },
+                      inGlossary: {
+                        type: "boolean",
+                      },
+                      keepOriginal: {
+                        type: "boolean",
+                      },
+                      occurrences: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      surface: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      termId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      translation: {
+                        anyOf: [
+                          {
+                            type: "string",
+                          },
+                          {
+                            type: "null",
+                          },
+                        ],
+                      },
+                      variants: {
+                        items: {
+                          type: "string",
+                        },
+                        type: "array",
+                      },
+                    },
+                    required: [
+                      "termId",
+                      "surface",
+                      "variants",
+                      "translation",
+                      "keepOriginal",
+                      "firstOccurrence",
+                      "occurrences",
+                      "inGlossary",
+                      "domain",
+                    ],
+                    type: "object",
+                  },
+                  type: "array",
+                },
+              },
+              required: ["status", "terms"],
+              type: "object",
+            },
+            {
+              additionalProperties: false,
+              properties: {
+                quote: {
+                  additionalProperties: false,
+                  properties: {
+                    estCost: {
+                      anyOf: [
+                        {
+                          type: "number",
+                        },
+                        {
+                          const: "unknown",
+                          type: "string",
+                        },
+                      ],
+                    },
+                    estRequests: {
+                      minimum: 0,
+                      type: "integer",
+                    },
+                    estTokens: {
+                      minimum: 0,
+                      type: "integer",
+                    },
+                    model: {
+                      minLength: 1,
+                      type: "string",
+                    },
+                    monthRemaining: {
+                      anyOf: [
+                        {
+                          type: "number",
+                        },
+                        {
+                          type: "null",
+                        },
+                      ],
+                    },
+                    perPaperCap: {
+                      anyOf: [
+                        {
+                          type: "number",
+                        },
+                        {
+                          type: "null",
+                        },
+                      ],
+                    },
+                    sends: {
+                      const: "text_layer_only",
+                      type: "string",
+                    },
+                    vendorId: {
+                      minLength: 1,
+                      type: "string",
+                    },
+                    wouldExceed: {
+                      anyOf: [
+                        {
+                          type: "null",
+                        },
+                        {
+                          const: "per_paper",
+                          type: "string",
+                        },
+                        {
+                          const: "monthly",
+                          type: "string",
+                        },
+                      ],
+                    },
+                  },
+                  required: [
+                    "vendorId",
+                    "model",
+                    "sends",
+                    "estRequests",
+                    "estTokens",
+                    "estCost",
+                    "perPaperCap",
+                    "monthRemaining",
+                    "wouldExceed",
+                  ],
+                  type: "object",
+                },
+                status: {
+                  const: "needs_consent",
+                  type: "string",
+                },
+                terms: {
+                  items: {
+                    additionalProperties: false,
+                    properties: {
+                      definition: {
+                        additionalProperties: false,
+                        properties: {
+                          blockId: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          page: {
+                            minimum: 1,
+                            type: "integer",
+                          },
+                          text: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                        },
+                        required: ["page", "blockId", "text"],
+                        type: "object",
+                      },
+                      domain: {
+                        anyOf: [
+                          {
+                            additionalProperties: false,
+                            properties: {
+                              id: {
+                                minLength: 1,
+                                type: "string",
+                              },
+                              name: {
+                                minLength: 1,
+                                type: "string",
+                              },
+                              source: {
+                                anyOf: [
+                                  {
+                                    const: "llm",
+                                    type: "string",
+                                  },
+                                  {
+                                    const: "user",
+                                    type: "string",
+                                  },
+                                ],
+                              },
+                            },
+                            required: ["id", "name", "source"],
+                            type: "object",
+                          },
+                          {
+                            type: "null",
+                          },
+                        ],
+                      },
+                      firstOccurrence: {
+                        additionalProperties: false,
+                        properties: {
+                          blockId: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          page: {
+                            minimum: 1,
+                            type: "integer",
+                          },
+                          sourceBlockId: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                        },
+                        required: ["page", "blockId", "sourceBlockId"],
+                        type: "object",
+                      },
+                      inGlossary: {
+                        type: "boolean",
+                      },
+                      keepOriginal: {
+                        type: "boolean",
+                      },
+                      occurrences: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      surface: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      termId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      translation: {
+                        anyOf: [
+                          {
+                            type: "string",
+                          },
+                          {
+                            type: "null",
+                          },
+                        ],
+                      },
+                      variants: {
+                        items: {
+                          type: "string",
+                        },
+                        type: "array",
+                      },
+                    },
+                    required: [
+                      "termId",
+                      "surface",
+                      "variants",
+                      "translation",
+                      "keepOriginal",
+                      "firstOccurrence",
+                      "occurrences",
+                      "inGlossary",
+                      "domain",
+                    ],
+                    type: "object",
+                  },
+                  type: "array",
+                },
+              },
+              required: ["status", "quote", "terms"],
+              type: "object",
+            },
+            {
+              additionalProperties: false,
+              properties: {
+                quote: {
+                  additionalProperties: false,
+                  properties: {
+                    estCost: {
+                      anyOf: [
+                        {
+                          type: "number",
+                        },
+                        {
+                          const: "unknown",
+                          type: "string",
+                        },
+                      ],
+                    },
+                    estRequests: {
+                      minimum: 0,
+                      type: "integer",
+                    },
+                    estTokens: {
+                      minimum: 0,
+                      type: "integer",
+                    },
+                    model: {
+                      minLength: 1,
+                      type: "string",
+                    },
+                    monthRemaining: {
+                      anyOf: [
+                        {
+                          type: "number",
+                        },
+                        {
+                          type: "null",
+                        },
+                      ],
+                    },
+                    perPaperCap: {
+                      anyOf: [
+                        {
+                          type: "number",
+                        },
+                        {
+                          type: "null",
+                        },
+                      ],
+                    },
+                    sends: {
+                      const: "text_layer_only",
+                      type: "string",
+                    },
+                    vendorId: {
+                      minLength: 1,
+                      type: "string",
+                    },
+                    wouldExceed: {
+                      anyOf: [
+                        {
+                          type: "null",
+                        },
+                        {
+                          const: "per_paper",
+                          type: "string",
+                        },
+                        {
+                          const: "monthly",
+                          type: "string",
+                        },
+                      ],
+                    },
+                  },
+                  required: [
+                    "vendorId",
+                    "model",
+                    "sends",
+                    "estRequests",
+                    "estTokens",
+                    "estCost",
+                    "perPaperCap",
+                    "monthRemaining",
+                    "wouldExceed",
+                  ],
+                  type: "object",
+                },
+                status: {
+                  const: "blocked_budget",
+                  type: "string",
+                },
+                terms: {
+                  items: {
+                    additionalProperties: false,
+                    properties: {
+                      definition: {
+                        additionalProperties: false,
+                        properties: {
+                          blockId: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          page: {
+                            minimum: 1,
+                            type: "integer",
+                          },
+                          text: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                        },
+                        required: ["page", "blockId", "text"],
+                        type: "object",
+                      },
+                      domain: {
+                        anyOf: [
+                          {
+                            additionalProperties: false,
+                            properties: {
+                              id: {
+                                minLength: 1,
+                                type: "string",
+                              },
+                              name: {
+                                minLength: 1,
+                                type: "string",
+                              },
+                              source: {
+                                anyOf: [
+                                  {
+                                    const: "llm",
+                                    type: "string",
+                                  },
+                                  {
+                                    const: "user",
+                                    type: "string",
+                                  },
+                                ],
+                              },
+                            },
+                            required: ["id", "name", "source"],
+                            type: "object",
+                          },
+                          {
+                            type: "null",
+                          },
+                        ],
+                      },
+                      firstOccurrence: {
+                        additionalProperties: false,
+                        properties: {
+                          blockId: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          page: {
+                            minimum: 1,
+                            type: "integer",
+                          },
+                          sourceBlockId: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                        },
+                        required: ["page", "blockId", "sourceBlockId"],
+                        type: "object",
+                      },
+                      inGlossary: {
+                        type: "boolean",
+                      },
+                      keepOriginal: {
+                        type: "boolean",
+                      },
+                      occurrences: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      surface: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      termId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      translation: {
+                        anyOf: [
+                          {
+                            type: "string",
+                          },
+                          {
+                            type: "null",
+                          },
+                        ],
+                      },
+                      variants: {
+                        items: {
+                          type: "string",
+                        },
+                        type: "array",
+                      },
+                    },
+                    required: [
+                      "termId",
+                      "surface",
+                      "variants",
+                      "translation",
+                      "keepOriginal",
+                      "firstOccurrence",
+                      "occurrences",
+                      "inGlossary",
+                      "domain",
+                    ],
+                    type: "object",
+                  },
+                  type: "array",
+                },
+              },
+              required: ["status", "quote", "terms"],
+              type: "object",
+            },
+            {
+              additionalProperties: false,
+              properties: {
+                status: {
+                  const: "declined",
+                  type: "string",
+                },
+                terms: {
+                  items: {
+                    additionalProperties: false,
+                    properties: {
+                      definition: {
+                        additionalProperties: false,
+                        properties: {
+                          blockId: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          page: {
+                            minimum: 1,
+                            type: "integer",
+                          },
+                          text: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                        },
+                        required: ["page", "blockId", "text"],
+                        type: "object",
+                      },
+                      domain: {
+                        anyOf: [
+                          {
+                            additionalProperties: false,
+                            properties: {
+                              id: {
+                                minLength: 1,
+                                type: "string",
+                              },
+                              name: {
+                                minLength: 1,
+                                type: "string",
+                              },
+                              source: {
+                                anyOf: [
+                                  {
+                                    const: "llm",
+                                    type: "string",
+                                  },
+                                  {
+                                    const: "user",
+                                    type: "string",
+                                  },
+                                ],
+                              },
+                            },
+                            required: ["id", "name", "source"],
+                            type: "object",
+                          },
+                          {
+                            type: "null",
+                          },
+                        ],
+                      },
+                      firstOccurrence: {
+                        additionalProperties: false,
+                        properties: {
+                          blockId: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          page: {
+                            minimum: 1,
+                            type: "integer",
+                          },
+                          sourceBlockId: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                        },
+                        required: ["page", "blockId", "sourceBlockId"],
+                        type: "object",
+                      },
+                      inGlossary: {
+                        type: "boolean",
+                      },
+                      keepOriginal: {
+                        type: "boolean",
+                      },
+                      occurrences: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      surface: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      termId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      translation: {
+                        anyOf: [
+                          {
+                            type: "string",
+                          },
+                          {
+                            type: "null",
+                          },
+                        ],
+                      },
+                      variants: {
+                        items: {
+                          type: "string",
+                        },
+                        type: "array",
+                      },
+                    },
+                    required: [
+                      "termId",
+                      "surface",
+                      "variants",
+                      "translation",
+                      "keepOriginal",
+                      "firstOccurrence",
+                      "occurrences",
+                      "inGlossary",
+                      "domain",
+                    ],
+                    type: "object",
+                  },
+                  type: "array",
+                },
+              },
+              required: ["status", "terms"],
+              type: "object",
+            },
+            {
+              additionalProperties: false,
+              properties: {
+                status: {
+                  const: "idle",
+                  type: "string",
+                },
+                terms: {
+                  items: {
+                    additionalProperties: false,
+                    properties: {
+                      definition: {
+                        additionalProperties: false,
+                        properties: {
+                          blockId: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          page: {
+                            minimum: 1,
+                            type: "integer",
+                          },
+                          text: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                        },
+                        required: ["page", "blockId", "text"],
+                        type: "object",
+                      },
+                      domain: {
+                        anyOf: [
+                          {
+                            additionalProperties: false,
+                            properties: {
+                              id: {
+                                minLength: 1,
+                                type: "string",
+                              },
+                              name: {
+                                minLength: 1,
+                                type: "string",
+                              },
+                              source: {
+                                anyOf: [
+                                  {
+                                    const: "llm",
+                                    type: "string",
+                                  },
+                                  {
+                                    const: "user",
+                                    type: "string",
+                                  },
+                                ],
+                              },
+                            },
+                            required: ["id", "name", "source"],
+                            type: "object",
+                          },
+                          {
+                            type: "null",
+                          },
+                        ],
+                      },
+                      firstOccurrence: {
+                        additionalProperties: false,
+                        properties: {
+                          blockId: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          page: {
+                            minimum: 1,
+                            type: "integer",
+                          },
+                          sourceBlockId: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                        },
+                        required: ["page", "blockId", "sourceBlockId"],
+                        type: "object",
+                      },
+                      inGlossary: {
+                        type: "boolean",
+                      },
+                      keepOriginal: {
+                        type: "boolean",
+                      },
+                      occurrences: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      surface: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      termId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      translation: {
+                        anyOf: [
+                          {
+                            type: "string",
+                          },
+                          {
+                            type: "null",
+                          },
+                        ],
+                      },
+                      variants: {
+                        items: {
+                          type: "string",
+                        },
+                        type: "array",
+                      },
+                    },
+                    required: [
+                      "termId",
+                      "surface",
+                      "variants",
+                      "translation",
+                      "keepOriginal",
+                      "firstOccurrence",
+                      "occurrences",
+                      "inGlossary",
+                      "domain",
+                    ],
+                    type: "object",
+                  },
+                  type: "array",
+                },
+              },
+              required: ["status", "terms"],
+              type: "object",
+            },
+            {
+              additionalProperties: false,
+              properties: {
+                jobId: {
+                  type: "string",
+                },
+                pagesDone: {
+                  minimum: 0,
+                  type: "integer",
+                },
+                pagesTotal: {
+                  minimum: 0,
+                  type: "integer",
+                },
+                spent: {
+                  anyOf: [
+                    {
+                      type: "number",
+                    },
+                    {
+                      const: "unknown",
+                      type: "string",
+                    },
+                  ],
+                },
+                status: {
+                  const: "extracting",
+                  type: "string",
+                },
+                terms: {
+                  items: {
+                    additionalProperties: false,
+                    properties: {
+                      definition: {
+                        additionalProperties: false,
+                        properties: {
+                          blockId: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          page: {
+                            minimum: 1,
+                            type: "integer",
+                          },
+                          text: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                        },
+                        required: ["page", "blockId", "text"],
+                        type: "object",
+                      },
+                      domain: {
+                        anyOf: [
+                          {
+                            additionalProperties: false,
+                            properties: {
+                              id: {
+                                minLength: 1,
+                                type: "string",
+                              },
+                              name: {
+                                minLength: 1,
+                                type: "string",
+                              },
+                              source: {
+                                anyOf: [
+                                  {
+                                    const: "llm",
+                                    type: "string",
+                                  },
+                                  {
+                                    const: "user",
+                                    type: "string",
+                                  },
+                                ],
+                              },
+                            },
+                            required: ["id", "name", "source"],
+                            type: "object",
+                          },
+                          {
+                            type: "null",
+                          },
+                        ],
+                      },
+                      firstOccurrence: {
+                        additionalProperties: false,
+                        properties: {
+                          blockId: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          page: {
+                            minimum: 1,
+                            type: "integer",
+                          },
+                          sourceBlockId: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                        },
+                        required: ["page", "blockId", "sourceBlockId"],
+                        type: "object",
+                      },
+                      inGlossary: {
+                        type: "boolean",
+                      },
+                      keepOriginal: {
+                        type: "boolean",
+                      },
+                      occurrences: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      surface: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      termId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      translation: {
+                        anyOf: [
+                          {
+                            type: "string",
+                          },
+                          {
+                            type: "null",
+                          },
+                        ],
+                      },
+                      variants: {
+                        items: {
+                          type: "string",
+                        },
+                        type: "array",
+                      },
+                    },
+                    required: [
+                      "termId",
+                      "surface",
+                      "variants",
+                      "translation",
+                      "keepOriginal",
+                      "firstOccurrence",
+                      "occurrences",
+                      "inGlossary",
+                      "domain",
+                    ],
+                    type: "object",
+                  },
+                  type: "array",
+                },
+              },
+              required: [
+                "status",
+                "jobId",
+                "pagesDone",
+                "pagesTotal",
+                "spent",
+                "terms",
+              ],
+              type: "object",
+            },
+            {
+              additionalProperties: false,
+              properties: {
+                extractorVersion: {
+                  minLength: 1,
+                  type: "string",
+                },
+                status: {
+                  const: "ready",
+                  type: "string",
+                },
+                terms: {
+                  items: {
+                    additionalProperties: false,
+                    properties: {
+                      definition: {
+                        additionalProperties: false,
+                        properties: {
+                          blockId: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          page: {
+                            minimum: 1,
+                            type: "integer",
+                          },
+                          text: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                        },
+                        required: ["page", "blockId", "text"],
+                        type: "object",
+                      },
+                      domain: {
+                        anyOf: [
+                          {
+                            additionalProperties: false,
+                            properties: {
+                              id: {
+                                minLength: 1,
+                                type: "string",
+                              },
+                              name: {
+                                minLength: 1,
+                                type: "string",
+                              },
+                              source: {
+                                anyOf: [
+                                  {
+                                    const: "llm",
+                                    type: "string",
+                                  },
+                                  {
+                                    const: "user",
+                                    type: "string",
+                                  },
+                                ],
+                              },
+                            },
+                            required: ["id", "name", "source"],
+                            type: "object",
+                          },
+                          {
+                            type: "null",
+                          },
+                        ],
+                      },
+                      firstOccurrence: {
+                        additionalProperties: false,
+                        properties: {
+                          blockId: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          page: {
+                            minimum: 1,
+                            type: "integer",
+                          },
+                          sourceBlockId: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                        },
+                        required: ["page", "blockId", "sourceBlockId"],
+                        type: "object",
+                      },
+                      inGlossary: {
+                        type: "boolean",
+                      },
+                      keepOriginal: {
+                        type: "boolean",
+                      },
+                      occurrences: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      surface: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      termId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      translation: {
+                        anyOf: [
+                          {
+                            type: "string",
+                          },
+                          {
+                            type: "null",
+                          },
+                        ],
+                      },
+                      variants: {
+                        items: {
+                          type: "string",
+                        },
+                        type: "array",
+                      },
+                    },
+                    required: [
+                      "termId",
+                      "surface",
+                      "variants",
+                      "translation",
+                      "keepOriginal",
+                      "firstOccurrence",
+                      "occurrences",
+                      "inGlossary",
+                      "domain",
+                    ],
+                    type: "object",
+                  },
+                  type: "array",
+                },
+              },
+              required: ["status", "terms", "extractorVersion"],
+              type: "object",
+            },
+            {
+              additionalProperties: false,
+              properties: {
+                status: {
+                  const: "no_text_layer",
+                  type: "string",
+                },
+                terms: {
+                  items: {
+                    additionalProperties: false,
+                    properties: {
+                      definition: {
+                        additionalProperties: false,
+                        properties: {
+                          blockId: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          page: {
+                            minimum: 1,
+                            type: "integer",
+                          },
+                          text: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                        },
+                        required: ["page", "blockId", "text"],
+                        type: "object",
+                      },
+                      domain: {
+                        anyOf: [
+                          {
+                            additionalProperties: false,
+                            properties: {
+                              id: {
+                                minLength: 1,
+                                type: "string",
+                              },
+                              name: {
+                                minLength: 1,
+                                type: "string",
+                              },
+                              source: {
+                                anyOf: [
+                                  {
+                                    const: "llm",
+                                    type: "string",
+                                  },
+                                  {
+                                    const: "user",
+                                    type: "string",
+                                  },
+                                ],
+                              },
+                            },
+                            required: ["id", "name", "source"],
+                            type: "object",
+                          },
+                          {
+                            type: "null",
+                          },
+                        ],
+                      },
+                      firstOccurrence: {
+                        additionalProperties: false,
+                        properties: {
+                          blockId: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          page: {
+                            minimum: 1,
+                            type: "integer",
+                          },
+                          sourceBlockId: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                        },
+                        required: ["page", "blockId", "sourceBlockId"],
+                        type: "object",
+                      },
+                      inGlossary: {
+                        type: "boolean",
+                      },
+                      keepOriginal: {
+                        type: "boolean",
+                      },
+                      occurrences: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      surface: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      termId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      translation: {
+                        anyOf: [
+                          {
+                            type: "string",
+                          },
+                          {
+                            type: "null",
+                          },
+                        ],
+                      },
+                      variants: {
+                        items: {
+                          type: "string",
+                        },
+                        type: "array",
+                      },
+                    },
+                    required: [
+                      "termId",
+                      "surface",
+                      "variants",
+                      "translation",
+                      "keepOriginal",
+                      "firstOccurrence",
+                      "occurrences",
+                      "inGlossary",
+                      "domain",
+                    ],
+                    type: "object",
+                  },
+                  type: "array",
+                },
+              },
+              required: ["status", "terms"],
+              type: "object",
+            },
+            {
+              additionalProperties: false,
+              properties: {
+                failureKind: {
+                  anyOf: [
+                    {
+                      const: "network",
+                      type: "string",
+                    },
+                    {
+                      const: "model_error",
+                      type: "string",
+                    },
+                    {
+                      const: "budget_exhausted",
+                      type: "string",
+                    },
+                  ],
+                },
+                status: {
+                  const: "failed",
+                  type: "string",
+                },
+                terms: {
+                  items: {
+                    additionalProperties: false,
+                    properties: {
+                      definition: {
+                        additionalProperties: false,
+                        properties: {
+                          blockId: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          page: {
+                            minimum: 1,
+                            type: "integer",
+                          },
+                          text: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                        },
+                        required: ["page", "blockId", "text"],
+                        type: "object",
+                      },
+                      domain: {
+                        anyOf: [
+                          {
+                            additionalProperties: false,
+                            properties: {
+                              id: {
+                                minLength: 1,
+                                type: "string",
+                              },
+                              name: {
+                                minLength: 1,
+                                type: "string",
+                              },
+                              source: {
+                                anyOf: [
+                                  {
+                                    const: "llm",
+                                    type: "string",
+                                  },
+                                  {
+                                    const: "user",
+                                    type: "string",
+                                  },
+                                ],
+                              },
+                            },
+                            required: ["id", "name", "source"],
+                            type: "object",
+                          },
+                          {
+                            type: "null",
+                          },
+                        ],
+                      },
+                      firstOccurrence: {
+                        additionalProperties: false,
+                        properties: {
+                          blockId: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          page: {
+                            minimum: 1,
+                            type: "integer",
+                          },
+                          sourceBlockId: {
+                            minLength: 1,
+                            type: "string",
+                          },
+                        },
+                        required: ["page", "blockId", "sourceBlockId"],
+                        type: "object",
+                      },
+                      inGlossary: {
+                        type: "boolean",
+                      },
+                      keepOriginal: {
+                        type: "boolean",
+                      },
+                      occurrences: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                      surface: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      termId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      translation: {
+                        anyOf: [
+                          {
+                            type: "string",
+                          },
+                          {
+                            type: "null",
+                          },
+                        ],
+                      },
+                      variants: {
+                        items: {
+                          type: "string",
+                        },
+                        type: "array",
+                      },
+                    },
+                    required: [
+                      "termId",
+                      "surface",
+                      "variants",
+                      "translation",
+                      "keepOriginal",
+                      "firstOccurrence",
+                      "occurrences",
+                      "inGlossary",
+                      "domain",
+                    ],
+                    type: "object",
+                  },
+                  type: "array",
+                },
+              },
+              required: ["status", "failureKind", "terms"],
+              type: "object",
+            },
+          ],
+        },
+      },
+      required: ["documentId", "state"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "terms.retry",
+    idempotent: false,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        documentId: {
+          pattern: "^[0-9a-f]{64}$",
+          type: "string",
+        },
+      },
+      required: ["documentId"],
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        jobId: {
+          type: "string",
+        },
+      },
+      required: ["jobId"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "terms.updateGlossaryEntry",
+    idempotent: false,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        note: {
+          type: "string",
+        },
+        source: {
+          minLength: 1,
+          type: "string",
+        },
+        target: {
+          minLength: 1,
+          type: "string",
+        },
+      },
+      required: ["source", "target"],
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        note: {
+          type: "string",
+        },
+        source: {
+          minLength: 1,
+          type: "string",
+        },
+        target: {
+          minLength: 1,
+          type: "string",
+        },
+      },
+      required: ["source", "target"],
       type: "object",
     },
   },

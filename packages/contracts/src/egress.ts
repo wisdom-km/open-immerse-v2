@@ -39,13 +39,15 @@ export type EgressSendKind =
   | "region_crop_and_candidates"
   | "rendered_page_image"
   | "text_to_translate"
-  | "qa_context";
+  | "qa_context"
+  | "text_layer_only";
 
 export const egressSendKindSchema = Type.Union([
   Type.Literal("region_crop_and_candidates"),
   Type.Literal("rendered_page_image"),
   Type.Literal("text_to_translate"),
   Type.Literal("qa_context"),
+  Type.Literal("text_layer_only"),
 ]);
 
 export type EgressConsentCapability = Readonly<{

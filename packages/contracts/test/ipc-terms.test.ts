@@ -49,9 +49,9 @@ const term = {
   domain: { id: "ai", name: "人工智能", source: "llm" },
 } as const;
 
-it("keeps every terms descriptor unexposed until desktop wiring", () => {
+it("exposes every terms descriptor after desktop wiring", () => {
   for (const descriptor of termsIpc) {
-    expect(descriptor.expose).toBe(false);
+    expect(descriptor.expose).toBe(true);
   }
   expect(exportedTermsIpc).toBe(termsIpc);
 });

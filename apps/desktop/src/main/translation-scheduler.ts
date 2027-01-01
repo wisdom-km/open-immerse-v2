@@ -20,6 +20,7 @@ import type {
 } from "./ingest-local-types.js";
 import { createParseJobIds, type ParseJobIds } from "./parse-job-ids.js";
 import type { ProviderTransportResolution } from "./provider-transport-wiring.js";
+import { isGlossaryReadError } from "./terms-glossary.js";
 
 const DEFAULT_CONCURRENCY = 2;
 const SOURCE_KINDS: ReadonlySet<string> = new Set([
@@ -86,13 +87,15 @@ async function translateAdoptedPage(
     revisionKey(input.documentId, input.revisionId),
     blockIds(blocks),
   );
-  const translated = await runTranslatePage(
-    deps,
-    jobIds,
-    resolved,
-    input,
-    blocks,
-  );
+  let translated;
+  try {
+    translated = await runTranslatePage(deps, jobIds, resolved, input, blocks);
+  } catch (error) {
+    if (isGlossaryReadError(error)) {
+      return { ok: false, error: portFailure("provider_failed") };
+    }
+    throw error;
+  }
   if (!translated.ok) {
     return { ok: false, error: mapTranslateError(translated.error.code) };
   }

@@ -6,7 +6,7 @@ test("exposes the library seam when window.oi is read", async ({ desktop }) => {
   const raw = await evaluate(
     desktop.page,
     `JSON.stringify({
-      keys: Object.keys(window.oi),
+      keys: Object.keys(window.oi).sort(),
       parsingKeys: Object.keys(window.oi.parsing),
       library:
         window.oi.library !== null && typeof window.oi.library === "object",
@@ -19,7 +19,7 @@ test("exposes the library seam when window.oi is read", async ({ desktop }) => {
     })`,
   );
   expect(raw).toBe(
-    '{"keys":["diagnostics","ingest","library","markdown","parsing","pdfExtract","settings","shell","translation"],"parsingKeys":["getParseCapabilities"],"library":true,"import":"function","getParseCapabilities":"function","translation":"function","terms":false,"pdfExtract":true,"oiExtract":false}',
+    '{"keys":["diagnostics","ingest","library","markdown","parsing","pdfExtract","settings","shell","terms","translation"],"parsingKeys":["getParseCapabilities"],"library":true,"import":"function","getParseCapabilities":"function","translation":"function","terms":true,"pdfExtract":true,"oiExtract":false}',
   );
 });
 

@@ -17,7 +17,7 @@ it("exhausts the egress decision", () => {
   >();
 });
 
-it("lists the four send kinds and no others", () => {
+it("lists the five send kinds and no others", () => {
   expectTypeOf<
     Exclude<
       EgressSendKind,
@@ -25,9 +25,11 @@ it("lists the four send kinds and no others", () => {
       | "rendered_page_image"
       | "text_to_translate"
       | "qa_context"
+      | "text_layer_only"
     >
   >().toBeNever();
   expect(Value.Check(egressSendKindSchema, "rendered_page_image")).toBe(true);
   expect(Value.Check(egressSendKindSchema, "text_to_translate")).toBe(true);
+  expect(Value.Check(egressSendKindSchema, "text_layer_only")).toBe(true);
   expect(Value.Check(egressSendKindSchema, "original_pdf")).toBe(false);
 });

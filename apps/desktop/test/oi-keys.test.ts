@@ -48,6 +48,14 @@ it("lists the exposed library commands", () => {
     "settings.setEgressPromptEnabled",
     "settings.withdrawEgressConsent",
     "shell.reportViewMenu",
+    "terms.addGlossaryEntry",
+    "terms.answerExtractionConsent",
+    "terms.deleteGlossaryEntry",
+    "terms.get",
+    "terms.listGlossary",
+    "terms.onChanged",
+    "terms.retry",
+    "terms.updateGlossaryEntry",
     "translation.cancelDocument",
     "translation.getBlocks",
     "translation.onBlockChanged",
@@ -55,8 +63,8 @@ it("lists the exposed library commands", () => {
     "translation.retranslateBlock",
     "translation.startDocument",
   ]);
-  expect(keyPaths(oi)).toHaveLength(45);
-  expect("terms" in oi).toBe(false);
+  expect(keyPaths(oi)).toHaveLength(53);
+  expect("terms" in oi).toBe(true);
   expect("pdfExtract" in oi).toBe(true);
   expect("invoke" in oi).toBe(false);
   expect("invokeDropped" in oi).toBe(false);
