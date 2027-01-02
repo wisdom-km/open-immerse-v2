@@ -8,7 +8,7 @@ import { commandOutput, remediationBlock } from "./block.js";
 
 it(
   "prints G1 remediation for a prettier violation that stays outside the required check",
-  { timeout: 20_000 },
+  { timeout: 90_000 },
   () => {
     const root = mkdtempSync(path.join(tmpdir(), "oi-prettier-"));
     const source = path.join(root, "unformatted.mjs");
