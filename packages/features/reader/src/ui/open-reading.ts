@@ -119,7 +119,8 @@ function ready(
     page,
     lostPlace,
     canWrite: !lostPlace,
-    paint: (pageNumber, canvas, zoom) => pdf.paint(pageNumber, canvas, zoom),
+    paint: (pageNumber, canvas, zoom, textLayer) =>
+      pdf.paint(pageNumber, canvas, zoom, textLayer),
     cancel(canvas) {
       pdf.cancel(canvas);
     },

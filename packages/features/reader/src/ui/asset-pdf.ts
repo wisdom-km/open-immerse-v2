@@ -37,7 +37,8 @@ export async function loadAssetPdf(
     return {
       pageCount: session.pageCount,
       boxes: session.boxes,
-      paint: (page, canvas, zoom) => session.paint(page, canvas, zoom),
+      paint: (page, canvas, zoom, textLayer) =>
+        session.paint(page, canvas, zoom, textLayer),
       cancel(canvas) {
         session.cancel(canvas);
       },

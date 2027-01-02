@@ -1,3 +1,4 @@
+import { paintPdfTextLayer } from "./pdf-text-layer.js";
 import {
   PROVISIONAL_PAGE_PIXEL_CAP,
   renderSize,
@@ -19,7 +20,23 @@ export type PdfPage = {
   getViewport(params: { readonly scale: number }): {
     readonly width: number;
     readonly height: number;
+    readonly scale?: number;
+    readonly rotation?: number;
+    readonly rawDims?: {
+      readonly pageWidth: number;
+      readonly pageHeight: number;
+      readonly pageX: number;
+      readonly pageY: number;
+    };
   };
+  getTextContent?: () => Promise<{
+    readonly items: readonly {
+      readonly str?: string;
+      readonly transform?: readonly number[];
+      readonly width?: number;
+      readonly height?: number;
+    }[];
+  }>;
   render(params: {
     readonly canvasContext: CanvasRenderingContext2D;
     readonly canvas: HTMLCanvasElement;
@@ -46,7 +63,12 @@ export type PdfSource = {
 export type PdfSession = {
   readonly pageCount: number;
   readonly boxes: readonly PageBox[];
-  paint(page: number, canvas: HTMLCanvasElement, zoom: number): Promise<void>;
+  paint(
+    page: number,
+    canvas: HTMLCanvasElement,
+    zoom: number,
+    textLayer?: HTMLElement,
+  ): Promise<void>;
   cancel(canvas: HTMLCanvasElement): void;
   close(): Promise<void>;
 };
@@ -90,7 +112,7 @@ export function createPdfSession(
   return {
     pageCount: doc.numPages,
     boxes,
-    paint(page, canvas, zoom) {
+    paint(page, canvas, zoom, textLayer) {
       if (closed) {
         return Promise.resolve();
       }
@@ -99,6 +121,7 @@ export function createPdfSession(
         pageNumber: page,
         canvas,
         zoom,
+        textLayer,
         renders,
         tokens,
         isClosed: () => closed,
@@ -124,6 +147,7 @@ type PaintRequest = {
   readonly pageNumber: number;
   readonly canvas: HTMLCanvasElement;
   readonly zoom: number;
+  readonly textLayer: HTMLElement | undefined;
   readonly renders: Renders;
   readonly tokens: WeakMap<HTMLCanvasElement, number>;
   readonly isClosed: () => boolean;
@@ -139,6 +163,14 @@ async function paintCanvas(request: PaintRequest): Promise<void> {
       return;
     }
     await drawPage(request, page);
+    if (paintStopped(request, token) || request.textLayer === undefined) {
+      return;
+    }
+    try {
+      await paintPdfTextLayer(page, request.textLayer, request.zoom);
+    } catch {
+      request.textLayer.replaceChildren();
+    }
   } catch (error) {
     if (request.isClosed() || isCancelled(error)) {
       return;

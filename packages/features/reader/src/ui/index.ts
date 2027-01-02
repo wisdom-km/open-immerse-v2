@@ -1,3 +1,5 @@
+import "./reader-chrome.css";
+
 export { publishEgressConsentDecision } from "./egress-consent-decision.js";
 export { loadAssetPdf } from "./asset-pdf.js";
 export { LOST_PLACE, MISSING_DOCUMENT, UNREADABLE_PDF } from "./copy.js";

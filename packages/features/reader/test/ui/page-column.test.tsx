@@ -249,7 +249,7 @@ function place(column: HTMLDivElement, winner: number): void {
 
 function canvasPages(container: HTMLElement): number[] {
   return [...container.querySelectorAll("canvas")].map((canvas) =>
-    Number(canvas.parentElement?.getAttribute("data-page")),
+    Number(canvas.closest("[data-page]")?.getAttribute("data-page")),
   );
 }
 
