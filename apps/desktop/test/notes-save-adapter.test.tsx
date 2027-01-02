@@ -46,6 +46,39 @@ it("keeps the note draft when IPC save returns a failed Result", async () => {
   expect(screen.getByRole("button", { name: "保存笔记" })).toBeTruthy();
 });
 
+it("keeps the note draft when notes.update rejects", async () => {
+  const note = sampleNote();
+  Object.assign(window, {
+    oi: {
+      notes: {
+        list: () => Promise.resolve({ ok: true, value: [note] }),
+        update: () => Promise.reject(new Error("ipc bridge")),
+        delete: () => Promise.resolve({ ok: true, value: { id: note.id } }),
+      },
+    },
+  });
+  render(
+    createElement(ReaderNotesPane, {
+      documentId: note.documentId,
+      epoch: 0,
+      onJumpToAnchor: () => undefined,
+    }),
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "编辑笔记" }));
+  const field = screen.getByLabelText("笔记正文");
+  fireEvent.change(field, { target: { value: "还没写完的草稿" } });
+  fireEvent.click(screen.getByRole("button", { name: "保存笔记" }));
+  expect(await screen.findByRole("status")).toHaveProperty(
+    "textContent",
+    "保存失败",
+  );
+  expect(screen.getByLabelText("笔记正文")).toHaveProperty(
+    "value",
+    "还没写完的草稿",
+  );
+  expect(screen.getByRole("button", { name: "保存笔记" })).toBeTruthy();
+});
+
 function sampleNote() {
   const documentId = "ab".repeat(32);
   return {

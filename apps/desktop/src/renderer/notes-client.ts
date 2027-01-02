@@ -34,14 +34,18 @@ export async function createDesktopNote(input: {
   if (notes === undefined) {
     return false;
   }
-  const created = await notes.create({
-    documentId: input.documentId,
-    anchor: input.anchor,
-    quote: input.quote,
-    body: "",
-    tags: [],
-  });
-  return created.ok;
+  try {
+    const created = await notes.create({
+      documentId: input.documentId,
+      anchor: input.anchor,
+      quote: input.quote,
+      body: "",
+      tags: [],
+    });
+    return created.ok;
+  } catch {
+    return false;
+  }
 }
 
 export async function saveDesktopNote(
@@ -52,16 +56,25 @@ export async function saveDesktopNote(
   if (notes === undefined) {
     return false;
   }
-  const updated = await notes.update({ id, body });
-  return updated.ok;
+  try {
+    const updated = await notes.update({ id, body });
+    return updated.ok;
+  } catch {
+    return false;
+  }
 }
 
-export async function deleteDesktopNote(id: string): Promise<void> {
+export async function deleteDesktopNote(id: string): Promise<boolean> {
   const notes = readNotesOi();
   if (notes === undefined) {
-    return;
+    return false;
   }
-  await notes.delete({ id });
+  try {
+    const deleted = await notes.delete({ id });
+    return deleted.ok;
+  } catch {
+    return false;
+  }
 }
 
 export async function revisionIdForSelection(input: {

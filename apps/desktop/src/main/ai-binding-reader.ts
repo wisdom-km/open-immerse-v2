@@ -70,7 +70,8 @@ function bindingFromRow(
     baseUrl === undefined ||
     modelId === undefined ||
     credentialSlot === undefined ||
-    allowedHosts === undefined
+    allowedHosts === undefined ||
+    credentialSlot !== expectedSlot(capability)
   ) {
     return null;
   }
@@ -83,6 +84,19 @@ function bindingFromRow(
     credentialSlot,
     capabilities: capabilitiesFor(capability),
   };
+}
+
+function expectedSlot(capability: AiCapability): string {
+  switch (capability) {
+    case "multimodal":
+      return "ai_multimodal";
+    case "translation":
+      return "ai_translation";
+    case "term-extraction":
+      return "ai_term_extraction";
+    case "qa":
+      return "ai_qa";
+  }
 }
 
 function capabilitiesFor(

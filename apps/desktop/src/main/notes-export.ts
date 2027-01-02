@@ -8,23 +8,40 @@ export type NotesExportSession = {
   documentId: string | undefined;
 };
 
+export type NotesExportResult =
+  | { readonly ok: true }
+  | {
+      readonly ok: false;
+      readonly reason:
+        | "no_document"
+        | "cancelled"
+        | "export_failed"
+        | "write_failed";
+    };
+
 export async function exportOpenNotes(
   notes: NotesHost,
   session: NotesExportSession,
-): Promise<void> {
+): Promise<NotesExportResult> {
   const documentId = session.documentId;
   if (documentId === undefined) {
-    return;
+    return { ok: false, reason: "no_document" };
   }
   const picked = await saveMarkdownPath();
   if (picked === undefined) {
-    return;
+    return { ok: false, reason: "cancelled" };
   }
   const exported = await notes.exportMarkdown(documentId);
   if (!exported.ok) {
-    return;
+    return { ok: false, reason: "export_failed" };
   }
-  writeFileSync(picked, exported.value.markdown, "utf8");
+  try {
+    writeFileSync(picked, exported.value.markdown, "utf8");
+    return { ok: true };
+  } catch {
+    dialog.showErrorBox("导出笔记", "没有导出笔记");
+    return { ok: false, reason: "write_failed" };
+  }
 }
 
 async function saveMarkdownPath(): Promise<string | undefined> {

@@ -47,7 +47,11 @@ export function ReaderNotesPane(props: {
         return true;
       }}
       onDelete={(id) => {
-        void deleteDesktopNote(id).then(() => reload());
+        void deleteDesktopNote(id).then((deleted) => {
+          if (deleted) {
+            void reload();
+          }
+        });
       }}
     />
   );

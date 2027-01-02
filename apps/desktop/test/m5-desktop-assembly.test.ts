@@ -114,6 +114,27 @@ it("refuses qa.ask with no network when egress consent is missing", async () => 
   fetchSpy.mockRestore();
 });
 
+it("refuses qa.ask with no network when the qa credential slot is tampered", async () => {
+  const fetchSpy = vi.spyOn(globalThis, "fetch");
+  await withLibrary(async ({ handlers, id, dataRoot }) => {
+    await saveQa(handlers);
+    const db = new DatabaseSync(path.join(dataRoot, "db", "oi.sqlite"));
+    try {
+      db.prepare(
+        "UPDATE set_providers SET credential_slot = ? WHERE purpose = ?",
+      ).run("ai_translation", "qa");
+    } finally {
+      db.close();
+    }
+    expect(await ask(handlers, id)).toEqual({
+      ok: false,
+      error: { code: "provider_not_configured", retryable: false },
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+  fetchSpy.mockRestore();
+});
+
 it("refuses qa.ask with no network when the qa budget is exhausted", async () => {
   const fetchSpy = vi.spyOn(globalThis, "fetch");
   await withLibrary(async ({ handlers, id, dataRoot }) => {
