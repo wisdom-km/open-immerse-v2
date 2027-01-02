@@ -2,6 +2,7 @@ export const QA_TITLE = "问答";
 export const QA_ASK = "提问";
 export const QA_NEW_CHAT = "新对话";
 export const QA_QUESTION_LABEL = "问题";
+export const QA_QUOTE_LABEL = "引文";
 export const QA_STOP = "停止生成";
 export const QA_UNVERIFIED = "未核对";
 export const QA_NOT_CONFIGURED = "还没有选问答服务";

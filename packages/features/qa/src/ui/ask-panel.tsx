@@ -11,6 +11,7 @@ import type { Citation, QaMessage } from "@oi/contracts";
 import { AskAnswer } from "./ask-answer.js";
 import type { AskPanelProps, QaAnswerView } from "./ask-client.js";
 import { AskCitations } from "./ask-citations.js";
+import { AskQuote } from "./ask-quote.js";
 import { announceFor, AskStatus } from "./ask-status.js";
 import {
   jumpedToPage,
@@ -113,6 +114,7 @@ export function AskPanel(props: AskPanelProps): ReactElement {
           />
         ) : null}
       </div>
+      <AskQuote context={props.context} />
       <form onSubmit={onSubmit}>
         <label>
           {QA_QUESTION_LABEL}

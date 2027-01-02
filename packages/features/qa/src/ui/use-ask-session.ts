@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import type { QaAskRequest, QaMessage, QaSession } from "@oi/contracts";
 
 import type { QaAnswerView, QaClient } from "./ask-client.js";
+import { quoteFromContext } from "./quote-from-context.js";
 
 type AnswerViews = Readonly<Record<string, QaAnswerView>>;
 
@@ -120,10 +121,12 @@ function askRequest(
   context: QaAskRequest["context"],
   sessionId: string | undefined,
 ): QaAskRequest {
+  const quote = quoteFromContext(documentId, context);
   const request: QaAskRequest = {
     documentId: documentId as QaAskRequest["documentId"],
     question,
     context,
+    ...(quote === undefined ? {} : { quote }),
   };
   if (sessionId === undefined) {
     return request;
