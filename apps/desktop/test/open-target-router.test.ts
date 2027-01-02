@@ -78,11 +78,13 @@ it("keeps a single open command on the file menu", () => {
   expect(fileMenu.items.map((item) => item.label)).toEqual([
     "打开…",
     "返回文献库",
+    "导出笔记…",
     "设置…",
   ]);
   expect(darwinFileMenu.items.map((item) => item.label)).toEqual([
     "打开…",
     "返回文献库",
+    "导出笔记…",
   ]);
   expect(
     fileMenu.items.filter((item) => item.event === "oi-open-file"),

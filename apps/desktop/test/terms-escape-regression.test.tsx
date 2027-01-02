@@ -86,9 +86,11 @@ it("lets Escape leave the go-to-page field while the terms sidebar is open", asy
       onReportView: () => undefined,
       onOpenSettings: () => undefined,
       onOpenAiSettings: () => undefined,
+      onOpenQaSettings: () => undefined,
     }),
   );
-  fireEvent.click(await screen.findByRole("button", { name: "术语" }));
+  fireEvent.click(await screen.findByRole("button", { name: "侧栏" }));
+  fireEvent.click(await screen.findByRole("tab", { name: "术语" }));
   expect(
     await screen.findByRole("complementary", { name: "侧栏" }),
   ).toBeTruthy();
@@ -205,7 +207,8 @@ it("closes only the withdraw confirm dialog when Escape is pressed in settings",
 async function openTermsSidebar(): Promise<void> {
   fireEvent.click(await screen.findByText("Paper"));
   fireEvent.dblClick(screen.getByText("Paper"));
-  fireEvent.click(await screen.findByRole("button", { name: "术语" }));
+  fireEvent.click(await screen.findByRole("button", { name: "侧栏" }));
+  fireEvent.click(await screen.findByRole("tab", { name: "术语" }));
   expect(
     await screen.findByRole("complementary", { name: "侧栏" }),
   ).toBeTruthy();
@@ -237,6 +240,7 @@ async function renderReaderAt(
       onReportView: () => undefined,
       onOpenSettings: () => undefined,
       onOpenAiSettings: () => undefined,
+      onOpenQaSettings: () => undefined,
     }),
   );
   expect(await screen.findByRole("button", { name: /转到页码/ })).toBeTruthy();
@@ -244,7 +248,8 @@ async function renderReaderAt(
 }
 
 async function openSidebar(): Promise<void> {
-  fireEvent.click(await screen.findByRole("button", { name: "术语" }));
+  fireEvent.click(await screen.findByRole("button", { name: "侧栏" }));
+  fireEvent.click(await screen.findByRole("tab", { name: "术语" }));
   expect(
     await screen.findByRole("complementary", { name: "侧栏" }),
   ).toBeTruthy();

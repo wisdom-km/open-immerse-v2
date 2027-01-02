@@ -62,12 +62,20 @@ async function statusWithTermExtraction(
       error: { code: term.error.code, retryable: false },
     };
   }
+  const qa = await handlers.getAiService("qa");
+  if (!qa.ok) {
+    return {
+      ok: false,
+      error: { code: qa.error.code, retryable: false },
+    };
+  }
   return {
     ok: true,
     value: {
       multimodal: status.value.multimodal,
       translation: status.value.translation,
       termExtraction: term.value === null ? "unconfigured" : "configured",
+      qa: qa.value === null ? "unconfigured" : "configured",
     },
   };
 }

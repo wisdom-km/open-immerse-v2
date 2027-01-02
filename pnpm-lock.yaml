@@ -71,9 +71,15 @@ importers:
       '@oi/feature-markdown':
         specifier: workspace:*
         version: link:../../packages/features/markdown
+      '@oi/feature-notes':
+        specifier: workspace:*
+        version: link:../../packages/features/notes
       '@oi/feature-parsing':
         specifier: workspace:*
         version: link:../../packages/features/parsing
+      '@oi/feature-qa':
+        specifier: workspace:*
+        version: link:../../packages/features/qa
       '@oi/feature-reader':
         specifier: workspace:*
         version: link:../../packages/features/reader

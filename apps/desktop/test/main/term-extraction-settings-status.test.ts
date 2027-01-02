@@ -42,6 +42,7 @@ it("reads term-extraction configured from set_providers without egress consent",
         multimodal: "unconfigured",
         translation: "unconfigured",
         termExtraction: "unconfigured",
+        qa: "unconfigured",
       },
     });
     expect(
@@ -61,6 +62,7 @@ it("reads term-extraction configured from set_providers without egress consent",
         multimodal: "unconfigured",
         translation: "unconfigured",
         termExtraction: "configured",
+        qa: "unconfigured",
       },
     });
     expect(
@@ -79,6 +81,7 @@ it("reads term-extraction configured from set_providers without egress consent",
         multimodal: "unconfigured",
         translation: "unconfigured",
         termExtraction: "configured",
+        qa: "unconfigured",
       },
     });
     expect(

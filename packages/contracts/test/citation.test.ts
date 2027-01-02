@@ -122,8 +122,8 @@ it("AC-27 accepts a BibliographicRecord with title, authors, year, DOI, and arXi
       { documentId, ...bibliographic },
     ]),
   ).toBe(true);
-  expect(getBibliographicRecords.expose).toBe(false);
-  expect(getNotesByIds.expose).toBe(false);
+  expect(getBibliographicRecords.expose).toBe(true);
+  expect(getNotesByIds.expose).toBe(true);
 });
 
 it("AC-27 does not declare a writing IPC channel", () => {

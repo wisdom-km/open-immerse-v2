@@ -3,6 +3,8 @@ import { useEffect, useState, type ReactElement } from "react";
 import { AiCapabilityForm } from "./ai-capability-form.js";
 import {
   SETTINGS_MULTIMODAL_LABEL,
+  SETTINGS_QA_LABEL,
+  SETTINGS_QA_SECTION_ID,
   SETTINGS_TERM_EXTRACTION_LABEL,
   SETTINGS_TRANSLATION_LABEL,
   settingsErrorCopy,
@@ -41,6 +43,7 @@ export function AiServiceForm(props: {
       <AiCapabilityForm
         capability="multimodal"
         title={SETTINGS_MULTIMODAL_LABEL}
+        sectionId="settings-ai-multimodal"
         configured={
           status === undefined ? undefined : status.multimodal === "configured"
         }
@@ -53,6 +56,7 @@ export function AiServiceForm(props: {
       <AiCapabilityForm
         capability="translation"
         title={SETTINGS_TRANSLATION_LABEL}
+        sectionId="settings-ai-translation"
         configured={
           status === undefined ? undefined : status.translation === "configured"
         }
@@ -65,10 +69,24 @@ export function AiServiceForm(props: {
       <AiCapabilityForm
         capability="term-extraction"
         title={SETTINGS_TERM_EXTRACTION_LABEL}
+        sectionId="settings-ai-term-extraction"
         configured={
           status === undefined
             ? undefined
             : status.termExtraction === "configured"
+        }
+        client={props.client}
+        onSaved={() => {
+          setTick((value) => value + 1);
+          props.onSaved?.();
+        }}
+      />
+      <AiCapabilityForm
+        capability="qa"
+        title={SETTINGS_QA_LABEL}
+        sectionId={SETTINGS_QA_SECTION_ID}
+        configured={
+          status === undefined ? undefined : status.qa === "configured"
         }
         client={props.client}
         onSaved={() => {

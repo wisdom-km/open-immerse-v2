@@ -55,12 +55,28 @@ emitTree({
   emittedFromSrc: path.join("packages/features/term-extraction/src"),
   label: "term-extraction",
 });
+emitTree({
+  srcRoot: path.join(repoRoot, "packages/features/notes/src"),
+  dist: path.join(repoRoot, "packages/features/notes/dist"),
+  emittedFromSrc: path.join("packages/features/notes/src"),
+  label: "notes",
+});
+emitTree({
+  srcRoot: path.join(repoRoot, "packages/features/qa/src"),
+  dist: path.join(repoRoot, "packages/features/qa/dist"),
+  emittedFromSrc: path.join("packages/features/qa/src"),
+  label: "qa",
+});
 rewriteTranslationProviderImports(
   path.join(repoRoot, "packages/features/translation/dist"),
 );
 rewriteTranslationProviderImports(
   path.join(repoRoot, "packages/features/term-extraction/dist"),
 );
+rewriteTranslationProviderImports(
+  path.join(repoRoot, "packages/features/qa/dist"),
+);
+rewriteQaMarkdownImports(path.join(repoRoot, "packages/features/qa/dist"));
 
 function emitTree(input) {
   const files = listTs(input.srcRoot).filter(
@@ -125,6 +141,18 @@ function emitTree(input) {
   mkdirSync(input.dist, { recursive: true });
   cpSync(emitted, input.dist, { recursive: true });
   rmSync(staging, { recursive: true, force: true });
+}
+
+function rewriteQaMarkdownImports(directory) {
+  const markdownSrc = "../../../markdown/src/index.js";
+  const markdownDist = "../../../markdown/dist/index.js";
+  for (const file of listJs(directory)) {
+    const source = readFileSync(file, "utf8");
+    if (!source.includes(markdownSrc)) {
+      continue;
+    }
+    writeFileSync(file, source.replaceAll(markdownSrc, markdownDist));
+  }
 }
 
 function rewriteTranslationProviderImports(directory) {

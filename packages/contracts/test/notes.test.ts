@@ -38,9 +38,9 @@ const note = {
   updatedAt: "2027-01-01T00:00:00.000Z",
 } as const;
 
-it("keeps every notes descriptor hidden", () => {
+it("exposes every notes descriptor after desktop wiring", () => {
   for (const descriptor of notesIpc) {
-    expect(descriptor.expose).toBe(false);
+    expect(descriptor.expose).toBe(true);
   }
   expect(exportedNotesIpc).toBe(notesIpc);
 });

@@ -13,6 +13,7 @@ const exposed = [
   "diagnostics.setDebugMode",
   "ingest.openDocument",
   "library.bindReadingAsset",
+  "library.getBibliographicRecords",
   "library.getProgressPage",
   "library.import",
   "library.importDropped",
@@ -31,9 +32,22 @@ const exposed = [
   "markdown.removeRecent",
   "markdown.revealInFolder",
   "markdown.revealRecentInFolder",
+  "notes.create",
+  "notes.delete",
+  "notes.exportMarkdown",
+  "notes.getNotesByIds",
+  "notes.list",
+  "notes.reanchor",
+  "notes.update",
   "parsing.getParseCapabilities",
   "pdfExtract.onExtractPage",
   "pdfExtract.submitPageExtract",
+  "qa.ask",
+  "qa.cancel",
+  "qa.getSession",
+  "qa.getSnapshot",
+  "qa.listSessions",
+  "qa.onAnswerDelta",
   "settings.answerEgressConsent",
   "settings.getAiServiceStatus",
   "settings.getEgressPromptEnabled",
@@ -66,7 +80,7 @@ it("keeps internal commands off the registry and the preload object", () => {
   const channels = ipcRegistry.map((entry) => entry.channel);
   const keys = keyPaths(preload());
   expect(keys).toEqual([...exposed]);
-  expect(keys).toHaveLength(54);
+  expect(keys).toHaveLength(68);
   expect("terms" in (preload() as object)).toBe(true);
   expect("pdfExtract" in (preload() as object)).toBe(true);
   for (const channel of hidden) {
@@ -81,8 +95,10 @@ it("types the window and the preload return as the same exposed commands", () =>
     | "ingest"
     | "library"
     | "markdown"
+    | "notes"
     | "parsing"
     | "pdfExtract"
+    | "qa"
     | "settings"
     | "shell"
     | "terms"
@@ -92,6 +108,23 @@ it("types the window and the preload return as the same exposed commands", () =>
     "clearDebugLogs" | "exportPack" | "getState" | "revealLogs" | "setDebugMode"
   >();
   expectTypeOf<keyof Window["oi"]["library"]>().toEqualTypeOf<ExposedName>();
+  expectTypeOf<keyof Window["oi"]["notes"]>().toEqualTypeOf<
+    | "create"
+    | "delete"
+    | "exportMarkdown"
+    | "getNotesByIds"
+    | "list"
+    | "reanchor"
+    | "update"
+  >();
+  expectTypeOf<keyof Window["oi"]["qa"]>().toEqualTypeOf<
+    | "ask"
+    | "cancel"
+    | "getSession"
+    | "getSnapshot"
+    | "listSessions"
+    | "onAnswerDelta"
+  >();
   expectTypeOf<keyof Window["oi"]["ingest"]>().toEqualTypeOf<"openDocument">();
   expectTypeOf<keyof Window["oi"]["markdown"]>().toEqualTypeOf<
     | "close"
@@ -151,6 +184,7 @@ it("types the window and the preload return as the same exposed commands", () =>
 
 type ExposedName =
   | "bindReadingAsset"
+  | "getBibliographicRecords"
   | "getProgressPage"
   | "import"
   | "importDropped"

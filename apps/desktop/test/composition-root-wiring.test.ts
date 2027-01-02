@@ -68,6 +68,9 @@ it("starts composition-root wiring and cleans up on quit", async () => {
     startMainLogger(createViewMenuEpoch());
     expect(shell.handled.length).toBeGreaterThan(0);
     expect(shell.handled).toContain("library.list");
+    expect(shell.handled).toContain("library.getBibliographicRecords");
+    expect(shell.handled).toContain("notes.list");
+    expect(shell.handled).toContain("qa.ask");
     expect(shell.handled).toContain("translation.startDocument");
     expect(shell.handled).toContain("settings.saveAiService");
     expect(shell.handled).toContain("pdfExtract.submitPageExtract");

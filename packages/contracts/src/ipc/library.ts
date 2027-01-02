@@ -156,7 +156,7 @@ export const relocateLibrary = {
 
 /**
  * 写作预留。按 ID 批量只读，返回 BibliographicRecord[]（AC-27）。
- * 本批桌面 handler 未接，expose 为 false。
+ * 桌面已接该命令。
  */
 export const getBibliographicRecords = {
   channel: "library.getBibliographicRecords" as const,
@@ -165,7 +165,7 @@ export const getBibliographicRecords = {
   response: Type.Array(bibliographicRecordSchema),
   errors: [notFound, ...ipcTransportErrors] as const,
   idempotent: true as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 

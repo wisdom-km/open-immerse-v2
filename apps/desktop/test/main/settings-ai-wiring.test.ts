@@ -44,6 +44,7 @@ it("reports unconfigured AI services before any save", async () => {
         multimodal: "unconfigured",
         translation: "unconfigured",
         termExtraction: "unconfigured",
+        qa: "unconfigured",
       },
     });
   });
@@ -75,6 +76,7 @@ it("saves an AI service without returning the secret", async () => {
         multimodal: "unconfigured",
         translation: "configured",
         termExtraction: "unconfigured",
+        qa: "unconfigured",
       },
     });
     expect(
@@ -108,6 +110,7 @@ it("reports term-extraction configured from set_providers after save", async () 
         multimodal: "unconfigured",
         translation: "unconfigured",
         termExtraction: "configured",
+        qa: "unconfigured",
       },
     });
     const notices: unknown[] = [];
@@ -161,6 +164,7 @@ it("returns secret_unavailable when encryption is off", async () => {
           multimodal: "unconfigured",
           translation: "unconfigured",
           termExtraction: "unconfigured",
+          qa: "unconfigured",
         },
       });
     });

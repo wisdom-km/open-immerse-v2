@@ -55,6 +55,19 @@ it("covers the generated registry with the production command list", () => {
   handlers.set("terms.addGlossaryEntry", unusedHandler);
   handlers.set("terms.updateGlossaryEntry", unusedHandler);
   handlers.set("terms.deleteGlossaryEntry", unusedHandler);
+  handlers.set("library.getBibliographicRecords", unusedHandler);
+  handlers.set("notes.list", unusedHandler);
+  handlers.set("notes.create", unusedHandler);
+  handlers.set("notes.update", unusedHandler);
+  handlers.set("notes.delete", unusedHandler);
+  handlers.set("notes.reanchor", unusedHandler);
+  handlers.set("notes.exportMarkdown", unusedHandler);
+  handlers.set("notes.getNotesByIds", unusedHandler);
+  handlers.set("qa.listSessions", unusedHandler);
+  handlers.set("qa.getSession", unusedHandler);
+  handlers.set("qa.ask", unusedHandler);
+  handlers.set("qa.cancel", unusedHandler);
+  handlers.set("qa.getSnapshot", unusedHandler);
   const count = registerIpcRouter({
     registry: ipcRegistry,
     handlers,

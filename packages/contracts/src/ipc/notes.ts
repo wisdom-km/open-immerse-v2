@@ -21,7 +21,7 @@ const notFound = { code: NOT_FOUND, retryable: false as const };
 const readErrors = [notFound, ...ipcTransportErrors] as const;
 const writeErrors = [notFound, ...ipcTransportErrors] as const;
 
-/** 本批只定义契约。桌面 handler 未接，expose 一律 false。 */
+/** 桌面已接笔记命令。 */
 export const listNotes = {
   channel: "notes.list" as const,
   kind: "command" as const,
@@ -29,7 +29,7 @@ export const listNotes = {
   response: Type.Array(noteSchema),
   errors: readErrors,
   idempotent: true as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -40,7 +40,7 @@ export const createNote = {
   response: noteSchema,
   errors: writeErrors,
   idempotent: false as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -51,7 +51,7 @@ export const updateNote = {
   response: noteSchema,
   errors: writeErrors,
   idempotent: false as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -62,7 +62,7 @@ export const deleteNote = {
   response: notesDeleteResponseSchema,
   errors: writeErrors,
   idempotent: false as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -73,7 +73,7 @@ export const reanchorNotes = {
   response: notesReanchorResponseSchema,
   errors: readErrors,
   idempotent: false as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -84,7 +84,7 @@ export const exportNotesMarkdown = {
   response: notesExportMarkdownResponseSchema,
   errors: readErrors,
   idempotent: true as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -96,7 +96,7 @@ export const getNotesByIds = {
   response: Type.Array(noteSchema),
   errors: readErrors,
   idempotent: true as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 

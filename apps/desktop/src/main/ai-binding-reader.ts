@@ -10,7 +10,11 @@ const SELECT_ONE =
 
 const SLOT = /^[A-Za-z0-9_-]{1,80}$/;
 
-export type AiCapability = "multimodal" | "translation" | "term-extraction";
+export type AiCapability =
+  | "multimodal"
+  | "translation"
+  | "term-extraction"
+  | "qa";
 
 export function readStoredBinding(
   storage: AppStorage,
