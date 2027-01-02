@@ -69,6 +69,7 @@ type MenuNav = {
 export function Shell(): ReactElement {
   const [openId, setOpenId] = useState<string | undefined>(undefined);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [focusQaSettings, setFocusQaSettings] = useState(false);
   const [readerClient, setReaderClient] = useState(() => desktopReaderClient());
   const refreshReaderClient = useCallback(() => {
     setReaderClient(desktopReaderClient());
@@ -156,6 +157,7 @@ export function Shell(): ReactElement {
         readerScrollRef.current = readReaderScroll();
         settingsFocusRef.current = currentFocus();
         flushSync(() => {
+          setFocusQaSettings(false);
           setSettingsOpen(true);
         });
         return;
@@ -218,11 +220,19 @@ export function Shell(): ReactElement {
             onOpenSettings={() => {
               readerScrollRef.current = readReaderScroll();
               settingsFocusRef.current = currentFocus();
+              setFocusQaSettings(false);
               setSettingsOpen(true);
             }}
             onOpenAiSettings={() => {
               readerScrollRef.current = readReaderScroll();
               settingsFocusRef.current = currentFocus();
+              setFocusQaSettings(false);
+              setSettingsOpen(true);
+            }}
+            onOpenQaSettings={() => {
+              readerScrollRef.current = readReaderScroll();
+              settingsFocusRef.current = currentFocus();
+              setFocusQaSettings(true);
               setSettingsOpen(true);
             }}
             onLeave={() => {
@@ -249,9 +259,11 @@ export function Shell(): ReactElement {
           ai={aiClient}
           egress={egressClient}
           diagnostics={diagnosticsClient}
+          focusQa={focusQaSettings}
           onAiSaved={refreshReaderClient}
           onClose={() => {
             refreshReaderClient();
+            setFocusQaSettings(false);
             setSettingsOpen(false);
           }}
         />

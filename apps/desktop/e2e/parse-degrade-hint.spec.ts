@@ -47,10 +47,11 @@ test("shows the unconfigured sentence only in contrast and translation", async (
   await expect(nav.getByRole("button", { name: "关于" })).toBeVisible();
   await expect(nav.getByRole("button")).toHaveCount(3);
   await expect(page.getByRole("form", { name: "术语抽取" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "保存" })).toHaveCount(3);
+  await expect(page.getByRole("form", { name: "问答" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "保存" })).toHaveCount(4);
   await expect(page.getByRole("button", { name: "测试连接" })).toHaveCount(0);
   expect(await settingsRows(page)).toEqual({
-    count: 18,
+    count: 24,
     separated: true,
     fieldHeight: true,
     primary: true,

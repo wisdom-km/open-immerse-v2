@@ -16,6 +16,7 @@ it("lists the exposed library commands", () => {
     "diagnostics.setDebugMode",
     "ingest.openDocument",
     "library.bindReadingAsset",
+    "library.getBibliographicRecords",
     "library.getProgressPage",
     "library.import",
     "library.importDropped",
@@ -34,9 +35,22 @@ it("lists the exposed library commands", () => {
     "markdown.removeRecent",
     "markdown.revealInFolder",
     "markdown.revealRecentInFolder",
+    "notes.create",
+    "notes.delete",
+    "notes.exportMarkdown",
+    "notes.getNotesByIds",
+    "notes.list",
+    "notes.reanchor",
+    "notes.update",
     "parsing.getParseCapabilities",
     "pdfExtract.onExtractPage",
     "pdfExtract.submitPageExtract",
+    "qa.ask",
+    "qa.cancel",
+    "qa.getSession",
+    "qa.getSnapshot",
+    "qa.listSessions",
+    "qa.onAnswerDelta",
     "settings.answerEgressConsent",
     "settings.getAiServiceStatus",
     "settings.getEgressPromptEnabled",
@@ -64,7 +78,9 @@ it("lists the exposed library commands", () => {
     "translation.retranslateBlock",
     "translation.startDocument",
   ]);
-  expect(keyPaths(oi)).toHaveLength(54);
+  expect(keyPaths(oi)).toHaveLength(68);
+  expect("notes" in oi).toBe(true);
+  expect("qa" in oi).toBe(true);
   expect("terms" in oi).toBe(true);
   expect("pdfExtract" in oi).toBe(true);
   expect("invoke" in oi).toBe(false);

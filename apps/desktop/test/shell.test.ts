@@ -412,12 +412,12 @@ it("does not send another invoke when submit fails and no newer slot is reported
 it("toggles the same terms sidebar from the toolbar and the view menu", async () => {
   const { Shell } = await import("../src/renderer/shell.js");
   render(createElement(Shell));
-  expect(screen.queryByRole("button", { name: "术语" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "侧栏" })).toBeNull();
   window.dispatchEvent(new Event(viewTermsEvent));
   expect(screen.queryByRole("complementary", { name: "侧栏" })).toBeNull();
   fireEvent.click(await screen.findByText("Paper"));
   fireEvent.dblClick(screen.getByText("Paper"));
-  const toggle = await screen.findByRole("button", { name: "术语" });
+  const toggle = await screen.findByRole("button", { name: "侧栏" });
   expect(toggle.getAttribute("aria-pressed")).toBe("false");
   fireEvent.click(toggle);
   expect(
@@ -431,7 +431,7 @@ it("toggles the same terms sidebar from the toolbar and the view menu", async ()
     await screen.findByRole("complementary", { name: "侧栏" }),
   ).toBeTruthy();
   window.dispatchEvent(new Event(returnLibraryEvent));
-  expect(screen.queryByRole("button", { name: "术语" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "侧栏" })).toBeNull();
   window.dispatchEvent(new Event(viewTermsEvent));
   expect(screen.queryByRole("complementary", { name: "侧栏" })).toBeNull();
 });
@@ -459,7 +459,8 @@ it("keeps F6 inside an open terms consent dialog", async () => {
   render(createElement(Shell));
   fireEvent.click(await screen.findByText("Paper"));
   fireEvent.dblClick(screen.getByText("Paper"));
-  fireEvent.click(await screen.findByRole("button", { name: "术语" }));
+  fireEvent.click(await screen.findByRole("button", { name: "侧栏" }));
+  fireEvent.click(await screen.findByRole("tab", { name: "术语" }));
   const dialog = await screen.findByRole("dialog");
   const cancel = screen.getByRole("button", { name: "取消" });
   cancel.focus();
@@ -478,7 +479,8 @@ it("opens 设置 › AI 服务 from the terms sidebar", async () => {
   render(createElement(Shell));
   fireEvent.click(await screen.findByText("Paper"));
   fireEvent.dblClick(screen.getByText("Paper"));
-  fireEvent.click(await screen.findByRole("button", { name: "术语" }));
+  fireEvent.click(await screen.findByRole("button", { name: "侧栏" }));
+  fireEvent.click(await screen.findByRole("tab", { name: "术语" }));
   fireEvent.click(await screen.findByRole("button", { name: "去设置" }));
   expect(await screen.findByRole("heading", { name: "AI 服务" })).toBeTruthy();
 });
@@ -527,7 +529,8 @@ it("cancels extraction from the terms sidebar", async () => {
   render(createElement(Shell));
   fireEvent.click(await screen.findByText("Paper"));
   fireEvent.dblClick(screen.getByText("Paper"));
-  fireEvent.click(await screen.findByRole("button", { name: "术语" }));
+  fireEvent.click(await screen.findByRole("button", { name: "侧栏" }));
+  fireEvent.click(await screen.findByRole("tab", { name: "术语" }));
   fireEvent.click(await screen.findByRole("button", { name: "取消抽取" }));
   await settled();
   expect(cancelled).toEqual([{ documentId: "paper", jobId: "job-9" }]);
@@ -557,7 +560,8 @@ it("shows an error when cancelling extraction fails", async () => {
   render(createElement(Shell));
   fireEvent.click(await screen.findByText("Paper"));
   fireEvent.dblClick(screen.getByText("Paper"));
-  fireEvent.click(await screen.findByRole("button", { name: "术语" }));
+  fireEvent.click(await screen.findByRole("button", { name: "侧栏" }));
+  fireEvent.click(await screen.findByRole("tab", { name: "术语" }));
   fireEvent.click(await screen.findByRole("button", { name: "取消抽取" }));
   expect(await screen.findByText("没有取消抽取")).toBeTruthy();
 });
@@ -587,7 +591,8 @@ it("returns from term detail on Escape without closing the sidebar", async () =>
   render(createElement(Shell));
   fireEvent.click(await screen.findByText("Paper"));
   fireEvent.dblClick(screen.getByText("Paper"));
-  fireEvent.click(await screen.findByRole("button", { name: "术语" }));
+  fireEvent.click(await screen.findByRole("button", { name: "侧栏" }));
+  fireEvent.click(await screen.findByRole("tab", { name: "术语" }));
   fireEvent.click(await screen.findByText("attention"));
   const back = await screen.findByRole("button", { name: "全部术语" });
   back.focus();
@@ -601,7 +606,8 @@ it("closes the terms sidebar on Escape without reopening it", async () => {
   render(createElement(Shell));
   fireEvent.click(await screen.findByText("Paper"));
   fireEvent.dblClick(screen.getByText("Paper"));
-  fireEvent.click(await screen.findByRole("button", { name: "术语" }));
+  fireEvent.click(await screen.findByRole("button", { name: "侧栏" }));
+  fireEvent.click(await screen.findByRole("tab", { name: "术语" }));
   const sidebar = await screen.findByRole("complementary", { name: "侧栏" });
   sidebar.focus();
   fireEvent.keyDown(sidebar, { key: "Escape", bubbles: true });
@@ -613,7 +619,8 @@ it("keeps the narrow terms sidebar open while typing or composing", async () => 
   render(createElement(Shell));
   fireEvent.click(await screen.findByText("Paper"));
   fireEvent.dblClick(screen.getByText("Paper"));
-  fireEvent.click(await screen.findByRole("button", { name: "术语" }));
+  fireEvent.click(await screen.findByRole("button", { name: "侧栏" }));
+  fireEvent.click(await screen.findByRole("tab", { name: "术语" }));
   const filter = await screen.findByLabelText("筛选术语");
   filter.focus();
   fireEvent.keyDown(filter, { key: "Escape", bubbles: true });
@@ -631,7 +638,8 @@ it("closes settings with Escape while the narrow terms sidebar is open", async (
   render(createElement(Shell));
   fireEvent.click(await screen.findByText("Paper"));
   fireEvent.dblClick(screen.getByText("Paper"));
-  fireEvent.click(await screen.findByRole("button", { name: "术语" }));
+  fireEvent.click(await screen.findByRole("button", { name: "侧栏" }));
+  fireEvent.click(await screen.findByRole("tab", { name: "术语" }));
   window.dispatchEvent(new Event(openSettingsEvent));
   expect(await screen.findByRole("heading", { name: "AI 服务" })).toBeTruthy();
   fireEvent.keyDown(window, { key: "Escape" });
@@ -654,7 +662,8 @@ it("reloads terms after returning from AI settings", async () => {
   render(createElement(Shell));
   fireEvent.click(await screen.findByText("Paper"));
   fireEvent.dblClick(screen.getByText("Paper"));
-  fireEvent.click(await screen.findByRole("button", { name: "术语" }));
+  fireEvent.click(await screen.findByRole("button", { name: "侧栏" }));
+  fireEvent.click(await screen.findByRole("tab", { name: "术语" }));
   expect(await screen.findByText(/还没有选术语抽取服务/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "去设置" }));
   expect(await screen.findByRole("heading", { name: "AI 服务" })).toBeTruthy();
@@ -701,7 +710,7 @@ it("reports view-menu none after leaving the PDF reader", async () => {
   render(createElement(Shell));
   fireEvent.click(await screen.findByText("Paper"));
   fireEvent.dblClick(screen.getByText("Paper"));
-  await screen.findByRole("button", { name: "术语" });
+  await screen.findByRole("button", { name: "侧栏" });
   await settled();
   expect(modes.at(-1)).not.toBe("none");
   window.dispatchEvent(new Event(returnLibraryEvent));
@@ -710,7 +719,7 @@ it("reports view-menu none after leaving the PDF reader", async () => {
   expect(modes.at(-1)).toBe("none");
   fireEvent.click(screen.getByText("Paper"));
   fireEvent.dblClick(screen.getByText("Paper"));
-  await screen.findByRole("button", { name: "术语" });
+  await screen.findByRole("button", { name: "侧栏" });
   await settled();
   expect(modes.at(-1)).not.toBe("none");
   window.dispatchEvent(new Event(openSettingsEvent));
@@ -718,7 +727,7 @@ it("reports view-menu none after leaving the PDF reader", async () => {
   await settled();
   expect(modes.at(-1)).toBe("none");
   fireEvent.click(screen.getByRole("button", { name: "返回" }));
-  await screen.findByRole("button", { name: "术语" });
+  await screen.findByRole("button", { name: "侧栏" });
   await settled();
   expect(modes.at(-1)).not.toBe("none");
 });
@@ -728,7 +737,7 @@ it("does not open the terms sidebar while settings cover the PDF reader", async 
   render(createElement(Shell));
   fireEvent.click(await screen.findByText("Paper"));
   fireEvent.dblClick(screen.getByText("Paper"));
-  await screen.findByRole("button", { name: "术语" });
+  await screen.findByRole("button", { name: "侧栏" });
   window.dispatchEvent(new Event(openSettingsEvent));
   expect(await screen.findByRole("heading", { name: "AI 服务" })).toBeTruthy();
   window.dispatchEvent(new Event(viewTermsEvent));

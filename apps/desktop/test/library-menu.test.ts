@@ -22,11 +22,13 @@ it("describes open and return when the file menu is built", () => {
   expect(fileMenu.items).toEqual([
     { label: "打开…", accelerator: "CmdOrCtrl+O", event: "oi-open-file" },
     { label: "返回文献库", event: "oi-return-library" },
+    { label: "导出笔记…", event: "oi-export-notes" },
     { label: "设置…", accelerator: "CmdOrCtrl+,", event: "oi-open-settings" },
   ]);
   expect(darwinFileMenu.items).toEqual([
     { label: "打开…", accelerator: "CmdOrCtrl+O", event: "oi-open-file" },
     { label: "返回文献库", event: "oi-return-library" },
+    { label: "导出笔记…", event: "oi-export-notes" },
   ]);
   expect(openSettingsEvent).toBe("oi-open-settings");
   expect(scriptForMenuEvent(openSettingsEvent)).toBe(
@@ -108,12 +110,24 @@ it("registers one view accelerator per platform and the literal events", () => {
   expect(scriptForMenuEvent("oi-view-terms")).toBe(
     'window.dispatchEvent(new Event("oi-view-terms"))',
   );
+  expect(scriptForMenuEvent("oi-view-notes")).toBe(
+    'window.dispatchEvent(new Event("oi-view-notes"))',
+  );
+  expect(scriptForMenuEvent("oi-view-qa")).toBe(
+    'window.dispatchEvent(new Event("oi-view-qa"))',
+  );
   expect(
     viewItems("win32").find((item) => item.event === "oi-view-terms"),
   ).toEqual({ label: "术语", event: "oi-view-terms" });
   expect(
     viewItems("darwin").find((item) => item.event === "oi-view-terms"),
   ).toEqual({ label: "术语", event: "oi-view-terms" });
+  expect(
+    viewItems("win32").find((item) => item.event === "oi-view-notes"),
+  ).toEqual({ label: "笔记", event: "oi-view-notes" });
+  expect(
+    viewItems("win32").find((item) => item.event === "oi-view-qa"),
+  ).toEqual({ label: "问答", event: "oi-view-qa" });
   expect(JSON.stringify(applicationMenuTemplate("darwin"))).not.toMatch(
     /Ctrl\+Shift\+T|Cmd\+Shift\+T|CmdOrCtrl\+Shift\+T/,
   );
@@ -181,7 +195,12 @@ function viewText(platform: string): string {
   );
   if (entry === undefined || !("items" in entry)) throw new Error(platform);
   return entry.items
-    .filter((item) => item.event !== "oi-view-terms")
+    .filter(
+      (item) =>
+        item.event !== "oi-view-terms" &&
+        item.event !== "oi-view-notes" &&
+        item.event !== "oi-view-qa",
+    )
     .map((item) => `${item.label} ${item.accelerator ?? ""} ${item.event}`)
     .join("\n");
 }

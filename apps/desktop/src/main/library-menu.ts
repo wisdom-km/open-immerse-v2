@@ -5,6 +5,9 @@ export const viewOriginalEvent = "oi-view-original";
 export const viewBilingualEvent = "oi-view-bilingual";
 export const viewTranslationEvent = "oi-view-translation";
 export const viewTermsEvent = "oi-view-terms";
+export const viewNotesEvent = "oi-view-notes";
+export const viewQaEvent = "oi-view-qa";
+export const exportNotesEvent = "oi-export-notes";
 
 export type MenuItemSpec = {
   readonly label: string;
@@ -26,6 +29,7 @@ export const fileMenu: {
   items: [
     { label: "打开…", accelerator: "CmdOrCtrl+O", event: openFileEvent },
     { label: "返回文献库", event: returnLibraryEvent },
+    { label: "导出笔记…", event: exportNotesEvent },
     settingsItem,
   ],
 };
@@ -38,6 +42,7 @@ export const darwinFileMenu: {
   items: [
     { label: "打开…", accelerator: "CmdOrCtrl+O", event: openFileEvent },
     { label: "返回文献库", event: returnLibraryEvent },
+    { label: "导出笔记…", event: exportNotesEvent },
   ],
 };
 
@@ -57,6 +62,16 @@ const viewActions = [
 const termsItem: MenuItemSpec = {
   label: "术语",
   event: viewTermsEvent,
+};
+
+const notesItem: MenuItemSpec = {
+  label: "笔记",
+  event: viewNotesEvent,
+};
+
+const qaItem: MenuItemSpec = {
+  label: "问答",
+  event: viewQaEvent,
 };
 
 export type ShellMenuEntry =
@@ -116,6 +131,8 @@ function viewMenu(platform: string): {
         event,
         accelerator: mac ? macKey : winKey,
       })),
+      notesItem,
+      qaItem,
       termsItem,
     ],
   };
@@ -125,7 +142,11 @@ function knownEvent(eventName: string): boolean {
   if (fileMenu.items.some((item) => item.event === eventName)) {
     return true;
   }
-  if (eventName === viewTermsEvent) {
+  if (
+    eventName === viewTermsEvent ||
+    eventName === viewNotesEvent ||
+    eventName === viewQaEvent
+  ) {
     return true;
   }
   return viewActions.some((item) => item[1] === eventName);

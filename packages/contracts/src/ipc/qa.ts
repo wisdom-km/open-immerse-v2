@@ -60,7 +60,7 @@ const askErrors = [
   ...ipcTransportErrors,
 ] as const;
 
-/** 本批只定义契约。桌面 handler 未接，expose 一律 false。 */
+/** 桌面已接问答命令。 */
 export const listQaSessions = {
   channel: "qa.listSessions" as const,
   kind: "command" as const,
@@ -68,7 +68,7 @@ export const listQaSessions = {
   response: Type.Array(qaSessionSchema),
   errors: readErrors,
   idempotent: true as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -79,7 +79,7 @@ export const getQaSession = {
   response: qaGetSessionResponseSchema,
   errors: readErrors,
   idempotent: true as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -91,7 +91,7 @@ export const askQa = {
   response: qaAskResponseSchema,
   errors: askErrors,
   idempotent: false as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -102,7 +102,7 @@ export const cancelQa = {
   response: qaCancelResponseSchema,
   errors: [notFound, ...ipcTransportErrors] as const,
   idempotent: true as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -113,7 +113,7 @@ export const getQaSnapshot = {
   response: qaStreamSnapshotSchema,
   errors: readErrors,
   idempotent: true as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 
@@ -122,7 +122,7 @@ export const onQaAnswerDelta = {
   kind: "event" as const,
   payload: qaStreamSnapshotSchema,
   errors: [] as const,
-  expose: false as const,
+  expose: true as const,
   transport: "invoke" as const,
 };
 

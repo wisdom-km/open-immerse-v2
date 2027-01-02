@@ -161,7 +161,7 @@ function outcomeSchemas(
   return [descriptor.response, ...details];
 }
 
-it("exports four exposed library commands with unique channels", () => {
+it("exports five exposed library commands with unique channels", () => {
   expect(libraryIpc.map((descriptor) => descriptor.channel)).toEqual([
     "library.import",
     "library.importDropped",
@@ -177,13 +177,11 @@ it("exports four exposed library commands with unique channels", () => {
   );
   for (const descriptor of libraryIpc) {
     expect(descriptor.kind).toBe("command");
-    expect(descriptor.expose).toBe(
-      descriptor.channel !== "library.getBibliographicRecords",
-    );
+    expect(descriptor.expose).toBe(true);
     expect(settingsChannels.has(descriptor.channel)).toBe(false);
     expectTypeOf(descriptor).toExtend<IpcCommandDescriptor>();
   }
-  expect(getBibliographicRecords.expose).toBe(false);
+  expect(getBibliographicRecords.expose).toBe(true);
 });
 
 it("pins transport, idempotent, and snake_case errors", () => {

@@ -301,6 +301,30 @@ export function createOi(bridge: IpcBridge) {
         return call(bridge, "library.bindReadingAsset", input);
       },
       /** idempotent: true */
+      getBibliographicRecords(
+        input: Readonly<{ documentIds: readonly string[] }>,
+      ): Promise<
+        Result<
+          Readonly<
+            readonly Readonly<{
+              arxivId: string | null;
+              arxivVersion: string | null;
+              authors: readonly string[];
+              documentId: string;
+              doi: string | null;
+              title: string;
+              year: number | null;
+            }>[]
+          >,
+          | { readonly code: "not_found"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "library.getBibliographicRecords", input);
+      },
+      /** idempotent: true */
       getProgressPage(
         input: Readonly<{ generation: number; id: string }>,
       ): Promise<
@@ -738,6 +762,268 @@ export function createOi(bridge: IpcBridge) {
         return call(bridge, "markdown.revealRecentInFolder", input);
       },
     },
+    notes: {
+      /** idempotent: false */
+      create(
+        input: Readonly<{
+          anchor: Readonly<{
+            bbox: Readonly<{
+              height: number;
+              width: number;
+              x: number;
+              y: number;
+            }> | null;
+            blockId: string | null;
+            documentId: string;
+            page: number;
+            quote: Readonly<{
+              exact: string;
+              prefix?: string;
+              suffix?: string;
+            }>;
+            revisionId: string;
+            sourceTextHash: string | null;
+          }>;
+          body: string;
+          documentId: string;
+          quote: string;
+          tags: readonly string[];
+        }>,
+      ): Promise<
+        Result<
+          Readonly<{
+            anchor: Readonly<{
+              bbox: Readonly<{
+                height: number;
+                width: number;
+                x: number;
+                y: number;
+              }> | null;
+              blockId: string | null;
+              documentId: string;
+              page: number;
+              quote: Readonly<{
+                exact: string;
+                prefix?: string;
+                suffix?: string;
+              }>;
+              revisionId: string;
+              sourceTextHash: string | null;
+            }>;
+            anchorStatus: "anchored" | "needs_reanchor";
+            body: string;
+            createdAt: string;
+            documentId: string;
+            id: string;
+            quote: string;
+            tags: readonly string[];
+            updatedAt: string;
+          }>,
+          | { readonly code: "not_found"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "notes.create", input);
+      },
+      /** idempotent: false */
+      delete(
+        input: Readonly<{ id: string }>,
+      ): Promise<
+        Result<
+          Readonly<{ id: string }>,
+          | { readonly code: "not_found"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "notes.delete", input);
+      },
+      /** idempotent: true */
+      exportMarkdown(
+        input: Readonly<{ documentId: string }>,
+      ): Promise<
+        Result<
+          Readonly<{ markdown: string }>,
+          | { readonly code: "not_found"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "notes.exportMarkdown", input);
+      },
+      /** idempotent: true */
+      getNotesByIds(input: Readonly<{ ids: readonly string[] }>): Promise<
+        Result<
+          Readonly<
+            readonly Readonly<{
+              anchor: Readonly<{
+                bbox: Readonly<{
+                  height: number;
+                  width: number;
+                  x: number;
+                  y: number;
+                }> | null;
+                blockId: string | null;
+                documentId: string;
+                page: number;
+                quote: Readonly<{
+                  exact: string;
+                  prefix?: string;
+                  suffix?: string;
+                }>;
+                revisionId: string;
+                sourceTextHash: string | null;
+              }>;
+              anchorStatus: "anchored" | "needs_reanchor";
+              body: string;
+              createdAt: string;
+              documentId: string;
+              id: string;
+              quote: string;
+              tags: readonly string[];
+              updatedAt: string;
+            }>[]
+          >,
+          | { readonly code: "not_found"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "notes.getNotesByIds", input);
+      },
+      /** idempotent: true */
+      list(input: Readonly<{ documentId: string }>): Promise<
+        Result<
+          Readonly<
+            readonly Readonly<{
+              anchor: Readonly<{
+                bbox: Readonly<{
+                  height: number;
+                  width: number;
+                  x: number;
+                  y: number;
+                }> | null;
+                blockId: string | null;
+                documentId: string;
+                page: number;
+                quote: Readonly<{
+                  exact: string;
+                  prefix?: string;
+                  suffix?: string;
+                }>;
+                revisionId: string;
+                sourceTextHash: string | null;
+              }>;
+              anchorStatus: "anchored" | "needs_reanchor";
+              body: string;
+              createdAt: string;
+              documentId: string;
+              id: string;
+              quote: string;
+              tags: readonly string[];
+              updatedAt: string;
+            }>[]
+          >,
+          | { readonly code: "not_found"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "notes.list", input);
+      },
+      /** idempotent: false */
+      reanchor(input: Readonly<{ documentId: string }>): Promise<
+        Result<
+          Readonly<{
+            notes: readonly Readonly<{
+              anchor: Readonly<{
+                bbox: Readonly<{
+                  height: number;
+                  width: number;
+                  x: number;
+                  y: number;
+                }> | null;
+                blockId: string | null;
+                documentId: string;
+                page: number;
+                quote: Readonly<{
+                  exact: string;
+                  prefix?: string;
+                  suffix?: string;
+                }>;
+                revisionId: string;
+                sourceTextHash: string | null;
+              }>;
+              anchorStatus: "anchored" | "needs_reanchor";
+              body: string;
+              createdAt: string;
+              documentId: string;
+              id: string;
+              quote: string;
+              tags: readonly string[];
+              updatedAt: string;
+            }>[];
+          }>,
+          | { readonly code: "not_found"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "notes.reanchor", input);
+      },
+      /** idempotent: false */
+      update(
+        input: Readonly<{
+          body?: string;
+          id: string;
+          tags?: readonly string[];
+        }>,
+      ): Promise<
+        Result<
+          Readonly<{
+            anchor: Readonly<{
+              bbox: Readonly<{
+                height: number;
+                width: number;
+                x: number;
+                y: number;
+              }> | null;
+              blockId: string | null;
+              documentId: string;
+              page: number;
+              quote: Readonly<{
+                exact: string;
+                prefix?: string;
+                suffix?: string;
+              }>;
+              revisionId: string;
+              sourceTextHash: string | null;
+            }>;
+            anchorStatus: "anchored" | "needs_reanchor";
+            body: string;
+            createdAt: string;
+            documentId: string;
+            id: string;
+            quote: string;
+            tags: readonly string[];
+            updatedAt: string;
+          }>,
+          | { readonly code: "not_found"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "notes.update", input);
+      },
+    },
     parsing: {
       /** idempotent: true */
       getParseCapabilities(
@@ -834,6 +1120,254 @@ export function createOi(bridge: IpcBridge) {
         >
       > {
         return call(bridge, "pdfExtract.submitPageExtract", input);
+      },
+    },
+    qa: {
+      /** idempotent: false */
+      ask(
+        input: Readonly<{
+          context:
+            | Readonly<{
+                captions: readonly string[];
+                kind: "text";
+                text: string;
+              }>
+            | Readonly<{
+                captions: readonly string[];
+                crops: readonly Readonly<{
+                  assetId: string;
+                  blockId: string | null;
+                  page: number;
+                }>[];
+                kind: "text_and_crops";
+                text: string;
+              }>;
+          documentId: string;
+          question: string;
+          quote?: Readonly<{
+            bbox: Readonly<{
+              height: number;
+              width: number;
+              x: number;
+              y: number;
+            }> | null;
+            blockId: string | null;
+            documentId: string;
+            page: number;
+            quote: Readonly<{
+              exact: string;
+              prefix?: string;
+              suffix?: string;
+            }>;
+            revisionId: string;
+            sourceTextHash: string | null;
+          }>;
+          sessionId?: string;
+        }>,
+      ): Promise<
+        Result<
+          Readonly<{ jobId: string; messageId: string; sessionId: string }>,
+          | { readonly code: "not_found"; readonly retryable: false }
+          | {
+              readonly code: "provider_not_configured";
+              readonly retryable: false;
+            }
+          | { readonly code: "budget_exhausted"; readonly retryable: false }
+          | { readonly code: "budget_cap_unset"; readonly retryable: false }
+          | { readonly code: "consent_required"; readonly retryable: false }
+          | { readonly code: "egress_refused"; readonly retryable: false }
+          | { readonly code: "cancelled"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "qa.ask", input);
+      },
+      /** idempotent: true */
+      cancel(
+        input: Readonly<{ jobId: string }>,
+      ): Promise<
+        Result<
+          Readonly<{ jobId: string }>,
+          | { readonly code: "not_found"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "qa.cancel", input);
+      },
+      /** idempotent: true */
+      getSession(input: Readonly<{ sessionId: string }>): Promise<
+        Result<
+          Readonly<{
+            messages: readonly Readonly<{
+              citations: readonly (
+                | Readonly<{
+                    arxivId: string | null;
+                    arxivVersion: string | null;
+                    authors: readonly string[];
+                    blockId: string;
+                    documentId: string;
+                    doi: string | null;
+                    excerpt: string;
+                    id: string;
+                    page: number;
+                    revisionId: string;
+                    status: "located";
+                    title: string;
+                    year: number | null;
+                  }>
+                | Readonly<{
+                    arxivId: string | null;
+                    arxivVersion: string | null;
+                    authors: readonly string[];
+                    documentId: string | null;
+                    doi: string | null;
+                    excerpt: string;
+                    id: string;
+                    status: "unverified";
+                    title: string;
+                    year: number | null;
+                  }>
+              )[];
+              createdAt: string;
+              error?: Readonly<{ code: string }>;
+              id: string;
+              markdown: string;
+              role: "user" | "assistant";
+              sessionId: string;
+              status: "streaming" | "completed" | "cancelled" | "failed";
+            }>[];
+            session: Readonly<{
+              createdAt: string;
+              documentId: string;
+              id: string;
+              updatedAt: string;
+            }>;
+          }>,
+          | { readonly code: "not_found"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "qa.getSession", input);
+      },
+      /** idempotent: true */
+      getSnapshot(
+        input: Readonly<{ messageId: string; sessionId: string }>,
+      ): Promise<
+        Result<
+          Readonly<{
+            citations: readonly (
+              | Readonly<{
+                  arxivId: string | null;
+                  arxivVersion: string | null;
+                  authors: readonly string[];
+                  blockId: string;
+                  documentId: string;
+                  doi: string | null;
+                  excerpt: string;
+                  id: string;
+                  page: number;
+                  revisionId: string;
+                  status: "located";
+                  title: string;
+                  year: number | null;
+                }>
+              | Readonly<{
+                  arxivId: string | null;
+                  arxivVersion: string | null;
+                  authors: readonly string[];
+                  documentId: string | null;
+                  doi: string | null;
+                  excerpt: string;
+                  id: string;
+                  status: "unverified";
+                  title: string;
+                  year: number | null;
+                }>
+            )[];
+            closedBlocks: readonly string[];
+            done: boolean;
+            error?: Readonly<{ code: string }>;
+            messageId: string;
+            sessionId: string;
+            status: "streaming" | "completed" | "cancelled" | "failed";
+            unclosedTail: string;
+          }>,
+          | { readonly code: "not_found"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "qa.getSnapshot", input);
+      },
+      /** idempotent: true */
+      listSessions(input: Readonly<{ documentId: string }>): Promise<
+        Result<
+          Readonly<
+            readonly Readonly<{
+              createdAt: string;
+              documentId: string;
+              id: string;
+              updatedAt: string;
+            }>[]
+          >,
+          | { readonly code: "not_found"; readonly retryable: false }
+          | { readonly code: "sender_rejected"; readonly retryable: false }
+          | { readonly code: "invalid_payload"; readonly retryable: false }
+          | { readonly code: "handler_threw"; readonly retryable: true }
+        >
+      > {
+        return call(bridge, "qa.listSessions", input);
+      },
+      onAnswerDelta(
+        listener: (
+          payload: Readonly<{
+            citations: readonly (
+              | Readonly<{
+                  arxivId: string | null;
+                  arxivVersion: string | null;
+                  authors: readonly string[];
+                  blockId: string;
+                  documentId: string;
+                  doi: string | null;
+                  excerpt: string;
+                  id: string;
+                  page: number;
+                  revisionId: string;
+                  status: "located";
+                  title: string;
+                  year: number | null;
+                }>
+              | Readonly<{
+                  arxivId: string | null;
+                  arxivVersion: string | null;
+                  authors: readonly string[];
+                  documentId: string | null;
+                  doi: string | null;
+                  excerpt: string;
+                  id: string;
+                  status: "unverified";
+                  title: string;
+                  year: number | null;
+                }>
+            )[];
+            closedBlocks: readonly string[];
+            done: boolean;
+            error?: Readonly<{ code: string }>;
+            messageId: string;
+            sessionId: string;
+            status: "streaming" | "completed" | "cancelled" | "failed";
+            unclosedTail: string;
+          }>,
+        ) => void,
+      ): () => void {
+        return listen(bridge, "qa.onAnswerDelta", listener);
       },
     },
     settings: {

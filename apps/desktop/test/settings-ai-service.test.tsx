@@ -23,11 +23,15 @@ afterEach(() => {
 
 it("shows two M4 capability forms without an API or local switch", async () => {
   renderScreen();
-  expect(await screen.findAllByText("未设置")).toHaveLength(3);
+  expect(await screen.findAllByText("未设置")).toHaveLength(4);
   expect(screen.getByRole("form", { name: "页面识别" })).toBeTruthy();
   expect(screen.getByRole("form", { name: "翻译" })).toBeTruthy();
   expect(screen.getByRole("form", { name: "术语抽取" })).toBeTruthy();
-  expect(screen.getAllByRole("button", { name: "保存" })).toHaveLength(3);
+  expect(screen.getByRole("form", { name: "问答" })).toBeTruthy();
+  expect(screen.getByRole("form", { name: "问答" }).getAttribute("id")).toBe(
+    "settings-ai-qa",
+  );
+  expect(screen.getAllByRole("button", { name: "保存" })).toHaveLength(4);
   expect(screen.queryByRole("button", { name: "API" })).toBeNull();
   expect(screen.queryByRole("button", { name: "本地" })).toBeNull();
   expect(document.body.textContent).not.toContain("API / 本地");
@@ -50,7 +54,7 @@ it("lets the settings main pane scroll in a 795px viewport", async () => {
   });
   renderScreen();
   expect(await screen.findAllByRole("button", { name: "保存" })).toHaveLength(
-    3,
+    4,
   );
   const shell = settingsNode(".oi-settings");
   const side = settingsNode(".oi-settings-side");
@@ -163,6 +167,7 @@ it("saves the term-extraction capability on its own form", async () => {
           multimodal: "unconfigured" as const,
           translation: "unconfigured" as const,
           termExtraction,
+          qa: "unconfigured" as const,
         },
       }),
   });

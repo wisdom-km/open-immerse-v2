@@ -44,6 +44,7 @@ const blank: Fields = {
 export function AiCapabilityForm(props: {
   readonly capability: AiServiceCapability;
   readonly title: string;
+  readonly sectionId: string;
   readonly configured: boolean | undefined;
   readonly client: AiSettingsClient;
   readonly onSaved: () => void;
@@ -59,7 +60,9 @@ export function AiCapabilityForm(props: {
         : SETTINGS_STATUS_UNSET;
   return (
     <form
+      id={props.sectionId}
       aria-label={props.title}
+      data-capability={props.capability}
       onSubmit={(event) => {
         event.preventDefault();
         void submit(props, fields, setFields, setError, setSaving);

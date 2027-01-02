@@ -270,6 +270,97 @@ export const ipcRegistry: readonly IpcRegistryEntry[] = [
   },
   {
     kind: "command",
+    channel: "library.getBibliographicRecords",
+    idempotent: true,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        documentIds: {
+          items: {
+            pattern: "^[0-9a-f]{64}$",
+            type: "string",
+          },
+          type: "array",
+        },
+      },
+      required: ["documentIds"],
+      type: "object",
+    },
+    response: {
+      items: {
+        additionalProperties: false,
+        properties: {
+          arxivId: {
+            anyOf: [
+              {
+                type: "string",
+              },
+              {
+                type: "null",
+              },
+            ],
+          },
+          arxivVersion: {
+            anyOf: [
+              {
+                type: "string",
+              },
+              {
+                type: "null",
+              },
+            ],
+          },
+          authors: {
+            items: {
+              type: "string",
+            },
+            type: "array",
+          },
+          documentId: {
+            pattern: "^[0-9a-f]{64}$",
+            type: "string",
+          },
+          doi: {
+            anyOf: [
+              {
+                type: "string",
+              },
+              {
+                type: "null",
+              },
+            ],
+          },
+          title: {
+            type: "string",
+          },
+          year: {
+            anyOf: [
+              {
+                type: "integer",
+              },
+              {
+                type: "null",
+              },
+            ],
+          },
+        },
+        required: [
+          "documentId",
+          "title",
+          "authors",
+          "year",
+          "doi",
+          "arxivId",
+          "arxivVersion",
+        ],
+        type: "object",
+      },
+      type: "array",
+    },
+  },
+  {
+    kind: "command",
     channel: "library.getProgressPage",
     idempotent: true,
     transport: "invoke",
@@ -7370,6 +7461,1071 @@ export const ipcRegistry: readonly IpcRegistryEntry[] = [
   },
   {
     kind: "command",
+    channel: "notes.create",
+    idempotent: false,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        anchor: {
+          additionalProperties: false,
+          properties: {
+            bbox: {
+              anyOf: [
+                {
+                  additionalProperties: false,
+                  properties: {
+                    height: {
+                      maximum: 1,
+                      minimum: 0,
+                      type: "number",
+                    },
+                    width: {
+                      maximum: 1,
+                      minimum: 0,
+                      type: "number",
+                    },
+                    x: {
+                      maximum: 1,
+                      minimum: 0,
+                      type: "number",
+                    },
+                    y: {
+                      maximum: 1,
+                      minimum: 0,
+                      type: "number",
+                    },
+                  },
+                  required: ["x", "y", "width", "height"],
+                  type: "object",
+                },
+                {
+                  type: "null",
+                },
+              ],
+            },
+            blockId: {
+              anyOf: [
+                {
+                  minLength: 1,
+                  type: "string",
+                },
+                {
+                  type: "null",
+                },
+              ],
+            },
+            documentId: {
+              pattern: "^[0-9a-f]{64}$",
+              type: "string",
+            },
+            page: {
+              minimum: 1,
+              type: "integer",
+            },
+            quote: {
+              additionalProperties: false,
+              properties: {
+                exact: {
+                  minLength: 1,
+                  type: "string",
+                },
+                prefix: {
+                  type: "string",
+                },
+                suffix: {
+                  type: "string",
+                },
+              },
+              required: ["exact"],
+              type: "object",
+            },
+            revisionId: {
+              minLength: 1,
+              type: "string",
+            },
+            sourceTextHash: {
+              anyOf: [
+                {
+                  type: "string",
+                },
+                {
+                  type: "null",
+                },
+              ],
+            },
+          },
+          required: [
+            "documentId",
+            "revisionId",
+            "page",
+            "blockId",
+            "quote",
+            "bbox",
+            "sourceTextHash",
+          ],
+          type: "object",
+        },
+        body: {
+          type: "string",
+        },
+        documentId: {
+          pattern: "^[0-9a-f]{64}$",
+          type: "string",
+        },
+        quote: {
+          type: "string",
+        },
+        tags: {
+          items: {
+            type: "string",
+          },
+          type: "array",
+        },
+      },
+      required: ["documentId", "anchor", "quote", "body", "tags"],
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        anchor: {
+          additionalProperties: false,
+          properties: {
+            bbox: {
+              anyOf: [
+                {
+                  additionalProperties: false,
+                  properties: {
+                    height: {
+                      maximum: 1,
+                      minimum: 0,
+                      type: "number",
+                    },
+                    width: {
+                      maximum: 1,
+                      minimum: 0,
+                      type: "number",
+                    },
+                    x: {
+                      maximum: 1,
+                      minimum: 0,
+                      type: "number",
+                    },
+                    y: {
+                      maximum: 1,
+                      minimum: 0,
+                      type: "number",
+                    },
+                  },
+                  required: ["x", "y", "width", "height"],
+                  type: "object",
+                },
+                {
+                  type: "null",
+                },
+              ],
+            },
+            blockId: {
+              anyOf: [
+                {
+                  minLength: 1,
+                  type: "string",
+                },
+                {
+                  type: "null",
+                },
+              ],
+            },
+            documentId: {
+              pattern: "^[0-9a-f]{64}$",
+              type: "string",
+            },
+            page: {
+              minimum: 1,
+              type: "integer",
+            },
+            quote: {
+              additionalProperties: false,
+              properties: {
+                exact: {
+                  minLength: 1,
+                  type: "string",
+                },
+                prefix: {
+                  type: "string",
+                },
+                suffix: {
+                  type: "string",
+                },
+              },
+              required: ["exact"],
+              type: "object",
+            },
+            revisionId: {
+              minLength: 1,
+              type: "string",
+            },
+            sourceTextHash: {
+              anyOf: [
+                {
+                  type: "string",
+                },
+                {
+                  type: "null",
+                },
+              ],
+            },
+          },
+          required: [
+            "documentId",
+            "revisionId",
+            "page",
+            "blockId",
+            "quote",
+            "bbox",
+            "sourceTextHash",
+          ],
+          type: "object",
+        },
+        anchorStatus: {
+          anyOf: [
+            {
+              const: "anchored",
+              type: "string",
+            },
+            {
+              const: "needs_reanchor",
+              type: "string",
+            },
+          ],
+        },
+        body: {
+          type: "string",
+        },
+        createdAt: {
+          pattern: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$",
+          type: "string",
+        },
+        documentId: {
+          pattern: "^[0-9a-f]{64}$",
+          type: "string",
+        },
+        id: {
+          minLength: 1,
+          type: "string",
+        },
+        quote: {
+          type: "string",
+        },
+        tags: {
+          items: {
+            type: "string",
+          },
+          type: "array",
+        },
+        updatedAt: {
+          pattern: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$",
+          type: "string",
+        },
+      },
+      required: [
+        "id",
+        "documentId",
+        "anchor",
+        "quote",
+        "body",
+        "tags",
+        "anchorStatus",
+        "createdAt",
+        "updatedAt",
+      ],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "notes.delete",
+    idempotent: false,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        id: {
+          minLength: 1,
+          type: "string",
+        },
+      },
+      required: ["id"],
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        id: {
+          minLength: 1,
+          type: "string",
+        },
+      },
+      required: ["id"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "notes.exportMarkdown",
+    idempotent: true,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        documentId: {
+          pattern: "^[0-9a-f]{64}$",
+          type: "string",
+        },
+      },
+      required: ["documentId"],
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        markdown: {
+          type: "string",
+        },
+      },
+      required: ["markdown"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "notes.getNotesByIds",
+    idempotent: true,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        ids: {
+          items: {
+            minLength: 1,
+            type: "string",
+          },
+          type: "array",
+        },
+      },
+      required: ["ids"],
+      type: "object",
+    },
+    response: {
+      items: {
+        additionalProperties: false,
+        properties: {
+          anchor: {
+            additionalProperties: false,
+            properties: {
+              bbox: {
+                anyOf: [
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      height: {
+                        maximum: 1,
+                        minimum: 0,
+                        type: "number",
+                      },
+                      width: {
+                        maximum: 1,
+                        minimum: 0,
+                        type: "number",
+                      },
+                      x: {
+                        maximum: 1,
+                        minimum: 0,
+                        type: "number",
+                      },
+                      y: {
+                        maximum: 1,
+                        minimum: 0,
+                        type: "number",
+                      },
+                    },
+                    required: ["x", "y", "width", "height"],
+                    type: "object",
+                  },
+                  {
+                    type: "null",
+                  },
+                ],
+              },
+              blockId: {
+                anyOf: [
+                  {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  {
+                    type: "null",
+                  },
+                ],
+              },
+              documentId: {
+                pattern: "^[0-9a-f]{64}$",
+                type: "string",
+              },
+              page: {
+                minimum: 1,
+                type: "integer",
+              },
+              quote: {
+                additionalProperties: false,
+                properties: {
+                  exact: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  prefix: {
+                    type: "string",
+                  },
+                  suffix: {
+                    type: "string",
+                  },
+                },
+                required: ["exact"],
+                type: "object",
+              },
+              revisionId: {
+                minLength: 1,
+                type: "string",
+              },
+              sourceTextHash: {
+                anyOf: [
+                  {
+                    type: "string",
+                  },
+                  {
+                    type: "null",
+                  },
+                ],
+              },
+            },
+            required: [
+              "documentId",
+              "revisionId",
+              "page",
+              "blockId",
+              "quote",
+              "bbox",
+              "sourceTextHash",
+            ],
+            type: "object",
+          },
+          anchorStatus: {
+            anyOf: [
+              {
+                const: "anchored",
+                type: "string",
+              },
+              {
+                const: "needs_reanchor",
+                type: "string",
+              },
+            ],
+          },
+          body: {
+            type: "string",
+          },
+          createdAt: {
+            pattern:
+              "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$",
+            type: "string",
+          },
+          documentId: {
+            pattern: "^[0-9a-f]{64}$",
+            type: "string",
+          },
+          id: {
+            minLength: 1,
+            type: "string",
+          },
+          quote: {
+            type: "string",
+          },
+          tags: {
+            items: {
+              type: "string",
+            },
+            type: "array",
+          },
+          updatedAt: {
+            pattern:
+              "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$",
+            type: "string",
+          },
+        },
+        required: [
+          "id",
+          "documentId",
+          "anchor",
+          "quote",
+          "body",
+          "tags",
+          "anchorStatus",
+          "createdAt",
+          "updatedAt",
+        ],
+        type: "object",
+      },
+      type: "array",
+    },
+  },
+  {
+    kind: "command",
+    channel: "notes.list",
+    idempotent: true,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        documentId: {
+          pattern: "^[0-9a-f]{64}$",
+          type: "string",
+        },
+      },
+      required: ["documentId"],
+      type: "object",
+    },
+    response: {
+      items: {
+        additionalProperties: false,
+        properties: {
+          anchor: {
+            additionalProperties: false,
+            properties: {
+              bbox: {
+                anyOf: [
+                  {
+                    additionalProperties: false,
+                    properties: {
+                      height: {
+                        maximum: 1,
+                        minimum: 0,
+                        type: "number",
+                      },
+                      width: {
+                        maximum: 1,
+                        minimum: 0,
+                        type: "number",
+                      },
+                      x: {
+                        maximum: 1,
+                        minimum: 0,
+                        type: "number",
+                      },
+                      y: {
+                        maximum: 1,
+                        minimum: 0,
+                        type: "number",
+                      },
+                    },
+                    required: ["x", "y", "width", "height"],
+                    type: "object",
+                  },
+                  {
+                    type: "null",
+                  },
+                ],
+              },
+              blockId: {
+                anyOf: [
+                  {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  {
+                    type: "null",
+                  },
+                ],
+              },
+              documentId: {
+                pattern: "^[0-9a-f]{64}$",
+                type: "string",
+              },
+              page: {
+                minimum: 1,
+                type: "integer",
+              },
+              quote: {
+                additionalProperties: false,
+                properties: {
+                  exact: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  prefix: {
+                    type: "string",
+                  },
+                  suffix: {
+                    type: "string",
+                  },
+                },
+                required: ["exact"],
+                type: "object",
+              },
+              revisionId: {
+                minLength: 1,
+                type: "string",
+              },
+              sourceTextHash: {
+                anyOf: [
+                  {
+                    type: "string",
+                  },
+                  {
+                    type: "null",
+                  },
+                ],
+              },
+            },
+            required: [
+              "documentId",
+              "revisionId",
+              "page",
+              "blockId",
+              "quote",
+              "bbox",
+              "sourceTextHash",
+            ],
+            type: "object",
+          },
+          anchorStatus: {
+            anyOf: [
+              {
+                const: "anchored",
+                type: "string",
+              },
+              {
+                const: "needs_reanchor",
+                type: "string",
+              },
+            ],
+          },
+          body: {
+            type: "string",
+          },
+          createdAt: {
+            pattern:
+              "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$",
+            type: "string",
+          },
+          documentId: {
+            pattern: "^[0-9a-f]{64}$",
+            type: "string",
+          },
+          id: {
+            minLength: 1,
+            type: "string",
+          },
+          quote: {
+            type: "string",
+          },
+          tags: {
+            items: {
+              type: "string",
+            },
+            type: "array",
+          },
+          updatedAt: {
+            pattern:
+              "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$",
+            type: "string",
+          },
+        },
+        required: [
+          "id",
+          "documentId",
+          "anchor",
+          "quote",
+          "body",
+          "tags",
+          "anchorStatus",
+          "createdAt",
+          "updatedAt",
+        ],
+        type: "object",
+      },
+      type: "array",
+    },
+  },
+  {
+    kind: "command",
+    channel: "notes.reanchor",
+    idempotent: false,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        documentId: {
+          pattern: "^[0-9a-f]{64}$",
+          type: "string",
+        },
+      },
+      required: ["documentId"],
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        notes: {
+          items: {
+            additionalProperties: false,
+            properties: {
+              anchor: {
+                additionalProperties: false,
+                properties: {
+                  bbox: {
+                    anyOf: [
+                      {
+                        additionalProperties: false,
+                        properties: {
+                          height: {
+                            maximum: 1,
+                            minimum: 0,
+                            type: "number",
+                          },
+                          width: {
+                            maximum: 1,
+                            minimum: 0,
+                            type: "number",
+                          },
+                          x: {
+                            maximum: 1,
+                            minimum: 0,
+                            type: "number",
+                          },
+                          y: {
+                            maximum: 1,
+                            minimum: 0,
+                            type: "number",
+                          },
+                        },
+                        required: ["x", "y", "width", "height"],
+                        type: "object",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  blockId: {
+                    anyOf: [
+                      {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  documentId: {
+                    pattern: "^[0-9a-f]{64}$",
+                    type: "string",
+                  },
+                  page: {
+                    minimum: 1,
+                    type: "integer",
+                  },
+                  quote: {
+                    additionalProperties: false,
+                    properties: {
+                      exact: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      prefix: {
+                        type: "string",
+                      },
+                      suffix: {
+                        type: "string",
+                      },
+                    },
+                    required: ["exact"],
+                    type: "object",
+                  },
+                  revisionId: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  sourceTextHash: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                },
+                required: [
+                  "documentId",
+                  "revisionId",
+                  "page",
+                  "blockId",
+                  "quote",
+                  "bbox",
+                  "sourceTextHash",
+                ],
+                type: "object",
+              },
+              anchorStatus: {
+                anyOf: [
+                  {
+                    const: "anchored",
+                    type: "string",
+                  },
+                  {
+                    const: "needs_reanchor",
+                    type: "string",
+                  },
+                ],
+              },
+              body: {
+                type: "string",
+              },
+              createdAt: {
+                pattern:
+                  "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$",
+                type: "string",
+              },
+              documentId: {
+                pattern: "^[0-9a-f]{64}$",
+                type: "string",
+              },
+              id: {
+                minLength: 1,
+                type: "string",
+              },
+              quote: {
+                type: "string",
+              },
+              tags: {
+                items: {
+                  type: "string",
+                },
+                type: "array",
+              },
+              updatedAt: {
+                pattern:
+                  "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$",
+                type: "string",
+              },
+            },
+            required: [
+              "id",
+              "documentId",
+              "anchor",
+              "quote",
+              "body",
+              "tags",
+              "anchorStatus",
+              "createdAt",
+              "updatedAt",
+            ],
+            type: "object",
+          },
+          type: "array",
+        },
+      },
+      required: ["notes"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "notes.update",
+    idempotent: false,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        body: {
+          type: "string",
+        },
+        id: {
+          minLength: 1,
+          type: "string",
+        },
+        tags: {
+          items: {
+            type: "string",
+          },
+          type: "array",
+        },
+      },
+      required: ["id"],
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        anchor: {
+          additionalProperties: false,
+          properties: {
+            bbox: {
+              anyOf: [
+                {
+                  additionalProperties: false,
+                  properties: {
+                    height: {
+                      maximum: 1,
+                      minimum: 0,
+                      type: "number",
+                    },
+                    width: {
+                      maximum: 1,
+                      minimum: 0,
+                      type: "number",
+                    },
+                    x: {
+                      maximum: 1,
+                      minimum: 0,
+                      type: "number",
+                    },
+                    y: {
+                      maximum: 1,
+                      minimum: 0,
+                      type: "number",
+                    },
+                  },
+                  required: ["x", "y", "width", "height"],
+                  type: "object",
+                },
+                {
+                  type: "null",
+                },
+              ],
+            },
+            blockId: {
+              anyOf: [
+                {
+                  minLength: 1,
+                  type: "string",
+                },
+                {
+                  type: "null",
+                },
+              ],
+            },
+            documentId: {
+              pattern: "^[0-9a-f]{64}$",
+              type: "string",
+            },
+            page: {
+              minimum: 1,
+              type: "integer",
+            },
+            quote: {
+              additionalProperties: false,
+              properties: {
+                exact: {
+                  minLength: 1,
+                  type: "string",
+                },
+                prefix: {
+                  type: "string",
+                },
+                suffix: {
+                  type: "string",
+                },
+              },
+              required: ["exact"],
+              type: "object",
+            },
+            revisionId: {
+              minLength: 1,
+              type: "string",
+            },
+            sourceTextHash: {
+              anyOf: [
+                {
+                  type: "string",
+                },
+                {
+                  type: "null",
+                },
+              ],
+            },
+          },
+          required: [
+            "documentId",
+            "revisionId",
+            "page",
+            "blockId",
+            "quote",
+            "bbox",
+            "sourceTextHash",
+          ],
+          type: "object",
+        },
+        anchorStatus: {
+          anyOf: [
+            {
+              const: "anchored",
+              type: "string",
+            },
+            {
+              const: "needs_reanchor",
+              type: "string",
+            },
+          ],
+        },
+        body: {
+          type: "string",
+        },
+        createdAt: {
+          pattern: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$",
+          type: "string",
+        },
+        documentId: {
+          pattern: "^[0-9a-f]{64}$",
+          type: "string",
+        },
+        id: {
+          minLength: 1,
+          type: "string",
+        },
+        quote: {
+          type: "string",
+        },
+        tags: {
+          items: {
+            type: "string",
+          },
+          type: "array",
+        },
+        updatedAt: {
+          pattern: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$",
+          type: "string",
+        },
+      },
+      required: [
+        "id",
+        "documentId",
+        "anchor",
+        "quote",
+        "body",
+        "tags",
+        "anchorStatus",
+        "createdAt",
+        "updatedAt",
+      ],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
     channel: "parsing.getParseCapabilities",
     idempotent: true,
     transport: "invoke",
@@ -7705,6 +8861,1157 @@ export const ipcRegistry: readonly IpcRegistryEntry[] = [
         },
       },
       required: ["requestId"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "qa.ask",
+    idempotent: false,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        context: {
+          anyOf: [
+            {
+              additionalProperties: false,
+              properties: {
+                captions: {
+                  items: {
+                    type: "string",
+                  },
+                  type: "array",
+                },
+                kind: {
+                  const: "text",
+                  type: "string",
+                },
+                text: {
+                  type: "string",
+                },
+              },
+              required: ["kind", "text", "captions"],
+              type: "object",
+            },
+            {
+              additionalProperties: false,
+              properties: {
+                captions: {
+                  items: {
+                    type: "string",
+                  },
+                  type: "array",
+                },
+                crops: {
+                  items: {
+                    additionalProperties: false,
+                    properties: {
+                      assetId: {
+                        minLength: 1,
+                        type: "string",
+                      },
+                      blockId: {
+                        anyOf: [
+                          {
+                            minLength: 1,
+                            type: "string",
+                          },
+                          {
+                            type: "null",
+                          },
+                        ],
+                      },
+                      page: {
+                        minimum: 1,
+                        type: "integer",
+                      },
+                    },
+                    required: ["assetId", "page", "blockId"],
+                    type: "object",
+                  },
+                  type: "array",
+                },
+                kind: {
+                  const: "text_and_crops",
+                  type: "string",
+                },
+                text: {
+                  type: "string",
+                },
+              },
+              required: ["kind", "text", "captions", "crops"],
+              type: "object",
+            },
+          ],
+        },
+        documentId: {
+          pattern: "^[0-9a-f]{64}$",
+          type: "string",
+        },
+        question: {
+          minLength: 1,
+          type: "string",
+        },
+        quote: {
+          additionalProperties: false,
+          properties: {
+            bbox: {
+              anyOf: [
+                {
+                  additionalProperties: false,
+                  properties: {
+                    height: {
+                      maximum: 1,
+                      minimum: 0,
+                      type: "number",
+                    },
+                    width: {
+                      maximum: 1,
+                      minimum: 0,
+                      type: "number",
+                    },
+                    x: {
+                      maximum: 1,
+                      minimum: 0,
+                      type: "number",
+                    },
+                    y: {
+                      maximum: 1,
+                      minimum: 0,
+                      type: "number",
+                    },
+                  },
+                  required: ["x", "y", "width", "height"],
+                  type: "object",
+                },
+                {
+                  type: "null",
+                },
+              ],
+            },
+            blockId: {
+              anyOf: [
+                {
+                  minLength: 1,
+                  type: "string",
+                },
+                {
+                  type: "null",
+                },
+              ],
+            },
+            documentId: {
+              pattern: "^[0-9a-f]{64}$",
+              type: "string",
+            },
+            page: {
+              minimum: 1,
+              type: "integer",
+            },
+            quote: {
+              additionalProperties: false,
+              properties: {
+                exact: {
+                  minLength: 1,
+                  type: "string",
+                },
+                prefix: {
+                  type: "string",
+                },
+                suffix: {
+                  type: "string",
+                },
+              },
+              required: ["exact"],
+              type: "object",
+            },
+            revisionId: {
+              minLength: 1,
+              type: "string",
+            },
+            sourceTextHash: {
+              anyOf: [
+                {
+                  type: "string",
+                },
+                {
+                  type: "null",
+                },
+              ],
+            },
+          },
+          required: [
+            "documentId",
+            "revisionId",
+            "page",
+            "blockId",
+            "quote",
+            "bbox",
+            "sourceTextHash",
+          ],
+          type: "object",
+        },
+        sessionId: {
+          minLength: 1,
+          type: "string",
+        },
+      },
+      required: ["documentId", "question", "context"],
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        jobId: {
+          minLength: 1,
+          type: "string",
+        },
+        messageId: {
+          minLength: 1,
+          type: "string",
+        },
+        sessionId: {
+          minLength: 1,
+          type: "string",
+        },
+      },
+      required: ["jobId", "sessionId", "messageId"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "qa.cancel",
+    idempotent: true,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        jobId: {
+          minLength: 1,
+          type: "string",
+        },
+      },
+      required: ["jobId"],
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        jobId: {
+          minLength: 1,
+          type: "string",
+        },
+      },
+      required: ["jobId"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "qa.getSession",
+    idempotent: true,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        sessionId: {
+          minLength: 1,
+          type: "string",
+        },
+      },
+      required: ["sessionId"],
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        messages: {
+          items: {
+            additionalProperties: false,
+            properties: {
+              citations: {
+                items: {
+                  anyOf: [
+                    {
+                      additionalProperties: false,
+                      properties: {
+                        arxivId: {
+                          anyOf: [
+                            {
+                              type: "string",
+                            },
+                            {
+                              type: "null",
+                            },
+                          ],
+                        },
+                        arxivVersion: {
+                          anyOf: [
+                            {
+                              type: "string",
+                            },
+                            {
+                              type: "null",
+                            },
+                          ],
+                        },
+                        authors: {
+                          items: {
+                            type: "string",
+                          },
+                          type: "array",
+                        },
+                        blockId: {
+                          minLength: 1,
+                          type: "string",
+                        },
+                        documentId: {
+                          pattern: "^[0-9a-f]{64}$",
+                          type: "string",
+                        },
+                        doi: {
+                          anyOf: [
+                            {
+                              type: "string",
+                            },
+                            {
+                              type: "null",
+                            },
+                          ],
+                        },
+                        excerpt: {
+                          type: "string",
+                        },
+                        id: {
+                          minLength: 1,
+                          type: "string",
+                        },
+                        page: {
+                          minimum: 1,
+                          type: "integer",
+                        },
+                        revisionId: {
+                          minLength: 1,
+                          type: "string",
+                        },
+                        status: {
+                          const: "located",
+                          type: "string",
+                        },
+                        title: {
+                          type: "string",
+                        },
+                        year: {
+                          anyOf: [
+                            {
+                              type: "integer",
+                            },
+                            {
+                              type: "null",
+                            },
+                          ],
+                        },
+                      },
+                      required: [
+                        "id",
+                        "status",
+                        "documentId",
+                        "revisionId",
+                        "page",
+                        "blockId",
+                        "excerpt",
+                        "title",
+                        "authors",
+                        "year",
+                        "doi",
+                        "arxivId",
+                        "arxivVersion",
+                      ],
+                      type: "object",
+                    },
+                    {
+                      additionalProperties: false,
+                      properties: {
+                        arxivId: {
+                          anyOf: [
+                            {
+                              type: "string",
+                            },
+                            {
+                              type: "null",
+                            },
+                          ],
+                        },
+                        arxivVersion: {
+                          anyOf: [
+                            {
+                              type: "string",
+                            },
+                            {
+                              type: "null",
+                            },
+                          ],
+                        },
+                        authors: {
+                          items: {
+                            type: "string",
+                          },
+                          type: "array",
+                        },
+                        documentId: {
+                          anyOf: [
+                            {
+                              pattern: "^[0-9a-f]{64}$",
+                              type: "string",
+                            },
+                            {
+                              type: "null",
+                            },
+                          ],
+                        },
+                        doi: {
+                          anyOf: [
+                            {
+                              type: "string",
+                            },
+                            {
+                              type: "null",
+                            },
+                          ],
+                        },
+                        excerpt: {
+                          type: "string",
+                        },
+                        id: {
+                          minLength: 1,
+                          type: "string",
+                        },
+                        status: {
+                          const: "unverified",
+                          type: "string",
+                        },
+                        title: {
+                          type: "string",
+                        },
+                        year: {
+                          anyOf: [
+                            {
+                              type: "integer",
+                            },
+                            {
+                              type: "null",
+                            },
+                          ],
+                        },
+                      },
+                      required: [
+                        "id",
+                        "status",
+                        "excerpt",
+                        "documentId",
+                        "title",
+                        "authors",
+                        "year",
+                        "doi",
+                        "arxivId",
+                        "arxivVersion",
+                      ],
+                      type: "object",
+                    },
+                  ],
+                },
+                type: "array",
+              },
+              createdAt: {
+                pattern:
+                  "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$",
+                type: "string",
+              },
+              error: {
+                additionalProperties: false,
+                properties: {
+                  code: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                },
+                required: ["code"],
+                type: "object",
+              },
+              id: {
+                minLength: 1,
+                type: "string",
+              },
+              markdown: {
+                type: "string",
+              },
+              role: {
+                anyOf: [
+                  {
+                    const: "user",
+                    type: "string",
+                  },
+                  {
+                    const: "assistant",
+                    type: "string",
+                  },
+                ],
+              },
+              sessionId: {
+                minLength: 1,
+                type: "string",
+              },
+              status: {
+                anyOf: [
+                  {
+                    const: "streaming",
+                    type: "string",
+                  },
+                  {
+                    const: "completed",
+                    type: "string",
+                  },
+                  {
+                    const: "cancelled",
+                    type: "string",
+                  },
+                  {
+                    const: "failed",
+                    type: "string",
+                  },
+                ],
+              },
+            },
+            required: [
+              "id",
+              "sessionId",
+              "role",
+              "markdown",
+              "citations",
+              "status",
+              "createdAt",
+            ],
+            type: "object",
+          },
+          type: "array",
+        },
+        session: {
+          additionalProperties: false,
+          properties: {
+            createdAt: {
+              pattern:
+                "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$",
+              type: "string",
+            },
+            documentId: {
+              pattern: "^[0-9a-f]{64}$",
+              type: "string",
+            },
+            id: {
+              minLength: 1,
+              type: "string",
+            },
+            updatedAt: {
+              pattern:
+                "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$",
+              type: "string",
+            },
+          },
+          required: ["id", "documentId", "createdAt", "updatedAt"],
+          type: "object",
+        },
+      },
+      required: ["session", "messages"],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "qa.getSnapshot",
+    idempotent: true,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        messageId: {
+          minLength: 1,
+          type: "string",
+        },
+        sessionId: {
+          minLength: 1,
+          type: "string",
+        },
+      },
+      required: ["sessionId", "messageId"],
+      type: "object",
+    },
+    response: {
+      additionalProperties: false,
+      properties: {
+        citations: {
+          items: {
+            anyOf: [
+              {
+                additionalProperties: false,
+                properties: {
+                  arxivId: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  arxivVersion: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  authors: {
+                    items: {
+                      type: "string",
+                    },
+                    type: "array",
+                  },
+                  blockId: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  documentId: {
+                    pattern: "^[0-9a-f]{64}$",
+                    type: "string",
+                  },
+                  doi: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  excerpt: {
+                    type: "string",
+                  },
+                  id: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  page: {
+                    minimum: 1,
+                    type: "integer",
+                  },
+                  revisionId: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  status: {
+                    const: "located",
+                    type: "string",
+                  },
+                  title: {
+                    type: "string",
+                  },
+                  year: {
+                    anyOf: [
+                      {
+                        type: "integer",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                },
+                required: [
+                  "id",
+                  "status",
+                  "documentId",
+                  "revisionId",
+                  "page",
+                  "blockId",
+                  "excerpt",
+                  "title",
+                  "authors",
+                  "year",
+                  "doi",
+                  "arxivId",
+                  "arxivVersion",
+                ],
+                type: "object",
+              },
+              {
+                additionalProperties: false,
+                properties: {
+                  arxivId: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  arxivVersion: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  authors: {
+                    items: {
+                      type: "string",
+                    },
+                    type: "array",
+                  },
+                  documentId: {
+                    anyOf: [
+                      {
+                        pattern: "^[0-9a-f]{64}$",
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  doi: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  excerpt: {
+                    type: "string",
+                  },
+                  id: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  status: {
+                    const: "unverified",
+                    type: "string",
+                  },
+                  title: {
+                    type: "string",
+                  },
+                  year: {
+                    anyOf: [
+                      {
+                        type: "integer",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                },
+                required: [
+                  "id",
+                  "status",
+                  "excerpt",
+                  "documentId",
+                  "title",
+                  "authors",
+                  "year",
+                  "doi",
+                  "arxivId",
+                  "arxivVersion",
+                ],
+                type: "object",
+              },
+            ],
+          },
+          type: "array",
+        },
+        closedBlocks: {
+          items: {
+            type: "string",
+          },
+          type: "array",
+        },
+        done: {
+          type: "boolean",
+        },
+        error: {
+          additionalProperties: false,
+          properties: {
+            code: {
+              minLength: 1,
+              type: "string",
+            },
+          },
+          required: ["code"],
+          type: "object",
+        },
+        messageId: {
+          minLength: 1,
+          type: "string",
+        },
+        sessionId: {
+          minLength: 1,
+          type: "string",
+        },
+        status: {
+          anyOf: [
+            {
+              const: "streaming",
+              type: "string",
+            },
+            {
+              const: "completed",
+              type: "string",
+            },
+            {
+              const: "cancelled",
+              type: "string",
+            },
+            {
+              const: "failed",
+              type: "string",
+            },
+          ],
+        },
+        unclosedTail: {
+          type: "string",
+        },
+      },
+      required: [
+        "sessionId",
+        "messageId",
+        "closedBlocks",
+        "unclosedTail",
+        "citations",
+        "status",
+        "done",
+      ],
+      type: "object",
+    },
+  },
+  {
+    kind: "command",
+    channel: "qa.listSessions",
+    idempotent: true,
+    transport: "invoke",
+    request: {
+      additionalProperties: false,
+      properties: {
+        documentId: {
+          pattern: "^[0-9a-f]{64}$",
+          type: "string",
+        },
+      },
+      required: ["documentId"],
+      type: "object",
+    },
+    response: {
+      items: {
+        additionalProperties: false,
+        properties: {
+          createdAt: {
+            pattern:
+              "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$",
+            type: "string",
+          },
+          documentId: {
+            pattern: "^[0-9a-f]{64}$",
+            type: "string",
+          },
+          id: {
+            minLength: 1,
+            type: "string",
+          },
+          updatedAt: {
+            pattern:
+              "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$",
+            type: "string",
+          },
+        },
+        required: ["id", "documentId", "createdAt", "updatedAt"],
+        type: "object",
+      },
+      type: "array",
+    },
+  },
+  {
+    kind: "event",
+    channel: "qa.onAnswerDelta",
+    payload: {
+      additionalProperties: false,
+      properties: {
+        citations: {
+          items: {
+            anyOf: [
+              {
+                additionalProperties: false,
+                properties: {
+                  arxivId: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  arxivVersion: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  authors: {
+                    items: {
+                      type: "string",
+                    },
+                    type: "array",
+                  },
+                  blockId: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  documentId: {
+                    pattern: "^[0-9a-f]{64}$",
+                    type: "string",
+                  },
+                  doi: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  excerpt: {
+                    type: "string",
+                  },
+                  id: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  page: {
+                    minimum: 1,
+                    type: "integer",
+                  },
+                  revisionId: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  status: {
+                    const: "located",
+                    type: "string",
+                  },
+                  title: {
+                    type: "string",
+                  },
+                  year: {
+                    anyOf: [
+                      {
+                        type: "integer",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                },
+                required: [
+                  "id",
+                  "status",
+                  "documentId",
+                  "revisionId",
+                  "page",
+                  "blockId",
+                  "excerpt",
+                  "title",
+                  "authors",
+                  "year",
+                  "doi",
+                  "arxivId",
+                  "arxivVersion",
+                ],
+                type: "object",
+              },
+              {
+                additionalProperties: false,
+                properties: {
+                  arxivId: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  arxivVersion: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  authors: {
+                    items: {
+                      type: "string",
+                    },
+                    type: "array",
+                  },
+                  documentId: {
+                    anyOf: [
+                      {
+                        pattern: "^[0-9a-f]{64}$",
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  doi: {
+                    anyOf: [
+                      {
+                        type: "string",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                  excerpt: {
+                    type: "string",
+                  },
+                  id: {
+                    minLength: 1,
+                    type: "string",
+                  },
+                  status: {
+                    const: "unverified",
+                    type: "string",
+                  },
+                  title: {
+                    type: "string",
+                  },
+                  year: {
+                    anyOf: [
+                      {
+                        type: "integer",
+                      },
+                      {
+                        type: "null",
+                      },
+                    ],
+                  },
+                },
+                required: [
+                  "id",
+                  "status",
+                  "excerpt",
+                  "documentId",
+                  "title",
+                  "authors",
+                  "year",
+                  "doi",
+                  "arxivId",
+                  "arxivVersion",
+                ],
+                type: "object",
+              },
+            ],
+          },
+          type: "array",
+        },
+        closedBlocks: {
+          items: {
+            type: "string",
+          },
+          type: "array",
+        },
+        done: {
+          type: "boolean",
+        },
+        error: {
+          additionalProperties: false,
+          properties: {
+            code: {
+              minLength: 1,
+              type: "string",
+            },
+          },
+          required: ["code"],
+          type: "object",
+        },
+        messageId: {
+          minLength: 1,
+          type: "string",
+        },
+        sessionId: {
+          minLength: 1,
+          type: "string",
+        },
+        status: {
+          anyOf: [
+            {
+              const: "streaming",
+              type: "string",
+            },
+            {
+              const: "completed",
+              type: "string",
+            },
+            {
+              const: "cancelled",
+              type: "string",
+            },
+            {
+              const: "failed",
+              type: "string",
+            },
+          ],
+        },
+        unclosedTail: {
+          type: "string",
+        },
+      },
+      required: [
+        "sessionId",
+        "messageId",
+        "closedBlocks",
+        "unclosedTail",
+        "citations",
+        "status",
+        "done",
+      ],
       type: "object",
     },
   },

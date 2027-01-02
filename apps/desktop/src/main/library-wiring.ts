@@ -13,7 +13,14 @@ import { createLibraryMain, type LibraryMain } from "@oi/feature-library/main";
 import { settingsMigrationsDirectory } from "@oi/feature-settings/main";
 import type { MigrationSource } from "@oi/platform-node";
 
+import { attachM5Handlers, type OpenDocumentSession } from "./m5-wiring.js";
 import { createMarkdownFileEvents } from "./markdown-events.js";
+import { exportOpenNotes } from "./notes-export.js";
+import { exportNotesEvent, notesExportMenuEntry } from "./notes-menu.js";
+import { bindNotesReanchor } from "./notes-reanchor.js";
+import { createNotesHost, type NotesHost } from "./notes-wiring.js";
+import { createQaHost } from "./qa-wiring.js";
+import { sidePanelMenuEntry } from "./side-panel-menu.js";
 import {
   attachTermsHandlers,
   createTermsHost,
@@ -102,20 +109,31 @@ export function startLibrary(
     egress === undefined ? {} : { egress },
   );
   const terms = main.storage === null ? null : createTermsHost(main.storage);
+  const notes = createNotesHost({ dataRoot, storage: main.storage });
+  const qa = createQaHost({ storage: main.storage, main, egress });
+  const openDocument: OpenDocumentSession = { documentId: undefined };
+  bindNotesReanchor(pipeline.ingest.adopter, notes);
   app.on("will-quit", () => {
+    notes.close();
+    qa.close();
     terms?.close();
     pipeline.close();
     markdown.closeHost();
     main.close();
   });
-  const installed = installApplicationMenu(epoch);
+  const installed = installApplicationMenu(epoch, { notes, openDocument });
   void installed.ready.catch(() => undefined);
-  const commands = attachTermsHandlers(
-    withReadingPipeline(
-      hostCommands(main, markdown, events, diagnostics, egress),
-      pipeline,
+  const commands = attachM5Handlers(
+    attachTermsHandlers(
+      withReadingPipeline(
+        hostCommands(main, markdown, events, diagnostics, egress),
+        pipeline,
+      ),
+      terms,
     ),
-    terms,
+    notes,
+    qa,
+    openDocument,
   );
   if (epoch === undefined) return commands;
   return withViewMenu(commands, epoch, installed.gate);
@@ -258,7 +276,15 @@ type InstalledMenu = {
   readonly descriptions: readonly ViewSlotDescription[];
 };
 
-function installApplicationMenu(epoch?: ViewMenuEpoch): {
+type M5Menu = {
+  readonly notes: NotesHost;
+  readonly openDocument: OpenDocumentSession;
+};
+
+function installApplicationMenu(
+  epoch?: ViewMenuEpoch,
+  m5?: M5Menu,
+): {
   readonly ready: Promise<void>;
   readonly gate: ViewMenuCandidateGate;
 } {
@@ -270,7 +296,7 @@ function installApplicationMenu(epoch?: ViewMenuEpoch): {
     replace(descriptions, shape) {
       const owner = held.gate;
       if (owner === null) return;
-      const menu = buildMenu(descriptions, owner, shape);
+      const menu = buildMenu(descriptions, owner, shape, m5);
       held.current = { menu, descriptions };
       Menu.setApplicationMenu(menu);
     },
@@ -352,10 +378,11 @@ function buildMenu(
   descriptions: readonly ViewSlotDescription[],
   gate: ViewMenuGate,
   shape: ViewShape,
+  m5?: M5Menu,
 ): Menu {
   return Menu.buildFromTemplate(
     applicationMenuTemplate(platform).map((entry) =>
-      toMenuItem(entry, descriptions, gate, shape),
+      toMenuItem(entry, descriptions, gate, shape, m5),
     ),
   );
 }
@@ -365,12 +392,13 @@ function toMenuItem(
   descriptions: readonly ViewSlotDescription[],
   gate: ViewMenuGate,
   shape: ViewShape,
+  m5?: M5Menu,
 ): MenuItemConstructorOptions {
-  if ("role" in entry) return roleMenu(entry, descriptions, gate, shape);
+  if ("role" in entry) return roleMenu(entry, descriptions, gate, shape, m5);
   return {
     label: entry.label,
     submenu: entry.items.map((item) =>
-      menuEntry(item, descriptions, gate, shape),
+      menuEntry(item, descriptions, gate, shape, m5),
     ),
   };
 }
@@ -380,9 +408,10 @@ function roleMenu(
   descriptions: readonly ViewSlotDescription[],
   gate: ViewMenuGate,
   shape: ViewShape,
+  m5?: M5Menu,
 ): MenuItemConstructorOptions {
   if (entry.role !== "appMenu") return { role: entry.role };
-  return macApplicationMenu(entry.items, descriptions, gate, shape);
+  return macApplicationMenu(entry.items, descriptions, gate, shape, m5);
 }
 
 function macApplicationMenu(
@@ -390,11 +419,12 @@ function macApplicationMenu(
   descriptions: readonly ViewSlotDescription[],
   gate: ViewMenuGate,
   shape: ViewShape,
+  m5?: M5Menu,
 ): MenuItemConstructorOptions {
   return {
     label: applicationLabel(),
     submenu: [
-      ...items.map((item) => menuEntry(item, descriptions, gate, shape)),
+      ...items.map((item) => menuEntry(item, descriptions, gate, shape, m5)),
       { type: "separator" },
       { role: "services" },
       { type: "separator" },
@@ -421,9 +451,23 @@ function menuEntry(
   descriptions: readonly ViewSlotDescription[],
   gate: ViewMenuGate,
   shape: ViewShape,
+  m5?: M5Menu,
 ): MenuItemConstructorOptions {
+  if (item.event === exportNotesEvent) {
+    return notesExportMenuEntry(item, shape, () => {
+      if (m5 === undefined) {
+        return;
+      }
+      void exportOpenNotes(m5.notes, m5.openDocument);
+    });
+  }
   if (item.event === viewTermsEvent) {
     return termsMenuEntry(item, shape, (event) => {
+      void dispatchMenu(event);
+    });
+  }
+  if (item.event === "oi-view-notes" || item.event === "oi-view-qa") {
+    return sidePanelMenuEntry(item, shape, (event) => {
       void dispatchMenu(event);
     });
   }
@@ -561,6 +605,8 @@ export function commandMap(
       reading.getProgressPage(asGetProgress(payload)),
     "library.setProgressPage": (payload) =>
       reading.setProgressPage(asSetProgress(payload)),
+    "library.getBibliographicRecords": (payload) =>
+      handlers.getBibliographicRecords(asBibliographic(payload)),
   };
   return new Map(
     libraryCommandChannels.map((channel) => [channel, bound[channel]]),
@@ -610,6 +656,14 @@ function asSetProgress(
   payload: unknown,
 ): Parameters<LibraryMain["reading"]["setProgressPage"]>[0] {
   return payload as Parameters<LibraryMain["reading"]["setProgressPage"]>[0];
+}
+
+function asBibliographic(
+  payload: unknown,
+): Parameters<LibraryMain["handlers"]["getBibliographicRecords"]>[0] {
+  return payload as Parameters<
+    LibraryMain["handlers"]["getBibliographicRecords"]
+  >[0];
 }
 
 function importDropped(

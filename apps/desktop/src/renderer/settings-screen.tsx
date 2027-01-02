@@ -23,9 +23,27 @@ export function SettingsScreen(props: {
   readonly egress: EgressSettingsClient;
   readonly diagnostics: DiagnosticsClient;
   readonly onAiSaved?: (() => void) | undefined;
+  readonly focusQa?: boolean | undefined;
   readonly onClose: () => void;
 }): ReactElement {
   const [group, setGroup] = useState<SettingsGroup>("service");
+  useEffect(() => {
+    if (props.focusQa !== true) {
+      return;
+    }
+    setGroup("service");
+    const frame = window.requestAnimationFrame(() => {
+      const section = document.getElementById("settings-ai-qa");
+      section?.scrollIntoView({ block: "center" });
+      const field = section?.querySelector("input, textarea, select, button");
+      if (field instanceof HTMLElement) {
+        field.focus();
+      }
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+    };
+  }, [props.focusQa]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       if (event.key !== "Escape" || event.defaultPrevented) {

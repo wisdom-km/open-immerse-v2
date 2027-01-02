@@ -170,6 +170,19 @@ it("does not show the empty destination copy when the list read fails", async ()
   expect(screen.queryByText("还没有服务商收到过数据")).toBeNull();
 });
 
+it("shows qa context on the privacy destinations list", async () => {
+  renderPrivacy({
+    listDestinations: () =>
+      Promise.resolve({ ok: true as const, value: [qaVendor()] }),
+  });
+  fireEvent.click(screen.getByRole("button", { name: "隐私与数据" }));
+  const row = await screen.findByText("问答");
+  const item = row.closest("li");
+  expect(item?.textContent).toContain("问答");
+  expect(item?.textContent).toContain("问答上下文");
+  expect(item?.textContent).toContain("已同意");
+});
+
 it("shows term-extraction consent and withdraws it from 数据去向", async () => {
   const withdraw = vi.fn((vendorId: string) =>
     Promise.resolve({ ok: true as const, value: { vendorId } }),
@@ -233,6 +246,21 @@ function grantedVendor(): EgressDestination {
         id: "multimodal",
         name: "页面识别",
         sends: ["rendered_page_image"],
+        status: "granted",
+      },
+    ],
+  };
+}
+
+function qaVendor(): EgressDestination {
+  return {
+    vendorId: "acme",
+    providerName: "Acme",
+    capabilities: [
+      {
+        id: "qa",
+        name: "问答",
+        sends: ["qa_context"],
         status: "granted",
       },
     ],

@@ -181,27 +181,20 @@ export type OiError<Channel extends string> =
                     | "sender_rejected"
                     | "invalid_payload"
                     | "handler_threw"
-                : Channel extends "library.getProgressPage"
+                : Channel extends "library.getBibliographicRecords"
                   ?
                       | "not_found"
-                      | "rejected"
                       | "sender_rejected"
                       | "invalid_payload"
                       | "handler_threw"
-                  : Channel extends "library.import"
+                  : Channel extends "library.getProgressPage"
                     ?
-                        | "cancelled"
-                        | "not_pdf"
-                        | "hash_mismatch"
-                        | "not_markdown"
                         | "not_found"
-                        | "permission_denied"
-                        | "decode_failed"
-                        | "too_large"
+                        | "rejected"
                         | "sender_rejected"
                         | "invalid_payload"
                         | "handler_threw"
-                    : Channel extends "library.importDropped"
+                    : Channel extends "library.import"
                       ?
                           | "cancelled"
                           | "not_pdf"
@@ -214,281 +207,372 @@ export type OiError<Channel extends string> =
                           | "sender_rejected"
                           | "invalid_payload"
                           | "handler_threw"
-                      : Channel extends "library.list"
+                      : Channel extends "library.importDropped"
                         ?
+                            | "cancelled"
+                            | "not_pdf"
+                            | "hash_mismatch"
+                            | "not_markdown"
+                            | "not_found"
+                            | "permission_denied"
+                            | "decode_failed"
+                            | "too_large"
                             | "sender_rejected"
                             | "invalid_payload"
                             | "handler_threw"
-                        : Channel extends "library.relocate"
+                        : Channel extends "library.list"
                           ?
-                              | "not_found"
-                              | "cancelled"
-                              | "not_pdf"
-                              | "hash_mismatch"
                               | "sender_rejected"
                               | "invalid_payload"
                               | "handler_threw"
-                          : Channel extends "library.revokeReadingAsset"
+                          : Channel extends "library.relocate"
                             ?
-                                | "rejected"
+                                | "not_found"
+                                | "cancelled"
+                                | "not_pdf"
+                                | "hash_mismatch"
                                 | "sender_rejected"
                                 | "invalid_payload"
                                 | "handler_threw"
-                            : Channel extends "library.setProgressPage"
+                            : Channel extends "library.revokeReadingAsset"
                               ?
-                                  | "not_found"
                                   | "rejected"
                                   | "sender_rejected"
                                   | "invalid_payload"
                                   | "handler_threw"
-                              : Channel extends "markdown.close"
+                              : Channel extends "library.setProgressPage"
                                 ?
                                     | "not_found"
+                                    | "rejected"
                                     | "sender_rejected"
                                     | "invalid_payload"
                                     | "handler_threw"
-                                : Channel extends "markdown.getCapabilities"
+                                : Channel extends "markdown.close"
                                   ?
+                                      | "not_found"
                                       | "sender_rejected"
                                       | "invalid_payload"
                                       | "handler_threw"
-                                  : Channel extends "markdown.listRecent"
+                                  : Channel extends "markdown.getCapabilities"
                                     ?
                                         | "sender_rejected"
                                         | "invalid_payload"
                                         | "handler_threw"
-                                    : Channel extends "markdown.openExternal"
+                                    : Channel extends "markdown.listRecent"
                                       ?
-                                          | "rejected"
                                           | "sender_rejected"
                                           | "invalid_payload"
                                           | "handler_threw"
-                                      : Channel extends "markdown.openFile"
+                                      : Channel extends "markdown.openExternal"
                                         ?
-                                            | "not_found"
-                                            | "not_markdown"
-                                            | "permission_denied"
-                                            | "decode_failed"
-                                            | "too_large"
-                                            | "cancelled"
+                                            | "rejected"
                                             | "sender_rejected"
                                             | "invalid_payload"
                                             | "handler_threw"
-                                        : Channel extends "markdown.openFileDropped"
+                                        : Channel extends "markdown.openFile"
                                           ?
                                               | "not_found"
                                               | "not_markdown"
                                               | "permission_denied"
                                               | "decode_failed"
                                               | "too_large"
+                                              | "cancelled"
                                               | "sender_rejected"
                                               | "invalid_payload"
                                               | "handler_threw"
-                                          : Channel extends "markdown.readFile"
+                                          : Channel extends "markdown.openFileDropped"
                                             ?
                                                 | "not_found"
+                                                | "not_markdown"
                                                 | "permission_denied"
                                                 | "decode_failed"
                                                 | "too_large"
                                                 | "sender_rejected"
                                                 | "invalid_payload"
                                                 | "handler_threw"
-                                            : Channel extends "markdown.removeRecent"
+                                            : Channel extends "markdown.readFile"
                                               ?
                                                   | "not_found"
+                                                  | "permission_denied"
+                                                  | "decode_failed"
+                                                  | "too_large"
                                                   | "sender_rejected"
                                                   | "invalid_payload"
                                                   | "handler_threw"
-                                              : Channel extends "markdown.revealInFolder"
+                                              : Channel extends "markdown.removeRecent"
                                                 ?
                                                     | "not_found"
                                                     | "sender_rejected"
                                                     | "invalid_payload"
                                                     | "handler_threw"
-                                                : Channel extends "markdown.revealRecentInFolder"
+                                                : Channel extends "markdown.revealInFolder"
                                                   ?
                                                       | "not_found"
                                                       | "sender_rejected"
                                                       | "invalid_payload"
                                                       | "handler_threw"
-                                                  : Channel extends "parsing.getParseCapabilities"
+                                                  : Channel extends "markdown.revealRecentInFolder"
                                                     ?
-                                                        | "storage_corrupt"
-                                                        | "secret_unavailable"
+                                                        | "not_found"
                                                         | "sender_rejected"
                                                         | "invalid_payload"
                                                         | "handler_threw"
-                                                    : Channel extends "pdfExtract.submitPageExtract"
+                                                    : Channel extends "notes.create"
                                                       ?
                                                           | "not_found"
-                                                          | "rejected"
-                                                          | "unknown_request"
                                                           | "sender_rejected"
                                                           | "invalid_payload"
                                                           | "handler_threw"
-                                                      : Channel extends "settings.answerEgressConsent"
+                                                      : Channel extends "notes.delete"
                                                         ?
-                                                            | "unknown_request"
+                                                            | "not_found"
                                                             | "sender_rejected"
                                                             | "invalid_payload"
                                                             | "handler_threw"
-                                                        : Channel extends "settings.getAiServiceStatus"
+                                                        : Channel extends "notes.exportMarkdown"
                                                           ?
-                                                              | "storage_corrupt"
-                                                              | "secret_unavailable"
+                                                              | "not_found"
                                                               | "sender_rejected"
                                                               | "invalid_payload"
                                                               | "handler_threw"
-                                                          : Channel extends "settings.getEgressPromptEnabled"
+                                                          : Channel extends "notes.getNotesByIds"
                                                             ?
+                                                                | "not_found"
                                                                 | "sender_rejected"
                                                                 | "invalid_payload"
                                                                 | "handler_threw"
-                                                            : Channel extends "settings.getParseServiceStatus"
+                                                            : Channel extends "notes.list"
                                                               ?
-                                                                  | "storage_corrupt"
-                                                                  | "secret_unavailable"
+                                                                  | "not_found"
                                                                   | "sender_rejected"
                                                                   | "invalid_payload"
                                                                   | "handler_threw"
-                                                              : Channel extends "settings.listEgressDestinations"
+                                                              : Channel extends "notes.reanchor"
                                                                 ?
+                                                                    | "not_found"
                                                                     | "sender_rejected"
                                                                     | "invalid_payload"
                                                                     | "handler_threw"
-                                                                : Channel extends "settings.saveAiService"
+                                                                : Channel extends "notes.update"
                                                                   ?
-                                                                      | "storage_corrupt"
-                                                                      | "secret_unavailable"
+                                                                      | "not_found"
                                                                       | "sender_rejected"
                                                                       | "invalid_payload"
                                                                       | "handler_threw"
-                                                                      | "save_failed"
-                                                                  : Channel extends "settings.saveParseService"
+                                                                  : Channel extends "parsing.getParseCapabilities"
                                                                     ?
                                                                         | "storage_corrupt"
                                                                         | "secret_unavailable"
                                                                         | "sender_rejected"
                                                                         | "invalid_payload"
                                                                         | "handler_threw"
-                                                                        | "save_failed"
-                                                                    : Channel extends "settings.setEgressPromptEnabled"
+                                                                    : Channel extends "pdfExtract.submitPageExtract"
                                                                       ?
+                                                                          | "not_found"
+                                                                          | "rejected"
+                                                                          | "unknown_request"
                                                                           | "sender_rejected"
                                                                           | "invalid_payload"
                                                                           | "handler_threw"
-                                                                      : Channel extends "settings.withdrawEgressConsent"
+                                                                      : Channel extends "qa.ask"
                                                                         ?
-                                                                            | "consent_not_granted"
+                                                                            | "not_found"
+                                                                            | "provider_not_configured"
+                                                                            | "budget_exhausted"
+                                                                            | "budget_cap_unset"
+                                                                            | "consent_required"
+                                                                            | "egress_refused"
+                                                                            | "cancelled"
                                                                             | "sender_rejected"
                                                                             | "invalid_payload"
                                                                             | "handler_threw"
-                                                                        : Channel extends "shell.reportViewMenu"
+                                                                        : Channel extends "qa.cancel"
                                                                           ?
-                                                                              | "rejected"
+                                                                              | "not_found"
                                                                               | "sender_rejected"
                                                                               | "invalid_payload"
                                                                               | "handler_threw"
-                                                                          : Channel extends "terms.addGlossaryEntry"
+                                                                          : Channel extends "qa.getSession"
                                                                             ?
+                                                                                | "not_found"
                                                                                 | "sender_rejected"
                                                                                 | "invalid_payload"
                                                                                 | "handler_threw"
-                                                                            : Channel extends "terms.answerExtractionConsent"
+                                                                            : Channel extends "qa.getSnapshot"
                                                                               ?
                                                                                   | "not_found"
-                                                                                  | "provider_not_configured"
-                                                                                  | "budget_exhausted"
-                                                                                  | "budget_cap_unset"
-                                                                                  | "consent_required"
-                                                                                  | "egress_refused"
                                                                                   | "sender_rejected"
                                                                                   | "invalid_payload"
                                                                                   | "handler_threw"
-                                                                              : Channel extends "terms.cancelExtraction"
+                                                                              : Channel extends "qa.listSessions"
                                                                                 ?
                                                                                     | "not_found"
                                                                                     | "sender_rejected"
                                                                                     | "invalid_payload"
                                                                                     | "handler_threw"
-                                                                                : Channel extends "terms.deleteGlossaryEntry"
+                                                                                : Channel extends "settings.answerEgressConsent"
                                                                                   ?
-                                                                                      | "not_found"
+                                                                                      | "unknown_request"
                                                                                       | "sender_rejected"
                                                                                       | "invalid_payload"
                                                                                       | "handler_threw"
-                                                                                  : Channel extends "terms.get"
+                                                                                  : Channel extends "settings.getAiServiceStatus"
                                                                                     ?
-                                                                                        | "not_found"
+                                                                                        | "storage_corrupt"
+                                                                                        | "secret_unavailable"
                                                                                         | "sender_rejected"
                                                                                         | "invalid_payload"
                                                                                         | "handler_threw"
-                                                                                    : Channel extends "terms.listGlossary"
+                                                                                    : Channel extends "settings.getEgressPromptEnabled"
                                                                                       ?
-                                                                                          | "not_found"
                                                                                           | "sender_rejected"
                                                                                           | "invalid_payload"
                                                                                           | "handler_threw"
-                                                                                      : Channel extends "terms.retry"
+                                                                                      : Channel extends "settings.getParseServiceStatus"
                                                                                         ?
-                                                                                            | "not_found"
-                                                                                            | "provider_not_configured"
-                                                                                            | "budget_exhausted"
-                                                                                            | "budget_cap_unset"
-                                                                                            | "consent_required"
-                                                                                            | "egress_refused"
+                                                                                            | "storage_corrupt"
+                                                                                            | "secret_unavailable"
                                                                                             | "sender_rejected"
                                                                                             | "invalid_payload"
                                                                                             | "handler_threw"
-                                                                                        : Channel extends "terms.updateGlossaryEntry"
+                                                                                        : Channel extends "settings.listEgressDestinations"
                                                                                           ?
-                                                                                              | "not_found"
                                                                                               | "sender_rejected"
                                                                                               | "invalid_payload"
                                                                                               | "handler_threw"
-                                                                                          : Channel extends "translation.cancelDocument"
+                                                                                          : Channel extends "settings.saveAiService"
                                                                                             ?
-                                                                                                | "not_found"
+                                                                                                | "storage_corrupt"
+                                                                                                | "secret_unavailable"
                                                                                                 | "sender_rejected"
                                                                                                 | "invalid_payload"
                                                                                                 | "handler_threw"
-                                                                                            : Channel extends "translation.getBlocks"
+                                                                                                | "save_failed"
+                                                                                            : Channel extends "settings.saveParseService"
                                                                                               ?
-                                                                                                  | "not_found"
-                                                                                                  | "revision_stale"
-                                                                                                  | "rejected"
+                                                                                                  | "storage_corrupt"
+                                                                                                  | "secret_unavailable"
                                                                                                   | "sender_rejected"
                                                                                                   | "invalid_payload"
                                                                                                   | "handler_threw"
-                                                                                              : Channel extends "translation.retranslateBlock"
+                                                                                                  | "save_failed"
+                                                                                              : Channel extends "settings.setEgressPromptEnabled"
                                                                                                 ?
-                                                                                                    | "not_found"
-                                                                                                    | "provider_not_configured"
-                                                                                                    | "budget_exhausted"
-                                                                                                    | "budget_cap_unset"
-                                                                                                    | "consent_required"
-                                                                                                    | "egress_refused"
-                                                                                                    | "revision_stale"
-                                                                                                    | "block_not_translatable"
-                                                                                                    | "already_retranslating"
-                                                                                                    | "cancelled"
-                                                                                                    | "rejected"
                                                                                                     | "sender_rejected"
                                                                                                     | "invalid_payload"
                                                                                                     | "handler_threw"
-                                                                                                : Channel extends "translation.startDocument"
+                                                                                                : Channel extends "settings.withdrawEgressConsent"
                                                                                                   ?
-                                                                                                      | "not_found"
-                                                                                                      | "provider_not_configured"
-                                                                                                      | "budget_exhausted"
-                                                                                                      | "budget_cap_unset"
-                                                                                                      | "consent_required"
-                                                                                                      | "egress_refused"
-                                                                                                      | "revision_stale"
+                                                                                                      | "consent_not_granted"
                                                                                                       | "sender_rejected"
                                                                                                       | "invalid_payload"
                                                                                                       | "handler_threw"
-                                                                                                  : never;
+                                                                                                  : Channel extends "shell.reportViewMenu"
+                                                                                                    ?
+                                                                                                        | "rejected"
+                                                                                                        | "sender_rejected"
+                                                                                                        | "invalid_payload"
+                                                                                                        | "handler_threw"
+                                                                                                    : Channel extends "terms.addGlossaryEntry"
+                                                                                                      ?
+                                                                                                          | "sender_rejected"
+                                                                                                          | "invalid_payload"
+                                                                                                          | "handler_threw"
+                                                                                                      : Channel extends "terms.answerExtractionConsent"
+                                                                                                        ?
+                                                                                                            | "not_found"
+                                                                                                            | "provider_not_configured"
+                                                                                                            | "budget_exhausted"
+                                                                                                            | "budget_cap_unset"
+                                                                                                            | "consent_required"
+                                                                                                            | "egress_refused"
+                                                                                                            | "sender_rejected"
+                                                                                                            | "invalid_payload"
+                                                                                                            | "handler_threw"
+                                                                                                        : Channel extends "terms.cancelExtraction"
+                                                                                                          ?
+                                                                                                              | "not_found"
+                                                                                                              | "sender_rejected"
+                                                                                                              | "invalid_payload"
+                                                                                                              | "handler_threw"
+                                                                                                          : Channel extends "terms.deleteGlossaryEntry"
+                                                                                                            ?
+                                                                                                                | "not_found"
+                                                                                                                | "sender_rejected"
+                                                                                                                | "invalid_payload"
+                                                                                                                | "handler_threw"
+                                                                                                            : Channel extends "terms.get"
+                                                                                                              ?
+                                                                                                                  | "not_found"
+                                                                                                                  | "sender_rejected"
+                                                                                                                  | "invalid_payload"
+                                                                                                                  | "handler_threw"
+                                                                                                              : Channel extends "terms.listGlossary"
+                                                                                                                ?
+                                                                                                                    | "not_found"
+                                                                                                                    | "sender_rejected"
+                                                                                                                    | "invalid_payload"
+                                                                                                                    | "handler_threw"
+                                                                                                                : Channel extends "terms.retry"
+                                                                                                                  ?
+                                                                                                                      | "not_found"
+                                                                                                                      | "provider_not_configured"
+                                                                                                                      | "budget_exhausted"
+                                                                                                                      | "budget_cap_unset"
+                                                                                                                      | "consent_required"
+                                                                                                                      | "egress_refused"
+                                                                                                                      | "sender_rejected"
+                                                                                                                      | "invalid_payload"
+                                                                                                                      | "handler_threw"
+                                                                                                                  : Channel extends "terms.updateGlossaryEntry"
+                                                                                                                    ?
+                                                                                                                        | "not_found"
+                                                                                                                        | "sender_rejected"
+                                                                                                                        | "invalid_payload"
+                                                                                                                        | "handler_threw"
+                                                                                                                    : Channel extends "translation.cancelDocument"
+                                                                                                                      ?
+                                                                                                                          | "not_found"
+                                                                                                                          | "sender_rejected"
+                                                                                                                          | "invalid_payload"
+                                                                                                                          | "handler_threw"
+                                                                                                                      : Channel extends "translation.getBlocks"
+                                                                                                                        ?
+                                                                                                                            | "not_found"
+                                                                                                                            | "revision_stale"
+                                                                                                                            | "rejected"
+                                                                                                                            | "sender_rejected"
+                                                                                                                            | "invalid_payload"
+                                                                                                                            | "handler_threw"
+                                                                                                                        : Channel extends "translation.retranslateBlock"
+                                                                                                                          ?
+                                                                                                                              | "not_found"
+                                                                                                                              | "provider_not_configured"
+                                                                                                                              | "budget_exhausted"
+                                                                                                                              | "budget_cap_unset"
+                                                                                                                              | "consent_required"
+                                                                                                                              | "egress_refused"
+                                                                                                                              | "revision_stale"
+                                                                                                                              | "block_not_translatable"
+                                                                                                                              | "already_retranslating"
+                                                                                                                              | "cancelled"
+                                                                                                                              | "rejected"
+                                                                                                                              | "sender_rejected"
+                                                                                                                              | "invalid_payload"
+                                                                                                                              | "handler_threw"
+                                                                                                                          : Channel extends "translation.startDocument"
+                                                                                                                            ?
+                                                                                                                                | "not_found"
+                                                                                                                                | "provider_not_configured"
+                                                                                                                                | "budget_exhausted"
+                                                                                                                                | "budget_cap_unset"
+                                                                                                                                | "consent_required"
+                                                                                                                                | "egress_refused"
+                                                                                                                                | "revision_stale"
+                                                                                                                                | "sender_rejected"
+                                                                                                                                | "invalid_payload"
+                                                                                                                                | "handler_threw"
+                                                                                                                            : never;
 
 declare global {
   interface Window {
@@ -586,6 +670,28 @@ declare global {
                 readonly code: "rejected";
                 readonly retryable: false;
               } & Readonly<{ id: string }>)
+            | { readonly code: "sender_rejected"; readonly retryable: false }
+            | { readonly code: "invalid_payload"; readonly retryable: false }
+            | { readonly code: "handler_threw"; readonly retryable: true }
+          >
+        >;
+        /** idempotent: true */
+        getBibliographicRecords(
+          input: Readonly<{ documentIds: readonly string[] }>,
+        ): Promise<
+          Result<
+            Readonly<
+              readonly Readonly<{
+                arxivId: string | null;
+                arxivVersion: string | null;
+                authors: readonly string[];
+                documentId: string;
+                doi: string | null;
+                title: string;
+                year: number | null;
+              }>[]
+            >,
+            | { readonly code: "not_found"; readonly retryable: false }
             | { readonly code: "sender_rejected"; readonly retryable: false }
             | { readonly code: "invalid_payload"; readonly retryable: false }
             | { readonly code: "handler_threw"; readonly retryable: true }
@@ -993,6 +1099,254 @@ declare global {
           >
         >;
       };
+      readonly notes: {
+        /** idempotent: false */
+        create(
+          input: Readonly<{
+            anchor: Readonly<{
+              bbox: Readonly<{
+                height: number;
+                width: number;
+                x: number;
+                y: number;
+              }> | null;
+              blockId: string | null;
+              documentId: string;
+              page: number;
+              quote: Readonly<{
+                exact: string;
+                prefix?: string;
+                suffix?: string;
+              }>;
+              revisionId: string;
+              sourceTextHash: string | null;
+            }>;
+            body: string;
+            documentId: string;
+            quote: string;
+            tags: readonly string[];
+          }>,
+        ): Promise<
+          Result<
+            Readonly<{
+              anchor: Readonly<{
+                bbox: Readonly<{
+                  height: number;
+                  width: number;
+                  x: number;
+                  y: number;
+                }> | null;
+                blockId: string | null;
+                documentId: string;
+                page: number;
+                quote: Readonly<{
+                  exact: string;
+                  prefix?: string;
+                  suffix?: string;
+                }>;
+                revisionId: string;
+                sourceTextHash: string | null;
+              }>;
+              anchorStatus: "anchored" | "needs_reanchor";
+              body: string;
+              createdAt: string;
+              documentId: string;
+              id: string;
+              quote: string;
+              tags: readonly string[];
+              updatedAt: string;
+            }>,
+            | { readonly code: "not_found"; readonly retryable: false }
+            | { readonly code: "sender_rejected"; readonly retryable: false }
+            | { readonly code: "invalid_payload"; readonly retryable: false }
+            | { readonly code: "handler_threw"; readonly retryable: true }
+          >
+        >;
+        /** idempotent: false */
+        delete(
+          input: Readonly<{ id: string }>,
+        ): Promise<
+          Result<
+            Readonly<{ id: string }>,
+            | { readonly code: "not_found"; readonly retryable: false }
+            | { readonly code: "sender_rejected"; readonly retryable: false }
+            | { readonly code: "invalid_payload"; readonly retryable: false }
+            | { readonly code: "handler_threw"; readonly retryable: true }
+          >
+        >;
+        /** idempotent: true */
+        exportMarkdown(
+          input: Readonly<{ documentId: string }>,
+        ): Promise<
+          Result<
+            Readonly<{ markdown: string }>,
+            | { readonly code: "not_found"; readonly retryable: false }
+            | { readonly code: "sender_rejected"; readonly retryable: false }
+            | { readonly code: "invalid_payload"; readonly retryable: false }
+            | { readonly code: "handler_threw"; readonly retryable: true }
+          >
+        >;
+        /** idempotent: true */
+        getNotesByIds(input: Readonly<{ ids: readonly string[] }>): Promise<
+          Result<
+            Readonly<
+              readonly Readonly<{
+                anchor: Readonly<{
+                  bbox: Readonly<{
+                    height: number;
+                    width: number;
+                    x: number;
+                    y: number;
+                  }> | null;
+                  blockId: string | null;
+                  documentId: string;
+                  page: number;
+                  quote: Readonly<{
+                    exact: string;
+                    prefix?: string;
+                    suffix?: string;
+                  }>;
+                  revisionId: string;
+                  sourceTextHash: string | null;
+                }>;
+                anchorStatus: "anchored" | "needs_reanchor";
+                body: string;
+                createdAt: string;
+                documentId: string;
+                id: string;
+                quote: string;
+                tags: readonly string[];
+                updatedAt: string;
+              }>[]
+            >,
+            | { readonly code: "not_found"; readonly retryable: false }
+            | { readonly code: "sender_rejected"; readonly retryable: false }
+            | { readonly code: "invalid_payload"; readonly retryable: false }
+            | { readonly code: "handler_threw"; readonly retryable: true }
+          >
+        >;
+        /** idempotent: true */
+        list(input: Readonly<{ documentId: string }>): Promise<
+          Result<
+            Readonly<
+              readonly Readonly<{
+                anchor: Readonly<{
+                  bbox: Readonly<{
+                    height: number;
+                    width: number;
+                    x: number;
+                    y: number;
+                  }> | null;
+                  blockId: string | null;
+                  documentId: string;
+                  page: number;
+                  quote: Readonly<{
+                    exact: string;
+                    prefix?: string;
+                    suffix?: string;
+                  }>;
+                  revisionId: string;
+                  sourceTextHash: string | null;
+                }>;
+                anchorStatus: "anchored" | "needs_reanchor";
+                body: string;
+                createdAt: string;
+                documentId: string;
+                id: string;
+                quote: string;
+                tags: readonly string[];
+                updatedAt: string;
+              }>[]
+            >,
+            | { readonly code: "not_found"; readonly retryable: false }
+            | { readonly code: "sender_rejected"; readonly retryable: false }
+            | { readonly code: "invalid_payload"; readonly retryable: false }
+            | { readonly code: "handler_threw"; readonly retryable: true }
+          >
+        >;
+        /** idempotent: false */
+        reanchor(input: Readonly<{ documentId: string }>): Promise<
+          Result<
+            Readonly<{
+              notes: readonly Readonly<{
+                anchor: Readonly<{
+                  bbox: Readonly<{
+                    height: number;
+                    width: number;
+                    x: number;
+                    y: number;
+                  }> | null;
+                  blockId: string | null;
+                  documentId: string;
+                  page: number;
+                  quote: Readonly<{
+                    exact: string;
+                    prefix?: string;
+                    suffix?: string;
+                  }>;
+                  revisionId: string;
+                  sourceTextHash: string | null;
+                }>;
+                anchorStatus: "anchored" | "needs_reanchor";
+                body: string;
+                createdAt: string;
+                documentId: string;
+                id: string;
+                quote: string;
+                tags: readonly string[];
+                updatedAt: string;
+              }>[];
+            }>,
+            | { readonly code: "not_found"; readonly retryable: false }
+            | { readonly code: "sender_rejected"; readonly retryable: false }
+            | { readonly code: "invalid_payload"; readonly retryable: false }
+            | { readonly code: "handler_threw"; readonly retryable: true }
+          >
+        >;
+        /** idempotent: false */
+        update(
+          input: Readonly<{
+            body?: string;
+            id: string;
+            tags?: readonly string[];
+          }>,
+        ): Promise<
+          Result<
+            Readonly<{
+              anchor: Readonly<{
+                bbox: Readonly<{
+                  height: number;
+                  width: number;
+                  x: number;
+                  y: number;
+                }> | null;
+                blockId: string | null;
+                documentId: string;
+                page: number;
+                quote: Readonly<{
+                  exact: string;
+                  prefix?: string;
+                  suffix?: string;
+                }>;
+                revisionId: string;
+                sourceTextHash: string | null;
+              }>;
+              anchorStatus: "anchored" | "needs_reanchor";
+              body: string;
+              createdAt: string;
+              documentId: string;
+              id: string;
+              quote: string;
+              tags: readonly string[];
+              updatedAt: string;
+            }>,
+            | { readonly code: "not_found"; readonly retryable: false }
+            | { readonly code: "sender_rejected"; readonly retryable: false }
+            | { readonly code: "invalid_payload"; readonly retryable: false }
+            | { readonly code: "handler_threw"; readonly retryable: true }
+          >
+        >;
+      };
       readonly parsing: {
         /** idempotent: true */
         getParseCapabilities(
@@ -1084,6 +1438,242 @@ declare global {
             | { readonly code: "handler_threw"; readonly retryable: true }
           >
         >;
+      };
+      readonly qa: {
+        /** idempotent: false */
+        ask(
+          input: Readonly<{
+            context:
+              | Readonly<{
+                  captions: readonly string[];
+                  kind: "text";
+                  text: string;
+                }>
+              | Readonly<{
+                  captions: readonly string[];
+                  crops: readonly Readonly<{
+                    assetId: string;
+                    blockId: string | null;
+                    page: number;
+                  }>[];
+                  kind: "text_and_crops";
+                  text: string;
+                }>;
+            documentId: string;
+            question: string;
+            quote?: Readonly<{
+              bbox: Readonly<{
+                height: number;
+                width: number;
+                x: number;
+                y: number;
+              }> | null;
+              blockId: string | null;
+              documentId: string;
+              page: number;
+              quote: Readonly<{
+                exact: string;
+                prefix?: string;
+                suffix?: string;
+              }>;
+              revisionId: string;
+              sourceTextHash: string | null;
+            }>;
+            sessionId?: string;
+          }>,
+        ): Promise<
+          Result<
+            Readonly<{ jobId: string; messageId: string; sessionId: string }>,
+            | { readonly code: "not_found"; readonly retryable: false }
+            | {
+                readonly code: "provider_not_configured";
+                readonly retryable: false;
+              }
+            | { readonly code: "budget_exhausted"; readonly retryable: false }
+            | { readonly code: "budget_cap_unset"; readonly retryable: false }
+            | { readonly code: "consent_required"; readonly retryable: false }
+            | { readonly code: "egress_refused"; readonly retryable: false }
+            | { readonly code: "cancelled"; readonly retryable: false }
+            | { readonly code: "sender_rejected"; readonly retryable: false }
+            | { readonly code: "invalid_payload"; readonly retryable: false }
+            | { readonly code: "handler_threw"; readonly retryable: true }
+          >
+        >;
+        /** idempotent: true */
+        cancel(
+          input: Readonly<{ jobId: string }>,
+        ): Promise<
+          Result<
+            Readonly<{ jobId: string }>,
+            | { readonly code: "not_found"; readonly retryable: false }
+            | { readonly code: "sender_rejected"; readonly retryable: false }
+            | { readonly code: "invalid_payload"; readonly retryable: false }
+            | { readonly code: "handler_threw"; readonly retryable: true }
+          >
+        >;
+        /** idempotent: true */
+        getSession(input: Readonly<{ sessionId: string }>): Promise<
+          Result<
+            Readonly<{
+              messages: readonly Readonly<{
+                citations: readonly (
+                  | Readonly<{
+                      arxivId: string | null;
+                      arxivVersion: string | null;
+                      authors: readonly string[];
+                      blockId: string;
+                      documentId: string;
+                      doi: string | null;
+                      excerpt: string;
+                      id: string;
+                      page: number;
+                      revisionId: string;
+                      status: "located";
+                      title: string;
+                      year: number | null;
+                    }>
+                  | Readonly<{
+                      arxivId: string | null;
+                      arxivVersion: string | null;
+                      authors: readonly string[];
+                      documentId: string | null;
+                      doi: string | null;
+                      excerpt: string;
+                      id: string;
+                      status: "unverified";
+                      title: string;
+                      year: number | null;
+                    }>
+                )[];
+                createdAt: string;
+                error?: Readonly<{ code: string }>;
+                id: string;
+                markdown: string;
+                role: "user" | "assistant";
+                sessionId: string;
+                status: "streaming" | "completed" | "cancelled" | "failed";
+              }>[];
+              session: Readonly<{
+                createdAt: string;
+                documentId: string;
+                id: string;
+                updatedAt: string;
+              }>;
+            }>,
+            | { readonly code: "not_found"; readonly retryable: false }
+            | { readonly code: "sender_rejected"; readonly retryable: false }
+            | { readonly code: "invalid_payload"; readonly retryable: false }
+            | { readonly code: "handler_threw"; readonly retryable: true }
+          >
+        >;
+        /** idempotent: true */
+        getSnapshot(
+          input: Readonly<{ messageId: string; sessionId: string }>,
+        ): Promise<
+          Result<
+            Readonly<{
+              citations: readonly (
+                | Readonly<{
+                    arxivId: string | null;
+                    arxivVersion: string | null;
+                    authors: readonly string[];
+                    blockId: string;
+                    documentId: string;
+                    doi: string | null;
+                    excerpt: string;
+                    id: string;
+                    page: number;
+                    revisionId: string;
+                    status: "located";
+                    title: string;
+                    year: number | null;
+                  }>
+                | Readonly<{
+                    arxivId: string | null;
+                    arxivVersion: string | null;
+                    authors: readonly string[];
+                    documentId: string | null;
+                    doi: string | null;
+                    excerpt: string;
+                    id: string;
+                    status: "unverified";
+                    title: string;
+                    year: number | null;
+                  }>
+              )[];
+              closedBlocks: readonly string[];
+              done: boolean;
+              error?: Readonly<{ code: string }>;
+              messageId: string;
+              sessionId: string;
+              status: "streaming" | "completed" | "cancelled" | "failed";
+              unclosedTail: string;
+            }>,
+            | { readonly code: "not_found"; readonly retryable: false }
+            | { readonly code: "sender_rejected"; readonly retryable: false }
+            | { readonly code: "invalid_payload"; readonly retryable: false }
+            | { readonly code: "handler_threw"; readonly retryable: true }
+          >
+        >;
+        /** idempotent: true */
+        listSessions(input: Readonly<{ documentId: string }>): Promise<
+          Result<
+            Readonly<
+              readonly Readonly<{
+                createdAt: string;
+                documentId: string;
+                id: string;
+                updatedAt: string;
+              }>[]
+            >,
+            | { readonly code: "not_found"; readonly retryable: false }
+            | { readonly code: "sender_rejected"; readonly retryable: false }
+            | { readonly code: "invalid_payload"; readonly retryable: false }
+            | { readonly code: "handler_threw"; readonly retryable: true }
+          >
+        >;
+        onAnswerDelta(
+          listener: (
+            payload: Readonly<{
+              citations: readonly (
+                | Readonly<{
+                    arxivId: string | null;
+                    arxivVersion: string | null;
+                    authors: readonly string[];
+                    blockId: string;
+                    documentId: string;
+                    doi: string | null;
+                    excerpt: string;
+                    id: string;
+                    page: number;
+                    revisionId: string;
+                    status: "located";
+                    title: string;
+                    year: number | null;
+                  }>
+                | Readonly<{
+                    arxivId: string | null;
+                    arxivVersion: string | null;
+                    authors: readonly string[];
+                    documentId: string | null;
+                    doi: string | null;
+                    excerpt: string;
+                    id: string;
+                    status: "unverified";
+                    title: string;
+                    year: number | null;
+                  }>
+              )[];
+              closedBlocks: readonly string[];
+              done: boolean;
+              error?: Readonly<{ code: string }>;
+              messageId: string;
+              sessionId: string;
+              status: "streaming" | "completed" | "cancelled" | "failed";
+              unclosedTail: string;
+            }>,
+          ) => void,
+        ): () => void;
       };
       readonly settings: {
         /** idempotent: false */

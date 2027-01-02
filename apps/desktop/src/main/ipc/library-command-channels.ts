@@ -12,6 +12,7 @@ export const libraryCommandChannels = [
   "library.revokeReadingAsset",
   "library.getProgressPage",
   "library.setProgressPage",
+  "library.getBibliographicRecords",
 ] as const;
 
 export type LibraryCommandChannel = (typeof libraryCommandChannels)[number];

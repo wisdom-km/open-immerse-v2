@@ -30,7 +30,8 @@ vi.stubGlobal("fetch", () => Promise.resolve({ ok: false }));
 it("returns focus to the extract button after cancelling terms consent", async () => {
   installTermsOi("needs_consent");
   render(createElement(ReaderHost));
-  fireEvent.click(await screen.findByRole("button", { name: "术语" }));
+  fireEvent.click(await screen.findByRole("button", { name: "侧栏" }));
+  fireEvent.click(await screen.findByRole("tab", { name: "术语" }));
   expect(await screen.findByRole("dialog")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "取消" }));
   const extract = await screen.findByRole("button", { name: "抽取术语…" });
@@ -38,7 +39,7 @@ it("returns focus to the extract button after cancelling terms consent", async (
     expect(document.activeElement).not.toBe(document.body);
     expect(
       document.activeElement === extract ||
-        document.activeElement === screen.getByRole("button", { name: "术语" }),
+        document.activeElement === screen.getByRole("button", { name: "侧栏" }),
     ).toBe(true);
   });
 });
@@ -49,7 +50,7 @@ it("returns focus to the terms button after Escape closes settings", async () =>
   render(createElement(Shell));
   fireEvent.click(await screen.findByText("Paper"));
   fireEvent.dblClick(screen.getByText("Paper"));
-  const terms = await screen.findByRole("button", { name: "术语" });
+  const terms = await screen.findByRole("button", { name: "侧栏" });
   terms.focus();
   window.dispatchEvent(new Event(openSettingsEvent));
   expect(await screen.findByRole("heading", { name: "AI 服务" })).toBeTruthy();
@@ -60,7 +61,7 @@ it("returns focus to the terms button after Escape closes settings", async () =>
   await waitFor(() => {
     expect(document.activeElement).not.toBe(document.body);
     expect(
-      ["术语", "去设置"].includes(
+      ["侧栏", "去设置"].includes(
         document.activeElement instanceof HTMLElement
           ? document.activeElement.textContent
           : "",
@@ -72,7 +73,8 @@ it("returns focus to the terms button after Escape closes settings", async () =>
 it("reopens the consent dialog after decline when extract is clicked", async () => {
   installTermsOi("declined");
   render(createElement(ReaderHost));
-  fireEvent.click(await screen.findByRole("button", { name: "术语" }));
+  fireEvent.click(await screen.findByRole("button", { name: "侧栏" }));
+  fireEvent.click(await screen.findByRole("tab", { name: "术语" }));
   fireEvent.click(await screen.findByRole("button", { name: "抽取术语…" }));
   expect(await screen.findByRole("dialog")).toBeTruthy();
 });
@@ -114,6 +116,7 @@ function ReaderHost() {
     onReportView: () => undefined,
     onOpenSettings: () => undefined,
     onOpenAiSettings: () => undefined,
+    onOpenQaSettings: () => undefined,
   });
 }
 

@@ -40,9 +40,9 @@ const located = {
   arxivVersion: null,
 } as const;
 
-it("keeps every qa descriptor hidden", () => {
+it("exposes every qa descriptor after desktop wiring", () => {
   for (const descriptor of qaIpc) {
-    expect(descriptor.expose).toBe(false);
+    expect(descriptor.expose).toBe(true);
   }
   expect(exportedQaIpc).toBe(qaIpc);
 });
