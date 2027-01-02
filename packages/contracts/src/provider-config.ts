@@ -15,6 +15,7 @@ export const aiServiceCapabilitySchema = Type.Union([
   Type.Literal("multimodal"),
   Type.Literal("translation"),
   Type.Literal("term-extraction"),
+  Type.Literal("qa"),
 ]);
 
 export const modelCapabilitiesSchema = Type.Object(
@@ -65,6 +66,9 @@ export const aiServiceStatusSchema = Type.Object(
       Type.Literal("unconfigured"),
     ]),
     termExtraction: Type.Optional(
+      Type.Union([Type.Literal("configured"), Type.Literal("unconfigured")]),
+    ),
+    qa: Type.Optional(
       Type.Union([Type.Literal("configured"), Type.Literal("unconfigured")]),
     ),
   },

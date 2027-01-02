@@ -1,8 +1,10 @@
 import { Type, type Static } from "@sinclair/typebox";
 
+import { bibliographicRecordSchema } from "../citation.js";
 import {
   libraryEntryIdSchema,
   libraryEntrySchema,
+  libraryGetBibliographicRecordsRequestSchema,
   librarySortSchema,
   libraryViewSchema,
 } from "../library.js";
@@ -152,11 +154,27 @@ export const relocateLibrary = {
   transport: "invoke" as const,
 };
 
+/**
+ * 写作预留。按 ID 批量只读，返回 BibliographicRecord[]（AC-27）。
+ * 本批桌面 handler 未接，expose 为 false。
+ */
+export const getBibliographicRecords = {
+  channel: "library.getBibliographicRecords" as const,
+  kind: "command" as const,
+  request: libraryGetBibliographicRecordsRequestSchema,
+  response: Type.Array(bibliographicRecordSchema),
+  errors: [notFound, ...ipcTransportErrors] as const,
+  idempotent: true as const,
+  expose: false as const,
+  transport: "invoke" as const,
+};
+
 export const libraryIpc = [
   importLibrary,
   importDroppedLibrary,
   listLibrary,
   relocateLibrary,
+  getBibliographicRecords,
 ] as const;
 
 type LibraryCommand = Extract<

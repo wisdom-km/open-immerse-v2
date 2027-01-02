@@ -22,13 +22,33 @@ export type ReservationId = string & {
   readonly [reservationIdBrand]: "ReservationId";
 };
 
+declare const noteIdBrand: unique symbol;
+export type NoteId = string & { readonly [noteIdBrand]: "NoteId" };
+
+declare const qaSessionIdBrand: unique symbol;
+export type QaSessionId = string & {
+  readonly [qaSessionIdBrand]: "QaSessionId";
+};
+
+declare const qaMessageIdBrand: unique symbol;
+export type QaMessageId = string & {
+  readonly [qaMessageIdBrand]: "QaMessageId";
+};
+
+declare const citationIdBrand: unique symbol;
+export type CitationId = string & { readonly [citationIdBrand]: "CitationId" };
+
 export type IdKind =
   | "DocumentId"
   | "PageRevisionId"
   | "BlockId"
   | "JobId"
   | "AssetId"
-  | "ReservationId";
+  | "ReservationId"
+  | "NoteId"
+  | "QaSessionId"
+  | "QaMessageId"
+  | "CitationId";
 
 export type IdInvalid = {
   readonly code: "id_invalid";
@@ -72,4 +92,24 @@ export function parseReservationId(
   value: unknown,
 ): Result<ReservationId, IdInvalid> {
   return parseId(value, "ReservationId");
+}
+
+export function parseNoteId(value: unknown): Result<NoteId, IdInvalid> {
+  return parseId(value, "NoteId");
+}
+
+export function parseQaSessionId(
+  value: unknown,
+): Result<QaSessionId, IdInvalid> {
+  return parseId(value, "QaSessionId");
+}
+
+export function parseQaMessageId(
+  value: unknown,
+): Result<QaMessageId, IdInvalid> {
+  return parseId(value, "QaMessageId");
+}
+
+export function parseCitationId(value: unknown): Result<CitationId, IdInvalid> {
+  return parseId(value, "CitationId");
 }

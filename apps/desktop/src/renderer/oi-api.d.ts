@@ -1103,6 +1103,7 @@ declare global {
           Result<
             Readonly<{
               multimodal: "configured" | "unconfigured";
+              qa?: "configured" | "unconfigured";
               termExtraction?: "configured" | "unconfigured";
               translation: "configured" | "unconfigured";
             }>,
@@ -1187,7 +1188,7 @@ declare global {
           input: Readonly<{
             allowedHosts: readonly string[];
             baseUrl: string;
-            capability: "multimodal" | "translation" | "term-extraction";
+            capability: "multimodal" | "translation" | "term-extraction" | "qa";
             format:
               | "openai-chat"
               | "anthropic-messages"
@@ -1201,7 +1202,11 @@ declare global {
             Readonly<{
               allowedHosts: readonly string[];
               baseUrl: string;
-              capability: "multimodal" | "translation" | "term-extraction";
+              capability:
+                | "multimodal"
+                | "translation"
+                | "term-extraction"
+                | "qa";
               format:
                 | "openai-chat"
                 | "anthropic-messages"

@@ -856,6 +856,7 @@ export function createOi(bridge: IpcBridge) {
         Result<
           Readonly<{
             multimodal: "configured" | "unconfigured";
+            qa?: "configured" | "unconfigured";
             termExtraction?: "configured" | "unconfigured";
             translation: "configured" | "unconfigured";
           }>,
@@ -950,7 +951,7 @@ export function createOi(bridge: IpcBridge) {
         input: Readonly<{
           allowedHosts: readonly string[];
           baseUrl: string;
-          capability: "multimodal" | "translation" | "term-extraction";
+          capability: "multimodal" | "translation" | "term-extraction" | "qa";
           format:
             | "openai-chat"
             | "anthropic-messages"
@@ -964,7 +965,7 @@ export function createOi(bridge: IpcBridge) {
           Readonly<{
             allowedHosts: readonly string[];
             baseUrl: string;
-            capability: "multimodal" | "translation" | "term-extraction";
+            capability: "multimodal" | "translation" | "term-extraction" | "qa";
             format:
               | "openai-chat"
               | "anthropic-messages"

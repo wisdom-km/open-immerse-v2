@@ -737,6 +737,11 @@
     },
     {
       "source": "PRD.md",
+      "old": "M5 笔记与问答、M7 基础语音、M3 笔记库全部留到第二版；第一版聚焦 M2 阅读 + M4 翻译 + M8 打包（Wisdom 2026-12-19 02:48）。",
+      "new": "M5 笔记与问答、M7 基础语音、M3 笔记库全部留到第二版；第一版聚焦 M2 阅读 + M4 翻译 + M8 打包（Wisdom 2026-12-19 02:48）。\n\n2027-01-02 03:27 Asia/Shanghai（卡片 `t4309s23785`），Wisdom 批准在 M4 完结后提前启动 M5（笔记与问答），由 Issue #343 追踪。"
+    },
+    {
+      "source": "PRD.md",
       "old": "第一版的默认预设 id 是否由 `multimodal-layout` 改为 `multimodal-only`：待 Wisdom 确认。现有 W-4 条文不动。",
       "new": "第一版的默认预设 id 是 `multimodal-only`，由 `multimodal-layout` 改来（Wisdom 2026-12-19 02:48）：第一版的新安装与恢复默认选中 `multimodal-only`。正式全局默认仍等 M0 四路线对比后由 Wisdom 定。"
     },
