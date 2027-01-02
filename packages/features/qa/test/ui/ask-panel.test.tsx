@@ -360,9 +360,9 @@ it("shows the selected quote above the question when context text is present", (
   );
   expect(screen.getByText("引文")).toBeTruthy();
   expect(screen.getByText("scaled dot-product attention")).toBeTruthy();
-  const quote = screen.getByText("scaled dot-product attention").closest(
-    "blockquote",
-  );
+  const quote = screen
+    .getByText("scaled dot-product attention")
+    .closest("blockquote");
   const question = screen.getByLabelText("问题");
   expect(quote).toBeTruthy();
   expect(
