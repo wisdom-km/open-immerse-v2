@@ -21,6 +21,16 @@ const providersDistImport = "../../../../providers/dist/index.js";
 const providersPackageImport = "@oi/providers";
 const markdownPackageImport = "@oi/feature-markdown";
 
+// 下面 emit 的产物经 @oi/* 加载这些包的 dist。单独运行本脚本时它们可能还没构建。
+// 用各包自己的 tsconfig.build.json，产物与 desktop build 一致（含 testing/）。
+for (const dependency of [
+  "packages/kernel",
+  "packages/contracts",
+  "packages/platform-node",
+  "packages/features/markdown",
+]) {
+  buildDependency(dependency);
+}
 emitTree({
   srcRoot: path.join(repoRoot, "packages/providers/src"),
   dist: path.join(repoRoot, "packages/providers/dist"),
@@ -79,6 +89,23 @@ rewriteTranslationProviderImports(
   path.join(repoRoot, "packages/features/qa/dist"),
 );
 rewriteQaMarkdownImports(path.join(repoRoot, "packages/features/qa/dist"));
+
+function buildDependency(dependency) {
+  if (!existsSync(tscJs)) {
+    fail(`missing TypeScript compiler at ${tscJs}`);
+  }
+  const config = path.join(repoRoot, dependency, "tsconfig.build.json");
+  const result = spawnSync(process.execPath, [tscJs, "-p", config], {
+    cwd: repoRoot,
+    stdio: "inherit",
+  });
+  if (result.error !== undefined) {
+    fail(result.error.message);
+  }
+  if ((result.status ?? 1) !== 0) {
+    process.exit(result.status === null ? 1 : result.status);
+  }
+}
 
 function emitTree(input) {
   const files = listTs(input.srcRoot).filter(
