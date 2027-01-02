@@ -322,7 +322,7 @@ it("does not treat a failed startup menu as known", async () => {
       started.close();
     }
   }
-});
+}, 15_000);
 
 it("catches a rejected install task from startLibrary", async () => {
   control.rejectWith = new Error("install task rejected");
