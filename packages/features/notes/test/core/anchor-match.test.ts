@@ -48,16 +48,68 @@ it("AC-08 marks needs_reanchor when two blocks share the same quote", () => {
   expect(decision.kind).toBe("needs_reanchor");
 });
 
+it("AC-08 keeps a translation quote anchored when the original block id is unchanged", () => {
+  const note = sampleNote({
+    quote: "注意力就是你所需要的一切",
+    anchor: sampleAnchor({
+      quote: { exact: "注意力就是你所需要的一切" },
+    }),
+  });
+  const applied = applyReanchor(note, [
+    sampleBlock({
+      blockId: "b1",
+      revisionId: "rev-9",
+      text: "the attention is all you need",
+    }),
+  ]);
+  expect(applied.anchorStatus).toBe("anchored");
+  expect(applied.quote).toBe(note.quote);
+  expect(applied.anchor.blockId).toBe("b1");
+  expect(applied.anchor.revisionId).toBe("rev-9");
+});
+
+it("AC-08 keeps a translation quote anchored when it matches the new block translation", () => {
+  const note = sampleNote({
+    quote: "注意力就是你所需要的一切",
+    anchor: sampleAnchor({
+      quote: { exact: "注意力就是你所需要的一切" },
+    }),
+  });
+  const decision = decideReanchor(note, [
+    sampleBlock({
+      blockId: "b1",
+      text: "rewritten source without the quote",
+      translationText: "注意力就是你所需要的一切",
+    }),
+  ]);
+  expect(decision.kind).toBe("relocated");
+});
+
 it("AC-08 does not treat a reused block id as relocated when the quote is gone", () => {
   const note = sampleNote();
   const applied = applyReanchor(note, [
     sampleBlock({
       blockId: "b1",
       text: "rewritten paragraph without the quote",
+      translationText: "改写后的译文也不含原引文",
     }),
   ]);
   expect(applied.anchorStatus).toBe("needs_reanchor");
   expect(applied.quote).toBe(note.quote);
+});
+
+it("AC-08 relocates a source quote to a new block id when the text still matches", () => {
+  const decision = decideReanchor(sampleNote(), [
+    sampleBlock({
+      blockId: "b9",
+      text: "the attention is all you need",
+    }),
+  ]);
+  expect(decision.kind).toBe("relocated");
+  if (decision.kind !== "relocated") {
+    return;
+  }
+  expect(decision.anchor.blockId).toBe("b9");
 });
 
 it("does not relocate a whitespace-only quote or a word-internal substring", () => {

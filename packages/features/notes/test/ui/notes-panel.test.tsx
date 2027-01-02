@@ -210,7 +210,7 @@ it("shows a localized empty hint without the raw Mod token", () => {
   expect(document.body.textContent).not.toContain("Mod+Shift+N");
 });
 
-it("keeps forced-colors rules and a 340px independently scrolling panel", () => {
+it("renders the notes panel without inline style tags", () => {
   render(
     <NotesPanel
       notes={[{ note: sampleNote(), bodyDoc: sampleDoc("对照笔记") }]}
@@ -220,11 +220,8 @@ it("keeps forced-colors rules and a 340px independently scrolling panel", () => 
       onDelete={() => undefined}
     />,
   );
-  const css = document.querySelector("style")?.textContent ?? "";
-  expect(css).toContain("forced-colors: active");
-  expect(css).toContain("CanvasText");
-  expect(css).toContain("width: 340px");
-  expect(css).toContain("overflow: auto");
+  expect(document.querySelectorAll("style")).toHaveLength(0);
   const panel = document.querySelector("[data-notes-panel]");
   expect(panel).not.toBeNull();
+  expect(panel?.className).toContain("oi-notes-panel");
 });

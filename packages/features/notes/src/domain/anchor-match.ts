@@ -6,6 +6,7 @@ export type ReanchorBlock = Readonly<{
   blockId: string;
   text: string;
   bbox: NormalizedBBox | null;
+  translationText?: string;
 }>;
 
 export type ReanchorDecision =
@@ -26,7 +27,7 @@ export function decideReanchor(
   const window = blocks.filter((block) =>
     inWindow(note.anchor.page, block.page),
   );
-  const byId = uniqueBlockId(note, window);
+  const byId = uniqueBlockId(note, window, blocks);
   if (byId !== undefined) {
     return relocated(note, byId);
   }
@@ -87,13 +88,16 @@ function inWindow(origin: number, page: number): boolean {
 
 function uniqueBlockId(
   note: Note,
-  blocks: readonly ReanchorBlock[],
+  window: readonly ReanchorBlock[],
+  allBlocks: readonly ReanchorBlock[],
 ): ReanchorBlock | undefined {
   const blockId = note.anchor.blockId;
   if (blockId === null) {
     return undefined;
   }
-  const hits = blocks.filter((block) => block.blockId === blockId);
+  const hits = window.filter(
+    (block) => block.blockId === blockId && block.page === note.anchor.page,
+  );
   if (hits.length !== 1) {
     return undefined;
   }
@@ -101,13 +105,13 @@ function uniqueBlockId(
   if (hit === undefined) {
     return undefined;
   }
-  if (
-    !quoteOccurs(hit.text, note.anchor.quote.exact) &&
-    !quoteOccurs(hit.text, note.quote)
-  ) {
-    return undefined;
+  if (quoteMatchesBlock(note, hit)) {
+    return hit;
   }
-  return hit;
+  if (!translationWasProvided(allBlocks)) {
+    return hit;
+  }
+  return undefined;
 }
 
 function uniqueQuote(
@@ -126,7 +130,7 @@ function uniqueQuote(
   if (second !== undefined && second.score === best.score) {
     return undefined;
   }
-  if (!quoteOccurs(best.block.text, note.anchor.quote.exact)) {
+  if (!quoteOccursInBlock(best.block, note.anchor.quote.exact)) {
     return undefined;
   }
   return best.block;
@@ -134,14 +138,17 @@ function uniqueQuote(
 
 function quoteScore(note: Note, block: ReanchorBlock): number {
   const exact = note.anchor.quote.exact;
-  if (!quoteOccurs(block.text, exact) && !quoteOccurs(block.text, note.quote)) {
+  if (
+    !quoteOccursInBlock(block, exact) &&
+    !quoteOccursInBlock(block, note.quote)
+  ) {
     return 0;
   }
   let score = 10;
   if (block.page === note.anchor.page) {
     score += 8;
   }
-  if (quoteOccurs(block.text, exact)) {
+  if (quoteOccursInBlock(block, exact)) {
     score += 20;
   }
   const prefix = note.anchor.quote.prefix;
@@ -149,18 +156,37 @@ function quoteScore(note: Note, block: ReanchorBlock): number {
   if (
     prefix !== undefined &&
     prefix.trim().length > 0 &&
-    quoteOccurs(block.text, prefix)
+    quoteOccursInBlock(block, prefix)
   ) {
     score += 6;
   }
   if (
     suffix !== undefined &&
     suffix.trim().length > 0 &&
-    quoteOccurs(block.text, suffix)
+    quoteOccursInBlock(block, suffix)
   ) {
     score += 6;
   }
   return score;
+}
+
+function quoteMatchesBlock(note: Note, block: ReanchorBlock): boolean {
+  return (
+    quoteOccursInBlock(block, note.anchor.quote.exact) ||
+    quoteOccursInBlock(block, note.quote)
+  );
+}
+
+function quoteOccursInBlock(block: ReanchorBlock, quote: string): boolean {
+  if (quoteOccurs(block.text, quote)) {
+    return true;
+  }
+  const translation = block.translationText;
+  return translation !== undefined && quoteOccurs(translation, quote);
+}
+
+function translationWasProvided(blocks: readonly ReanchorBlock[]): boolean {
+  return blocks.some((block) => block.translationText !== undefined);
 }
 
 function relocated(note: Note, block: ReanchorBlock): ReanchorDecision {
