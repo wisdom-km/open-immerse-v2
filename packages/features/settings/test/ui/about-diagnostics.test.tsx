@@ -192,7 +192,15 @@ function renderScreen(
     <SettingsScreen
       client={{
         readStatus: () =>
-          Promise.resolve({ ok: true, value: { state: "unconfigured" } }),
+          Promise.resolve({
+            ok: true,
+            value: {
+              multimodal: "unconfigured",
+              translation: "unconfigured",
+              termExtraction: "unconfigured",
+              qa: "unconfigured",
+            },
+          }),
         save: () =>
           Promise.resolve({ ok: true, value: { state: "configured" } }),
       }}

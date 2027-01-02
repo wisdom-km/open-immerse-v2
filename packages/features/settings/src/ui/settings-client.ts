@@ -1,4 +1,16 @@
+export type AiServiceCapability =
+  | "multimodal"
+  | "translation"
+  | "term-extraction"
+  | "qa";
+
+export type ChatFormat =
+  | "openai-chat"
+  | "anthropic-messages"
+  | "gemini-generate-content";
+
 export type SettingsDraft = {
+  readonly capability: AiServiceCapability;
   readonly vendorId: string;
   readonly format: string;
   readonly baseUrl: string;
@@ -8,7 +20,10 @@ export type SettingsDraft = {
 };
 
 export type SettingsStatus = {
-  readonly state: "configured" | "unconfigured";
+  readonly multimodal: "configured" | "unconfigured";
+  readonly translation: "configured" | "unconfigured";
+  readonly termExtraction?: "configured" | "unconfigured";
+  readonly qa?: "configured" | "unconfigured";
 };
 
 export type SettingsResult<T> =

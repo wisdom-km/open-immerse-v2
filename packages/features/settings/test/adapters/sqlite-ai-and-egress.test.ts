@@ -50,7 +50,12 @@ it("migrates, saves AI config, and reads it back without secrets", async () => {
     expect(JSON.stringify(saved)).not.toContain("credentialSlot");
     expect(await ai.getAiServiceStatus()).toEqual({
       ok: true,
-      value: { multimodal: "unconfigured", translation: "configured" },
+      value: {
+        multimodal: "unconfigured",
+        translation: "configured",
+        termExtraction: "unconfigured",
+        qa: "unconfigured",
+      },
     });
     const row = createSqliteAiServiceStore(storage).readMetadata("translation");
     expect(row.ok && row.value?.format).toBe("gemini-generate-content");
@@ -59,6 +64,69 @@ it("migrates, saves AI config, and reads it back without secrets", async () => {
       ok: true,
       value: true,
     });
+  });
+});
+
+it("saves qa into SQLite without using the translation slot", async () => {
+  await withSettings(async (storage) => {
+    expect(
+      storage.query(
+        "SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'set_providers_one_qa'",
+      )?.name,
+    ).toBe("set_providers_one_qa");
+    const secrets = createFileSecretStore({
+      file: storage.layout.secretsFile,
+      cipher: xorCipher(),
+    });
+    const ai = createSettingsAiHandlers(storage, secrets);
+    expect(
+      (
+        await ai.saveAiService({
+          capability: "translation",
+          vendorId: "vendor-tr",
+          format: "openai-chat",
+          baseUrl: "https://api.example.test/v1",
+          modelId: "model-tr",
+          allowedHosts: ["api.example.test"],
+          secret: "oitest_translation_key",
+        })
+      ).ok,
+    ).toBe(true);
+    expect(
+      (
+        await ai.saveAiService({
+          capability: "qa",
+          vendorId: "vendor-qa",
+          format: "anthropic-messages",
+          baseUrl: "https://api.example.test/v1",
+          modelId: "model-qa",
+          allowedHosts: ["api.example.test"],
+          secret: SECRET,
+        })
+      ).ok,
+    ).toBe(true);
+    expect(await ai.getAiServiceStatus()).toEqual({
+      ok: true,
+      value: {
+        multimodal: "unconfigured",
+        translation: "configured",
+        termExtraction: "unconfigured",
+        qa: "configured",
+      },
+    });
+    const store = createSqliteAiServiceStore(storage);
+    const qa = store.readMetadata("qa");
+    expect(qa.ok && qa.value?.credentialSlot).toBe("ai_qa");
+    expect(qa.ok && qa.value?.vendorId).toBe("vendor-qa");
+    const translation = store.readMetadata("translation");
+    expect(translation.ok && translation.value?.credentialSlot).toBe(
+      "ai_translation",
+    );
+    const listed = store.listMetadata();
+    expect(
+      listed.ok && listed.value.map((row) => row.capability).sort(),
+    ).toEqual(["qa", "translation"]);
+    expect(JSON.stringify({ qa, listed })).not.toContain(SECRET);
   });
 });
 
@@ -275,7 +343,12 @@ it("persists grant records across store reads", async () => {
       })({}),
     ).toEqual({
       ok: true,
-      value: { multimodal: "configured", translation: "unconfigured" },
+      value: {
+        multimodal: "configured",
+        translation: "unconfigured",
+        termExtraction: "unconfigured",
+        qa: "unconfigured",
+      },
     });
   });
 });

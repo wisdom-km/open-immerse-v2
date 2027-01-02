@@ -1,202 +1,89 @@
 import { useEffect, useState, type ReactElement } from "react";
 
+import { AiCapabilityForm } from "./ai-capability-form.js";
 import {
-  SETTINGS_BASE_URL_LABEL,
-  SETTINGS_EMPTY_FIELDS,
-  SETTINGS_FORMAT_LABEL,
-  SETTINGS_HOSTS_LABEL,
-  SETTINGS_MODEL_LABEL,
-  SETTINGS_SAVE_LABEL,
-  SETTINGS_SECRET_LABEL,
-  SETTINGS_STATUS_SET,
-  SETTINGS_STATUS_UNSET,
-  SETTINGS_VENDOR_LABEL,
+  SETTINGS_MULTIMODAL_LABEL,
+  SETTINGS_QA_LABEL,
+  SETTINGS_QA_SECTION_ID,
+  SETTINGS_TERM_EXTRACTION_LABEL,
+  SETTINGS_TRANSLATION_LABEL,
   settingsErrorCopy,
 } from "./copy.js";
-import type {
-  SettingsClient,
-  SettingsDraft,
-  SettingsResult,
-  SettingsStatus,
-} from "./settings-client.js";
-import { HostsField, SecretField, TextField } from "./settings-fields.js";
-
-type Fields = {
-  readonly vendorId: string;
-  readonly format: string;
-  readonly baseUrl: string;
-  readonly modelId: string;
-  readonly hosts: string;
-  readonly secret: string;
-};
-
-const blank: Fields = {
-  vendorId: "",
-  format: "",
-  baseUrl: "",
-  modelId: "",
-  hosts: "",
-  secret: "",
-};
+import type { SettingsClient, SettingsStatus } from "./settings-client.js";
+import "./settings-ai.css";
 
 export function AiServiceForm(props: {
   readonly client: SettingsClient;
 }): ReactElement {
-  const [fields, setFields] = useState(blank);
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState<SettingsStatus | undefined>(undefined);
   const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [tick, setTick] = useState(0);
   useEffect(() => {
     let live = true;
     void props.client.readStatus().then((result) => {
       if (!live) {
         return;
       }
-      applyRead(result, setStatus, setError);
+      if (result.ok) {
+        setError("");
+        setStatus(result.value);
+      } else {
+        setStatus(undefined);
+        setError(settingsErrorCopy(result.error.code));
+      }
     });
     return () => {
       live = false;
     };
-  }, [props.client]);
+  }, [props.client, tick]);
+  const refresh = (): void => {
+    setTick((value) => value + 1);
+  };
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        void submit(
-          props.client,
-          fields,
-          setFields,
-          setStatus,
-          setError,
-          setSaving,
-        );
-      }}
-    >
-      <TextField
-        label={SETTINGS_VENDOR_LABEL}
-        value={fields.vendorId}
-        onChange={(vendorId) => {
-          setFields({ ...fields, vendorId });
-        }}
+    <div className="oi-settings-ai">
+      {error === "" ? null : <p role="alert">{error}</p>}
+      <AiCapabilityForm
+        capability="multimodal"
+        title={SETTINGS_MULTIMODAL_LABEL}
+        sectionId="settings-ai-multimodal"
+        configured={configuredOf(status, "multimodal")}
+        client={props.client}
+        onSaved={refresh}
       />
-      <TextField
-        label={SETTINGS_FORMAT_LABEL}
-        value={fields.format}
-        onChange={(format) => {
-          setFields({ ...fields, format });
-        }}
+      <AiCapabilityForm
+        capability="translation"
+        title={SETTINGS_TRANSLATION_LABEL}
+        sectionId="settings-ai-translation"
+        configured={configuredOf(status, "translation")}
+        client={props.client}
+        onSaved={refresh}
       />
-      <TextField
-        label={SETTINGS_BASE_URL_LABEL}
-        value={fields.baseUrl}
-        onChange={(baseUrl) => {
-          setFields({ ...fields, baseUrl });
-        }}
+      <AiCapabilityForm
+        capability="term-extraction"
+        title={SETTINGS_TERM_EXTRACTION_LABEL}
+        sectionId="settings-ai-term-extraction"
+        configured={configuredOf(status, "termExtraction")}
+        client={props.client}
+        onSaved={refresh}
       />
-      <TextField
-        label={SETTINGS_MODEL_LABEL}
-        value={fields.modelId}
-        onChange={(modelId) => {
-          setFields({ ...fields, modelId });
-        }}
+      <AiCapabilityForm
+        capability="qa"
+        title={SETTINGS_QA_LABEL}
+        sectionId={SETTINGS_QA_SECTION_ID}
+        configured={configuredOf(status, "qa")}
+        client={props.client}
+        onSaved={refresh}
       />
-      <HostsField
-        label={SETTINGS_HOSTS_LABEL}
-        value={fields.hosts}
-        onChange={(hosts) => {
-          setFields({ ...fields, hosts });
-        }}
-      />
-      <SecretField
-        label={SETTINGS_SECRET_LABEL}
-        value={fields.secret}
-        onChange={(secret) => {
-          setFields({ ...fields, secret });
-        }}
-      />
-      <p role={error === "" ? "status" : "alert"}>
-        {error === "" ? status : error}
-      </p>
-      <button className="oi-settings-save" type="submit" disabled={saving}>
-        {SETTINGS_SAVE_LABEL}
-      </button>
-    </form>
+    </div>
   );
 }
 
-function applyRead(
-  result: SettingsResult<SettingsStatus>,
-  setStatus: (value: string) => void,
-  setError: (value: string) => void,
-): void {
-  if (result.ok) {
-    setError("");
-    setStatus(
-      result.value.state === "configured"
-        ? SETTINGS_STATUS_SET
-        : SETTINGS_STATUS_UNSET,
-    );
-    return;
-  }
-  setStatus("");
-  setError(settingsErrorCopy(result.error.code));
-}
-
-async function submit(
-  client: SettingsClient,
-  fields: Fields,
-  setFields: (value: Fields) => void,
-  setStatus: (value: string) => void,
-  setError: (value: string) => void,
-  setSaving: (value: boolean) => void,
-): Promise<void> {
-  const draft = draftFromFields(fields);
-  if (draft === undefined) {
-    setError(SETTINGS_EMPTY_FIELDS);
-    return;
-  }
-  setSaving(true);
-  setError("");
-  const result = await client.save(draft);
-  setSaving(false);
-  if (!result.ok) {
-    setError(settingsErrorCopy(result.error.code));
-    return;
-  }
-  setFields({ ...fields, secret: "" });
-  setStatus(SETTINGS_STATUS_SET);
-  setError("");
-}
-
-function draftFromFields(fields: Fields): SettingsDraft | undefined {
-  const allowedHosts = hostLines(fields.hosts);
-  if (!filled(fields, allowedHosts)) {
+function configuredOf(
+  status: SettingsStatus | undefined,
+  key: keyof SettingsStatus,
+): boolean | undefined {
+  if (status === undefined) {
     return undefined;
   }
-  return {
-    vendorId: fields.vendorId.trim(),
-    format: fields.format.trim(),
-    baseUrl: fields.baseUrl.trim(),
-    modelId: fields.modelId.trim(),
-    allowedHosts,
-    secret: fields.secret,
-  };
-}
-
-function filled(fields: Fields, allowedHosts: readonly string[]): boolean {
-  return (
-    fields.vendorId.trim().length > 0 &&
-    fields.format.trim().length > 0 &&
-    fields.baseUrl.trim().length > 0 &&
-    fields.modelId.trim().length > 0 &&
-    fields.secret.length > 0 &&
-    allowedHosts.length > 0
-  );
-}
-
-function hostLines(value: string): readonly string[] {
-  return value
-    .split(/\r?\n/u)
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0);
+  return status[key] === "configured";
 }

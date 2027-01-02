@@ -38,6 +38,7 @@ export {
 export type { ConsentRecord } from "./domain/egress-consent.js";
 export {
   acceptAiServiceDraft,
+  asCapability,
   credentialSlotFor,
 } from "./domain/provider-config-validate.js";
 export type {

@@ -7,13 +7,14 @@ import type {
   ChatApiFormat,
 } from "../domain/ai-service-record.js";
 import { parseRecordFailure } from "../domain/parse-record-failure.js";
+import { asCapability } from "../domain/provider-config-validate.js";
 import { saveParseFailure } from "../domain/save-parse-failure.js";
 
 const SELECT_ONE =
   "SELECT vendor_id, format, base_url, model_id, allowed_hosts, purpose, credential_slot FROM set_providers WHERE purpose = ?";
 
 const SELECT_AI =
-  "SELECT vendor_id, format, base_url, model_id, allowed_hosts, purpose, credential_slot FROM set_providers WHERE purpose IN ('multimodal', 'translation', 'term-extraction')";
+  "SELECT vendor_id, format, base_url, model_id, allowed_hosts, purpose, credential_slot FROM set_providers WHERE purpose IN ('multimodal', 'translation', 'term-extraction', 'qa')";
 
 const DELETE_ONE = "DELETE FROM set_providers WHERE purpose = ?";
 
@@ -117,17 +118,6 @@ function parseRow(
     allowedHosts,
     credentialSlot,
   };
-}
-
-function asCapability(value: unknown): AiServiceCapability | undefined {
-  if (
-    value === "multimodal" ||
-    value === "translation" ||
-    value === "term-extraction"
-  ) {
-    return value;
-  }
-  return undefined;
 }
 
 function asFormat(value: unknown): ChatApiFormat | undefined {
