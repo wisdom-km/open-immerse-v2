@@ -21,6 +21,22 @@
   flex: 0 0 auto;
 }
 
+.oi-qa-quote {
+  flex: 0 0 auto;
+  min-width: 0;
+  margin: 0 0 0.5em;
+  overflow-wrap: anywhere;
+  color: var(--oi-reader-text, CanvasText);
+}
+
+.oi-qa-quote p {
+  margin: 0;
+}
+
+.oi-qa-quote-label {
+  margin-right: 0.5em;
+}
+
 .oi-qa-unclosed {
   margin: 0;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -53,6 +69,8 @@
   .oi-qa-unclosed,
   .oi-qa-unverified,
   .oi-qa-cite,
+  .oi-qa-quote,
+  .oi-qa-quote-label,
   .oi-qa-panel button,
   .oi-qa-panel textarea,
   .oi-qa-status {

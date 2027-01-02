@@ -344,6 +344,75 @@ it("renders no inline style tags in the ask panel", () => {
   expect(thread).toBeTruthy();
 });
 
+it("shows the selected quote above the question when context text is present", () => {
+  const client = fakeClient();
+  render(
+    <AskPanel
+      client={client}
+      documentId={DOCUMENT_ID}
+      context={{
+        kind: "text",
+        text: "scaled dot-product attention",
+        captions: [],
+      }}
+      onJumpToCitation={() => undefined}
+    />,
+  );
+  expect(screen.getByText("引文")).toBeTruthy();
+  expect(screen.getByText("scaled dot-product attention")).toBeTruthy();
+  const quote = screen
+    .getByText("scaled dot-product attention")
+    .closest("blockquote");
+  const question = screen.getByLabelText("问题");
+  expect(quote).toBeTruthy();
+  expect(
+    quote !== null &&
+      (quote.compareDocumentPosition(question) &
+        Node.DOCUMENT_POSITION_FOLLOWING) !==
+        0,
+  ).toBe(true);
+});
+
+it("hides the quote when context text is empty", () => {
+  const client = fakeClient();
+  render(
+    <AskPanel
+      client={client}
+      documentId={DOCUMENT_ID}
+      context={{ kind: "text", text: "   ", captions: [] }}
+      onJumpToCitation={() => undefined}
+    />,
+  );
+  expect(screen.queryByText("引文")).toBeNull();
+});
+
+it("sends a non-empty quote on qa.ask when submitting with selected context", async () => {
+  const client = fakeClient({ completeAnswers: true });
+  render(
+    <AskPanel
+      client={client}
+      documentId={DOCUMENT_ID}
+      context={{
+        kind: "text",
+        text: "scaled dot-product attention",
+        captions: [],
+      }}
+      onJumpToCitation={() => undefined}
+    />,
+  );
+  fireEvent.change(screen.getByLabelText("问题"), {
+    target: { value: "这句话是什么意思？" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "提问" }));
+  await waitFor(() => {
+    expect(client.asks).toHaveLength(1);
+  });
+  expect(client.asks[0]?.quote?.quote.exact).toBe(
+    "scaled dot-product attention",
+  );
+  expect(client.asks[0]?.context.text).toBe("scaled dot-product attention");
+});
+
 it("starts a new chat without deleting the previous session", async () => {
   const client = fakeClient({ completeAnswers: true });
   render(

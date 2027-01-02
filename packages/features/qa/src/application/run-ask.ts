@@ -136,10 +136,20 @@ function selectedContext(deps: QaUseCaseDeps, bundle: QaDocumentBundle) {
 }
 
 function questionWithQuote(request: QaAskRequest): string {
-  if (request.quote === undefined) {
+  const exact = selectedQuoteExact(request);
+  if (exact === undefined) {
     return request.question;
   }
-  return `${request.question}\n\n引文：${request.quote.quote.exact}`;
+  return `${request.question}\n\n引文：${exact}`;
+}
+
+function selectedQuoteExact(request: QaAskRequest): string | undefined {
+  const fromAnchor = request.quote?.quote.exact.trim() ?? "";
+  if (fromAnchor.length > 0) {
+    return fromAnchor;
+  }
+  const fromContext = request.context.text.trim();
+  return fromContext.length > 0 ? fromContext : undefined;
 }
 
 function historyOf(
