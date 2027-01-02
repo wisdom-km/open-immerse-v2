@@ -62,6 +62,22 @@ it("returns provider_not_configured with zero requests", async () => {
   expect(env.provider.calls).toHaveLength(0);
 });
 
+it("AC-62 treats unknown vision as text-only even if the provider accepts images", async () => {
+  const env = setup({ unknownVision: true, acceptsImages: true });
+  const started = await env.ask({
+    documentId: DOCUMENT_ID as never,
+    question: "图里是什么？",
+    context,
+  });
+  expect(started.ok).toBe(true);
+  if (!started.ok) {
+    return;
+  }
+  await waitUntilDone(env, started.value.sessionId, started.value.messageId);
+  expect(env.provider.calls[0]?.context.kind).toBe("text");
+  expect(env.provider.calls[0]?.context).not.toHaveProperty("crops");
+});
+
 it("AC-62 omits image crops for a text-only model", async () => {
   const env = setup({ vision: false, acceptsImages: false });
   const started = await env.ask({
@@ -101,6 +117,16 @@ it("AC-15 stores located citations after a completed answer", async () => {
   expect(assistant?.status).toBe("completed");
   expect(assistant?.citations[0]?.status).toBe("located");
   expect(env.budget.settled).toHaveLength(1);
+  const snapshot = await env.getSnapshot({
+    sessionId: started.value.sessionId,
+    messageId: started.value.messageId,
+  });
+  expect(snapshot.ok).toBe(true);
+  if (!snapshot.ok) {
+    return;
+  }
+  expect(snapshot.value.closedBlocks.join("\n")).not.toContain("[cite");
+  expect(snapshot.value.closedBlocks.join("\n")).toContain("Attention");
 });
 
 it("cancels a streaming answer and records cancelled", async () => {

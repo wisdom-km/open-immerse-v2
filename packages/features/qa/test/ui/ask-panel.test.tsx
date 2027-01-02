@@ -129,6 +129,7 @@ it("shows 停止生成 while streaming and announces completion once", async () 
     expect(client.cancels).toEqual(["job-1"]);
   });
   expect(screen.getByRole("status").textContent).toBe("已停止生成");
+  expect(screen.getByLabelText("问题")).toBe(document.activeElement);
 });
 
 it("shows consent and budget gates inline without a settings button", async () => {
@@ -147,7 +148,30 @@ it("shows consent and budget gates inline without a settings button", async () =
   });
   fireEvent.click(screen.getByRole("button", { name: "提问" }));
   expect(await screen.findByText("已达上限")).toBeTruthy();
+  expect(screen.getByRole("status").textContent).toContain("已达上限");
+  expect(screen.getByLabelText("问题")).toHaveProperty("value", "结论？");
   expect(screen.queryByRole("button", { name: "去设置" })).toBeNull();
+});
+
+it("keeps the draft and announces consent_required inline", async () => {
+  const client = fakeClient({ askError: "consent_required" });
+  render(
+    <AskPanel
+      client={client}
+      documentId={DOCUMENT_ID}
+      context={textContext}
+      onJumpToCitation={() => undefined}
+    />,
+  );
+  fireEvent.change(screen.getByLabelText("问题"), {
+    target: { value: "还没发出的问题" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "提问" }));
+  expect(await screen.findByRole("status")).toBeTruthy();
+  expect(screen.getByLabelText("问题")).toHaveProperty(
+    "value",
+    "还没发出的问题",
+  );
 });
 
 it("shows 去设置 only when the provider is missing and the callback exists", async () => {
@@ -168,4 +192,6 @@ it("shows 去设置 only when the provider is missing and the callback exists", 
   fireEvent.click(screen.getByRole("button", { name: "提问" }));
   fireEvent.click(await screen.findByRole("button", { name: "去设置" }));
   expect(onOpenSettings).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("status")).toBeTruthy();
+  expect(screen.getByLabelText("问题")).toHaveProperty("value", "结论？");
 });

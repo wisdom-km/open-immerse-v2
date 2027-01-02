@@ -31,4 +31,14 @@ it("AC-62 treats unknown vision as text-only", () => {
   expect(acceptsImagesFromVision(undefined)).toBe(false);
   expect(acceptsImagesFromVision(false)).toBe(false);
   expect(acceptsImagesFromVision(true)).toBe(true);
+  const context = selectQaContext(
+    {
+      acceptsImages: acceptsImagesFromVision(undefined),
+      streaming: true,
+      contextTokens: 1000,
+    },
+    sampleBundle().facts,
+  );
+  expect(context.kind).toBe("text");
+  expect(context).not.toHaveProperty("crops");
 });

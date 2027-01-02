@@ -13,7 +13,7 @@ import type { QaEventPublisher } from "../application/ports/qa-events.js";
 import { renderClosedBlocks } from "../application/snapshot.js";
 import type { QaUseCaseDeps } from "../application/use-case-deps.js";
 import { applyQaMigrations } from "./apply-qa-migrations.js";
-import { createSequentialQaIds } from "./sequential-ids.js";
+import { createRandomQaIds } from "./random-ids.js";
 import { createSqliteQaStore } from "./sqlite-qa-store.js";
 import { createSystemQaClock } from "./system-clock.js";
 
@@ -40,7 +40,7 @@ export function createQaMain(deps: QaMainDeps) {
     budget: deps.budget,
     egress: deps.egress,
     events: deps.events ?? silentEvents(),
-    ids: deps.ids ?? createSequentialQaIds(),
+    ids: deps.ids ?? createRandomQaIds(),
     clock: deps.clock ?? createSystemQaClock(),
   };
   return {

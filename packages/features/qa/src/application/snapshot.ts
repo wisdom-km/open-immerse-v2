@@ -7,6 +7,7 @@ import type {
 } from "@oi/contracts";
 import { renderMarkdown } from "../../../markdown/src/index.js";
 
+import { stripCitationMarkers } from "../domain/citation.js";
 import { closedAnswerBlocks, splitStreaming } from "../domain/stream-split.js";
 
 export function buildSnapshot(input: {
@@ -18,9 +19,10 @@ export function buildSnapshot(input: {
   errorCode?: string;
 }): QaStreamSnapshot {
   const done = input.status !== "streaming";
-  const split = splitStreaming(input.markdown);
+  const visible = stripCitationMarkers(input.markdown);
+  const split = splitStreaming(visible);
   const closedBlocks = done
-    ? [...closedAnswerBlocks(input.markdown)]
+    ? [...closedAnswerBlocks(visible)]
     : [...split.closedBlocks];
   const snapshot: QaStreamSnapshot = {
     sessionId: input.sessionId as QaStreamSnapshot["sessionId"],

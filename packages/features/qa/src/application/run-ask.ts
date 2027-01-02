@@ -23,7 +23,7 @@ export async function runAskStream(
   deps: QaUseCaseDeps,
   request: QaAskRequest,
   bundle: QaDocumentBundle,
-  ids: { sessionId: string; assistantId: string },
+  ids: { sessionId: string; assistantId: string; jobId: string },
   reservation: Reservation,
   running: RunningAsk,
 ): Promise<void> {
@@ -129,9 +129,7 @@ function selectedContext(deps: QaUseCaseDeps, bundle: QaDocumentBundle) {
   return selectQaContext(
     {
       ...deps.provider.capabilities(),
-      acceptsImages: acceptsImagesFromVision(
-        vision ?? deps.provider.capabilities().acceptsImages,
-      ),
+      acceptsImages: acceptsImagesFromVision(vision),
     },
     bundle.facts,
   );
@@ -161,7 +159,7 @@ function historyOf(
 
 function publishStreaming(
   deps: QaUseCaseDeps,
-  ids: { sessionId: string; assistantId: string },
+  ids: { sessionId: string; assistantId: string; jobId: string },
   markdown: string,
 ): void {
   persistAssistant(deps, ids, markdown, [], "streaming");
@@ -169,7 +167,7 @@ function publishStreaming(
 
 async function finishCompleted(
   deps: QaUseCaseDeps,
-  ids: { sessionId: string; assistantId: string },
+  ids: { sessionId: string; assistantId: string; jobId: string },
   markdown: string,
   bundle: QaDocumentBundle,
   reservation: Reservation,
@@ -187,7 +185,7 @@ async function finishCompleted(
 
 async function finishCancelled(
   deps: QaUseCaseDeps,
-  ids: { sessionId: string; assistantId: string },
+  ids: { sessionId: string; assistantId: string; jobId: string },
   markdown: string,
   reservation: Reservation,
   usage: UsageReport,
@@ -198,7 +196,7 @@ async function finishCancelled(
 
 async function finishFailed(
   deps: QaUseCaseDeps,
-  ids: { sessionId: string; assistantId: string },
+  ids: { sessionId: string; assistantId: string; jobId: string },
   markdown: string,
   reservation: Reservation,
   usage: UsageReport,
@@ -223,7 +221,7 @@ async function settleOrRelease(
 
 function persistAssistant(
   deps: QaUseCaseDeps,
-  ids: { sessionId: string; assistantId: string },
+  ids: { sessionId: string; assistantId: string; jobId: string },
   markdown: string,
   citations: ReturnType<typeof citationsFromAnswer>,
   status: "streaming" | "completed" | "cancelled" | "failed",
@@ -240,6 +238,12 @@ function persistAssistant(
       ...(errorCode === undefined ? {} : { errorCode }),
     }),
   );
+  deps.store.writeJob({
+    jobId: ids.jobId,
+    sessionId: ids.sessionId,
+    messageId: ids.assistantId,
+    status,
+  });
   deps.events.publish(
     buildSnapshot({
       sessionId: ids.sessionId,

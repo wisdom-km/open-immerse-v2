@@ -26,44 +26,30 @@ import { createMemoryQaStore } from "./memory-qa-store.js";
 
 export { DOCUMENT_ID, refusingBudget, sampleBundle };
 
-export function setup(options?: {
+type SetupOptions = {
   script?: FakeChatScript;
   egress?: EgressDecision;
   budgetRefuse?: BudgetRefusal;
   configured?: boolean;
   vision?: boolean;
+  unknownVision?: boolean;
   acceptsImages?: boolean;
-}) {
+};
+
+export function setup(options?: SetupOptions) {
   const store = createMemoryQaStore();
-  const provider = createFakeChatProvider(
-    options?.script ?? {
-      chunks: ["结论见 ", "[cite page=1 block=b1]Attention[/cite]"],
-    },
-    {
-      acceptsImages: options?.acceptsImages ?? options?.vision ?? false,
-      streaming: true,
-      contextTokens: 8192,
-    },
-  );
-  const budget = createFakeBudgetGate(
-    options?.budgetRefuse === undefined
-      ? undefined
-      : { refuse: options.budgetRefuse },
-  );
+  const provider = createFakeChatProvider(scriptOf(options), {
+    acceptsImages: options?.acceptsImages ?? options?.vision ?? false,
+    streaming: true,
+    contextTokens: 8192,
+  });
+  const budget = createFakeBudgetGate(budgetOptions(options));
   const events = createRecordingEvents();
   const runtime = createQaRuntime();
   const deps: QaUseCaseDeps = {
     store,
     documents: createMemoryDocuments(sampleBundle()),
-    config:
-      options?.configured === false
-        ? { current: () => undefined }
-        : createFixedConfig({
-            vendorId: "openai",
-            model: "gpt-4.1",
-            host: "api.openai.com",
-            vision: options?.vision ?? false,
-          }),
+    config: configOf(options),
     provider,
     budget,
     egress: createFakeEgress(options?.egress ?? "allow"),
@@ -83,6 +69,40 @@ export function setup(options?: {
     getSession: createGetSession(deps),
     getSnapshot: createGetSnapshot(deps),
   };
+}
+
+function scriptOf(options: SetupOptions | undefined): FakeChatScript {
+  return (
+    options?.script ?? {
+      chunks: ["结论见 ", "[cite page=1 block=b1]Attention[/cite]"],
+    }
+  );
+}
+
+function budgetOptions(options: SetupOptions | undefined) {
+  if (options?.budgetRefuse === undefined) {
+    return undefined;
+  }
+  return { refuse: options.budgetRefuse };
+}
+
+function configOf(options: SetupOptions | undefined) {
+  if (options?.configured === false) {
+    return { current: () => undefined };
+  }
+  return createFixedConfig({
+    vendorId: "openai",
+    model: "gpt-4.1",
+    host: "api.openai.com",
+    vision: visionOf(options),
+  });
+}
+
+function visionOf(options: SetupOptions | undefined): boolean | undefined {
+  if (options?.unknownVision === true) {
+    return undefined;
+  }
+  return options?.vision ?? false;
 }
 
 export async function waitUntilDone(

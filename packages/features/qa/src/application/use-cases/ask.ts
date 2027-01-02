@@ -112,7 +112,7 @@ function launchAsk(
     deps,
     request,
     bundle,
-    { sessionId, assistantId },
+    { sessionId, assistantId, jobId },
     reservation,
     running,
   ).finally(() => {

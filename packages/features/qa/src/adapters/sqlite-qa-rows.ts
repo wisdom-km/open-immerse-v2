@@ -42,7 +42,7 @@ export function messageFromRow(
   const id = asString(row["id"]);
   const sessionId = asString(row["session_id"]);
   const role = asRole(row["role"]);
-  const markdown = asString(row["markdown"]);
+  const markdown = asMarkdown(row["markdown"]);
   const citations = parseCitations(row["citations_json"]);
   const status = asStatus(row["status"]);
   const createdAt = asString(row["created_at"]);
@@ -105,6 +105,10 @@ function parseCitations(value: unknown): Citation[] | undefined {
 
 function asString(value: unknown): string | undefined {
   return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
+function asMarkdown(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
 }
 
 function asRole(value: unknown): QaMessage["role"] | undefined {

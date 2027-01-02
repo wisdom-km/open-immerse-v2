@@ -29,7 +29,10 @@ export function useAskSession(client: QaClient, documentId: string) {
     });
   }, [client]);
 
-  async function ask(question: string, context: QaAskRequest["context"]) {
+  async function ask(
+    question: string,
+    context: QaAskRequest["context"],
+  ): Promise<boolean> {
     setGate(undefined);
     const result = await client.ask({
       documentId: documentId as QaAskRequest["documentId"],
@@ -38,7 +41,7 @@ export function useAskSession(client: QaClient, documentId: string) {
     });
     if (!result.ok) {
       setGate(result.error.code);
-      return;
+      return false;
     }
     setJobId(result.value.jobId);
     const session = await client.getSession(result.value.sessionId);
@@ -52,6 +55,7 @@ export function useAskSession(client: QaClient, documentId: string) {
     if (snapshot.ok) {
       setView(snapshot.value);
     }
+    return true;
   }
 
   async function stop() {

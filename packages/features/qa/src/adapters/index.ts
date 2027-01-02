@@ -11,5 +11,6 @@ export {
 } from "./apply-qa-migrations.js";
 export { createQaMain } from "./create-qa-main.js";
 export type { QaMainDeps } from "./create-qa-main.js";
+export { createRandomQaIds } from "./random-ids.js";
 export { createSequentialQaIds } from "./sequential-ids.js";
 export { createSystemQaClock } from "./system-clock.js";

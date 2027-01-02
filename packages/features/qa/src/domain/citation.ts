@@ -29,6 +29,9 @@ export type RawCitation = Readonly<{
 
 const CITE_PATTERN =
   /\[cite page=(\d+)(?: block=([^\]\s]+))?\]([\s\S]*?)\[\/cite\]/g;
+const CITE_OPEN = /\[cite page=(\d+)(?: block=([^\]\s]+))?\]([\s\S]*)$/;
+const CITE_PARTIAL_OPEN = /\[cite[^\]]*$/;
+const MIN_EXCERPT_MATCH = 8;
 
 export function parseAnswerCitations(markdown: string): readonly RawCitation[] {
   const found: RawCitation[] = [];
@@ -66,6 +69,20 @@ export function citationsFromAnswer(
   catalog: CitationCatalog,
 ): readonly Citation[] {
   return verifyCitations(parseAnswerCitations(markdown), catalog);
+}
+
+/** 回答正文去掉引用标记，只保留摘录；引用列表仍由 citationsFromAnswer 给出。 */
+export function stripCitationMarkers(markdown: string): string {
+  const withoutComplete = markdown.replace(CITE_PATTERN, "$3");
+  const open = CITE_OPEN.exec(withoutComplete);
+  if (open !== null) {
+    return `${withoutComplete.slice(0, open.index)}${open[3] ?? ""}`;
+  }
+  const partial = CITE_PARTIAL_OPEN.exec(withoutComplete);
+  if (partial !== null) {
+    return withoutComplete.slice(0, partial.index);
+  }
+  return withoutComplete;
 }
 
 function locateOne(item: RawCitation, catalog: CitationCatalog): Citation {
@@ -114,10 +131,38 @@ function findBlock(
     return undefined;
   }
   const hits = catalog.blocks.filter((block) =>
-    block.text.includes(item.excerpt),
+    excerptOccurs(block.text, item.excerpt),
   );
   if (hits.length === 1) {
     return hits[0];
   }
   return undefined;
+}
+
+function excerptOccurs(haystack: string, excerpt: string): boolean {
+  if (excerpt.length < MIN_EXCERPT_MATCH) {
+    return false;
+  }
+  let from = 0;
+  while (from <= haystack.length - excerpt.length) {
+    const at = haystack.indexOf(excerpt, from);
+    if (at < 0) {
+      return false;
+    }
+    if (
+      isTokenBoundary(haystack, at - 1) &&
+      isTokenBoundary(haystack, at + excerpt.length)
+    ) {
+      return true;
+    }
+    from = at + 1;
+  }
+  return false;
+}
+
+function isTokenBoundary(text: string, index: number): boolean {
+  if (index < 0 || index >= text.length) {
+    return true;
+  }
+  return !/[A-Za-z0-9_]/.test(text[index] ?? "");
 }

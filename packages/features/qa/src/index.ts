@@ -10,6 +10,7 @@ export type {
 export {
   citationsFromAnswer,
   parseAnswerCitations,
+  stripCitationMarkers,
   verifyCitations,
 } from "./domain/citation.js";
 export type {

@@ -20,7 +20,7 @@ export function AskStatus(props: {
   const gate = gateCopy(props.code);
   if (gate !== undefined) {
     return (
-      <p className="oi-qa-status">
+      <p className="oi-qa-status" role="status">
         {gate}
         {props.code === "provider_not_configured" &&
         props.onOpenSettings !== undefined ? (

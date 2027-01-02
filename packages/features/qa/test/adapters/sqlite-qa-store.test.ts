@@ -70,6 +70,37 @@ it("persists qa sessions, messages, citations and terminal status", () => {
   }
 });
 
+it("reads an assistant message whose markdown is still empty", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "oitest-qa-empty-"));
+  try {
+    const storage = openQa(root);
+    applyQaMigrations(storage);
+    const store = createSqliteQaStore(storage);
+    store.writeSession({
+      id: "session-empty" as never,
+      documentId: DOCUMENT_ID as never,
+      createdAt: "2027-01-02T00:00:00.000Z",
+      updatedAt: "2027-01-02T00:00:00.000Z",
+    });
+    store.writeMessage({
+      id: "message-empty" as never,
+      sessionId: "session-empty" as never,
+      role: "assistant",
+      markdown: "",
+      citations: [],
+      status: "streaming",
+      createdAt: "2027-01-02T00:00:00.000Z",
+    });
+    const message = store.readMessage("message-empty");
+    expect(message?.markdown).toBe("");
+    expect(message?.status).toBe("streaming");
+    expect(store.listMessages("session-empty")).toHaveLength(1);
+    storage.close();
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 function openQa(root: string) {
   const migrations = readSliceMigrations("qa", qaMigrationsDirectory());
   if (!migrations.ok) {
