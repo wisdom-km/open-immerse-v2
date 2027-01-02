@@ -21,7 +21,7 @@ export type PdfTextViewport = {
 
 export type PdfTextPage = {
   getViewport(params: { readonly scale: number }): PdfTextViewport;
-  getTextContent?: () => Promise<{ readonly items: readonly unknown[] }>;
+  getTextContent?: () => Promise<unknown>;
 };
 
 export async function paintPdfTextLayer(
@@ -37,17 +37,19 @@ export async function paintPdfTextLayer(
   if (readText === undefined) {
     return;
   }
-  const textContent = asTextContent(await readText.call(page));
+  const source = await readText.call(page);
+  const textContent = asFallbackContent(source);
   const viewport = page.getViewport({ scale: zoom });
-  if (canUsePdfTextLayer(viewport) && canvasContextAvailable()) {
+  if (
+    canUsePdfTextLayer(viewport) &&
+    canvasContextAvailable() &&
+    canRenderPdfTextLayer(source)
+  ) {
     try {
-      const layer = new TextLayer({
-        textContentSource: textContent as never,
-        container,
-        viewport: viewport as never,
-      });
-      await layer.render();
-      return;
+      await renderPdfTextLayer(source, container, viewport);
+      if (paintedSpanCount(container) > 0) {
+        return;
+      }
     } catch {
       container.replaceChildren();
     }
@@ -55,9 +57,51 @@ export async function paintPdfTextLayer(
   paintFallbackSpans(container, textContent, viewport, zoom);
 }
 
+async function renderPdfTextLayer(
+  source: unknown,
+  container: HTMLElement,
+  viewport: PdfTextViewport,
+): Promise<void> {
+  const layer = new TextLayer({
+    textContentSource: source as never,
+    container,
+    viewport: viewport as never,
+  });
+  await layer.render();
+}
+
+function canRenderPdfTextLayer(source: unknown): boolean {
+  if (
+    !isRecord(source) ||
+    !isRecord(source.styles) ||
+    !Array.isArray(source.items)
+  ) {
+    return false;
+  }
+  const styles = source.styles;
+  return source.items.every((item) => textItemHasStyle(item, styles));
+}
+
+function textItemHasStyle(
+  item: unknown,
+  styles: Record<string, unknown>,
+): boolean {
+  if (!isRecord(item) || typeof item.str !== "string") {
+    return true;
+  }
+  return typeof item.fontName === "string" && isRecord(styles[item.fontName]);
+}
+
+function paintedSpanCount(container: HTMLElement): number {
+  return [...container.querySelectorAll("span")].filter(
+    (span) => span.textContent !== "",
+  ).length;
+}
+
 function canvasContextAvailable(): boolean {
   try {
-    return document.createElement("canvas").getContext("2d") !== null;
+    const context = document.createElement("canvas").getContext("2d");
+    return context !== null && typeof context.measureText === "function";
   } catch {
     return false;
   }
@@ -67,30 +111,29 @@ function canUsePdfTextLayer(viewport: PdfTextViewport): boolean {
   return viewport.rawDims !== undefined && typeof viewport.scale === "number";
 }
 
-function asTextContent(value: {
-  readonly items: readonly unknown[];
-}): PdfTextContent {
+function asFallbackContent(value: unknown): PdfTextContent {
+  if (!isRecord(value) || !Array.isArray(value.items)) {
+    return { items: [] };
+  }
   return {
     items: value.items.map(asTextItem),
   };
 }
 
 function asTextItem(value: unknown): PdfTextItem {
-  if (typeof value !== "object" || value === null) {
+  if (!isRecord(value)) {
     return {};
   }
-  const item = value as {
-    str?: unknown;
-    transform?: unknown;
-    width?: unknown;
-    height?: unknown;
-  };
   return {
-    ...(typeof item.str === "string" ? { str: item.str } : {}),
-    ...(isNumberList(item.transform) ? { transform: item.transform } : {}),
-    ...(typeof item.width === "number" ? { width: item.width } : {}),
-    ...(typeof item.height === "number" ? { height: item.height } : {}),
+    ...(typeof value.str === "string" ? { str: value.str } : {}),
+    ...(isNumberList(value.transform) ? { transform: value.transform } : {}),
+    ...(typeof value.width === "number" ? { width: value.width } : {}),
+    ...(typeof value.height === "number" ? { height: value.height } : {}),
   };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
 }
 
 function isNumberList(value: unknown): value is readonly number[] {
