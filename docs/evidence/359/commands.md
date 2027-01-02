@@ -1,6 +1,6 @@
 # 命令日志
 
-PR #359。实现提交 `0def3106eb4f9ba5ae1f4f56efda2a0b5151d12d`。基线 `main@bb60a04cea825c240f57ac6739debcefb1e9e6eb`。日期 2027-01-02。未改日志。没有改 `DESIGN.md`、`docs/design-principles.md`、`docs/design/**`。没有改 `.cursor/environment.json`、`.cursor/install.sh`。没有改 `docs/adr/0016-m8-packaging.md`、`docs/release-checklist.md`。
+PR #359。实现提交 `0def3106eb4f9ba5ae1f4f56efda2a0b5151d12d`。回归修复提交 `c871028a5540638bcf9867db2f274ef3bf747d87`。已合入 `main@d62cf8f2619523d38190e6a8bbbc58d2a72a344a`。日期 2027-01-02。未改日志。没有改 `DESIGN.md`、`docs/design-principles.md`、`docs/design/**`。没有改 `.cursor/environment.json`、`.cursor/install.sh`。没有改 `docs/adr/0016-m8-packaging.md`、`docs/release-checklist.md`。
 
 执行前把 `/home/ubuntu/.nvm/versions/node/v22.23.4/bin` 放在 PATH 前面。工作目录是仓库根，除非另注。测完已删除 `release/` 与 `apps/desktop/out/`。Windows NSIS 与 macOS DMG 未在本 Linux VM 上跑，标「待真机/对应平台核实」。
 
@@ -53,6 +53,28 @@ ARCHITECTURE §9 fuses match
 argv：`corepack pnpm run check`
 
 在实现提交 `0def310` 的干净工作树上跑。退出码 0。`check-one-slice: 0 feature slice(s)`。`check-pr-size: 637 non-generated lines`。`check-license: npm licenses accepted`。`check-commits: subjects match Conventional Commits`。G7 `git diff --exit-code` 通过。
+
+## 回归修复后重跑
+
+在 `c871028` 上，已合入 `origin/main`。
+
+argv：`node tools/check-arch-graph/check.mjs --strict`  
+退出码 0。`unmapped 0`。
+
+argv：`corepack pnpm exec vitest run tools/check-arch-graph/check.test.ts`  
+退出码 0。Tests 8 passed（8）。
+
+argv：`corepack pnpm exec vitest run tools/check-arch-graph/check.test.ts apps/desktop/test/packaging-fuses.test.ts apps/desktop/test/main/terms-pdf-text.test.ts apps/desktop/test/main/terms-real-device.test.ts`  
+退出码 0。Test Files 4 passed（4）。Tests 21 passed（21）。
+
+argv：`corepack pnpm run check`  
+退出码 0。`check-pr-size: 872 non-generated lines`。
+
+argv：`corepack pnpm --filter desktop run package:dir`  
+退出码 0。
+
+argv：`corepack pnpm --filter desktop run verify:fuses`  
+退出码 0。`ARCHITECTURE §9 fuses match`。测完已删除 `release/` 与 `apps/desktop/out/`。
 
 ## 未跑
 
