@@ -103,28 +103,42 @@ function PaintedPage(props: {
   readonly releasePixels: { current: boolean };
 }): ReactElement {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const textRef = useRef<HTMLDivElement | null>(null);
   const cancelRef = useRef(props.cancel);
   cancelRef.current = props.cancel;
   const releaseRef = useRef(props.releasePixels);
   releaseRef.current = props.releasePixels;
   useEffect(() => {
     const canvas = canvasRef.current;
+    const textLayer = textRef.current;
     const paint = props.paint;
     if (canvas === null || paint === undefined) {
       return;
     }
-    void paint(props.page, canvas, props.zoom).catch((error: unknown) => {
-      reportPaintError(error);
-    });
+    void paint(props.page, canvas, props.zoom, textLayer ?? undefined).catch(
+      (error: unknown) => {
+        reportPaintError(error);
+      },
+    );
     return () => {
       if (releaseRef.current.current) {
         canvas.width = 0;
         canvas.height = 0;
       }
+      textLayer?.replaceChildren();
       cancelRef.current?.(canvas);
     };
   }, [props.page, props.paint, props.zoom]);
-  return <canvas ref={canvasRef} aria-hidden="true" />;
+  return (
+    <div className="oi-reader-page">
+      <canvas ref={canvasRef} aria-hidden="true" />
+      <div
+        ref={textRef}
+        className="textLayer oi-reader-text-layer"
+        data-page={props.page}
+      />
+    </div>
+  );
 }
 
 function frameStyle(box: PageBox | undefined, zoom: number) {

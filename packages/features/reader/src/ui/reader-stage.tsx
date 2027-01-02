@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactElement, ReactNode, RefObject } from "react";
+import type { ReactElement, ReactNode, RefObject } from "react";
 
 import { ReaderSidebarSlot } from "./reader-sidebar-slot.js";
 import {
@@ -18,10 +18,8 @@ export function ReaderStage(props: {
   const width = useReaderAvailableWidth(props.rootRef);
   const overlay = props.sidebarEnabled && sidebarIsNarrow(width);
   return (
-    <div className="oi-reader-stage" style={stageStyle}>
-      <div className="oi-reader-stage-main" style={mainStyle}>
-        {props.children}
-      </div>
+    <div className="oi-reader-stage">
+      <div className="oi-reader-stage-main">{props.children}</div>
       {props.sidebarEnabled ? (
         <ReaderSidebarSlot
           open={props.sidebarOpen}
@@ -34,19 +32,3 @@ export function ReaderStage(props: {
     </div>
   );
 }
-
-const stageStyle: CSSProperties = {
-  position: "relative",
-  display: "flex",
-  flex: 1,
-  minWidth: 0,
-  minHeight: 0,
-};
-
-const mainStyle: CSSProperties = {
-  display: "flex",
-  flex: 1,
-  flexDirection: "column",
-  minWidth: 0,
-  minHeight: 0,
-};

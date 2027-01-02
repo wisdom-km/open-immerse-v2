@@ -4,8 +4,8 @@ import type { GoToHandle } from "./go-to-page.js";
 import { ReaderBar } from "./reader-bar.js";
 import { ReaderBody } from "./reader-body.js";
 import { copyReaderText } from "./reader-clipboard.js";
-import { READER_CHROME_CSS } from "./reader-chrome-css.js";
 import type { PdfPaint } from "./reader-client.js";
+import "./reader-chrome.css";
 import type { ReaderSelection } from "./reader-selection.js";
 import { ReaderStage } from "./reader-stage.js";
 import { SelectionToolbar } from "./selection-toolbar.js";
@@ -55,7 +55,6 @@ export function ReaderScreenLayout(props: {
       style={readerStyle}
       aria-label={props.title}
     >
-      <style>{READER_CHROME_CSS}</style>
       <ReaderBar
         title={props.title}
         viewing={props.viewing}
