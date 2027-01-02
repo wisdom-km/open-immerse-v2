@@ -107,7 +107,7 @@ function capabilitiesFor(
     vision: capability === "multimodal",
     ocr: false,
     scoring: false,
-    streaming: false,
+    streaming: capability === "qa",
   };
 }
 

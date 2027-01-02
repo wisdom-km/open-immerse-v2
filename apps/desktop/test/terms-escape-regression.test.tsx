@@ -138,6 +138,31 @@ it.each([1400, 900] as const)(
   },
 );
 
+it("closes the selection toolbar before the sidebar when both are open", async () => {
+  await renderReaderAt(1400);
+  await openSidebar();
+  selectText("Paper");
+  expect(await screen.findByRole("toolbar")).toBeTruthy();
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(screen.queryByRole("toolbar")).toBeNull();
+  expect(sidebar()).toBeTruthy();
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(screen.queryByRole("complementary", { name: "侧栏" })).toBeNull();
+});
+
+it("switches the open sidebar to the terms tab from the view menu", async () => {
+  await renderReaderAt(1400);
+  fireEvent.click(await screen.findByRole("button", { name: "侧栏" }));
+  expect(await screen.findByRole("tab", { name: "笔记" })).toBeTruthy();
+  window.dispatchEvent(new Event("oi-view-terms"));
+  expect(sidebar()).toBeTruthy();
+  expect(
+    (await screen.findByRole("tab", { name: "术语" })).getAttribute(
+      "aria-selected",
+    ),
+  ).toBe("true");
+});
+
 it("does not close the terms sidebar when Escape was already prevented", async () => {
   const consume = (event: KeyboardEvent): void => {
     if (event.key === "Escape") {
@@ -245,6 +270,16 @@ async function renderReaderAt(
   );
   expect(await screen.findByRole("button", { name: /转到页码/ })).toBeTruthy();
   setViewport(width);
+}
+
+function selectText(text: string): void {
+  const node = screen.getByText(text);
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  const selection = window.getSelection();
+  selection?.removeAllRanges();
+  selection?.addRange(range);
+  document.dispatchEvent(new Event("selectionchange"));
 }
 
 async function openSidebar(): Promise<void> {

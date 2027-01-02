@@ -130,10 +130,6 @@ export function ReaderTermsScreen(props: {
   useEffect(() => {
     const onTerms = (): void => {
       flushSync(() => {
-        if (sidebarOpen) {
-          closeSidebar();
-          return;
-        }
         openTab("terms");
       });
     };
@@ -155,7 +151,7 @@ export function ReaderTermsScreen(props: {
       window.removeEventListener(viewNotesEvent, onNotes);
       window.removeEventListener(viewQaEvent, onQa);
     };
-  }, [closeSidebar, openTab, sidebarOpen]);
+  }, [openTab]);
   const writeNote = useCallback(
     (selection: ReaderSelection) => {
       void writeNoteFromSelection({

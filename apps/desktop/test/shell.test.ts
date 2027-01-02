@@ -425,7 +425,14 @@ it("toggles the same terms sidebar from the toolbar and the view menu", async ()
   ).toBeTruthy();
   expect(toggle.getAttribute("aria-pressed")).toBe("true");
   window.dispatchEvent(new Event(viewTermsEvent));
-  expect(screen.queryByRole("complementary", { name: "侧栏" })).toBeNull();
+  expect(
+    await screen.findByRole("complementary", { name: "侧栏" }),
+  ).toBeTruthy();
+  expect(
+    (await screen.findByRole("tab", { name: "术语" })).getAttribute(
+      "aria-selected",
+    ),
+  ).toBe("true");
   window.dispatchEvent(new Event(viewTermsEvent));
   expect(
     await screen.findByRole("complementary", { name: "侧栏" }),

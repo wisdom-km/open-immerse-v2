@@ -26,6 +26,9 @@ export function useTermsEscape(input: {
       if (composing(event) || typingTarget(event.target)) {
         return;
       }
+      if (selectionToolbarOpen()) {
+        return;
+      }
       if (returnFromDetail()) {
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -65,6 +68,10 @@ function typingTarget(target: EventTarget | null): boolean {
   }
   const tag = target.tagName;
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+}
+
+function selectionToolbarOpen(): boolean {
+  return document.querySelector("[data-reader-selection-toolbar]") !== null;
 }
 
 function returnFromDetail(): boolean {
