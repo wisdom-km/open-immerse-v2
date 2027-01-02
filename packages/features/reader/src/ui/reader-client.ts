@@ -10,6 +10,7 @@ export type PdfPaint = (
   page: number,
   canvas: HTMLCanvasElement,
   zoom: number,
+  textLayer?: HTMLElement,
 ) => Promise<void>;
 
 export type PdfCancel = (canvas: HTMLCanvasElement) => void;

@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import { useLayoutEffect, useRef, useState, type ReactElement } from "react";
 
 import {
   ASK_AI_LABEL,
@@ -6,7 +6,10 @@ import {
   SELECTION_TOOLBAR_LABEL,
   WRITE_NOTE_LABEL,
 } from "./copy.js";
-import type { SelectionAnchor } from "./reader-selection.js";
+import {
+  clampSelectionAnchor,
+  type SelectionAnchor,
+} from "./reader-selection.js";
 
 export function SelectionToolbar(props: {
   readonly anchor: SelectionAnchor;
@@ -17,16 +20,29 @@ export function SelectionToolbar(props: {
   readonly onAskAi: () => void;
   readonly onCopy: () => void;
 }): ReactElement | null {
+  const toolbarRef = useRef<HTMLDivElement | null>(null);
+  const [place, setPlace] = useState(props.anchor);
+  useLayoutEffect(() => {
+    const node = toolbarRef.current;
+    const rect = node?.getBoundingClientRect();
+    setPlace(
+      clampSelectionAnchor(props.anchor, undefined, {
+        width: rect?.width || 220,
+        height: rect?.height || 40,
+      }),
+    );
+  }, [props.anchor]);
   if (!props.canWriteNote && !props.canAskAi && !props.canCopy) {
     return null;
   }
   return (
     <div
+      ref={toolbarRef}
       className="oi-reader-selection-toolbar"
       role="toolbar"
       aria-label={SELECTION_TOOLBAR_LABEL}
       data-reader-selection-toolbar=""
-      style={{ top: props.anchor.top, left: props.anchor.left }}
+      style={{ top: place.top, left: place.left }}
     >
       {props.canWriteNote ? (
         <button type="button" onClick={props.onWriteNote}>
