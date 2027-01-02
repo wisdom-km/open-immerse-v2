@@ -1,10 +1,11 @@
 import { app, session } from "electron";
-import path from "node:path";
+import { existsSync } from "node:fs";
 import { stderr } from "node:process";
 import { fileURLToPath } from "node:url";
 
 import { handleAppProtocol, registerAppScheme } from "./app-protocol.js";
 import { startMainLogger } from "./composition-root.js";
+import { resolveRendererRoot } from "./renderer-root.js";
 import { runWhenReady } from "./run-when-ready.js";
 import {
   blockUnlessAllowed,
@@ -32,7 +33,14 @@ app.on("web-contents-created", (_event, contents) => {
 runWhenReady(app.whenReady(), startDesktop, reportReadyFailure);
 
 export function startDesktop(): void {
-  handleAppProtocol(rendererRoot(fileURLToPath(import.meta.url)));
+  handleAppProtocol(
+    resolveRendererRoot({
+      isPackaged: app.isPackaged,
+      mainFile: fileURLToPath(import.meta.url),
+      appPath: app.getAppPath(),
+      existsSync,
+    }),
+  );
   denyPermissions();
   const epoch = createViewMenuEpoch();
   startMainLogger(epoch);
@@ -43,10 +51,6 @@ function reportReadyFailure(error: unknown): void {
   const text =
     error instanceof Error ? (error.stack ?? error.message) : String(error);
   stderr.write(`${text}\n`);
-}
-
-function rendererRoot(mainFile: string): string {
-  return path.resolve(path.dirname(mainFile), "../../src/renderer");
 }
 
 function denyPermissions(): void {
