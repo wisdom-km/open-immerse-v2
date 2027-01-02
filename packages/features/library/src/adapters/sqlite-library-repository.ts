@@ -16,11 +16,13 @@ import {
   type LibraryRecord,
 } from "../domain/library-record.js";
 import type {
+  LibraryBibliographicRead,
   LibraryProgressPageUpdate,
   LibraryProgressUpdate,
   LibraryRepository,
   LibrarySourceUpdate,
 } from "../application/ports/library-repository.js";
+import { createSqliteBibliographicRead } from "./sqlite-bibliographic-read.js";
 
 type Outcome<T> =
   | { readonly ok: true; readonly value: T }
@@ -31,7 +33,8 @@ const COLUMNS =
 
 export function createSqliteLibraryRepository(
   storage: AppStorage,
-): LibraryRepository & LibraryProgressPageUpdate {
+): LibraryRepository & LibraryProgressPageUpdate & LibraryBibliographicRead {
+  const bibliographic = createSqliteBibliographicRead(storage);
   return {
     findById(id) {
       return findById(storage, id);
@@ -50,6 +53,9 @@ export function createSqliteLibraryRepository(
     },
     updateProgressPage(id, page) {
       return updateProgressPage(storage, id, page);
+    },
+    findBibliographicByIds(ids) {
+      return bibliographic.findBibliographicByIds(ids);
     },
   };
 }
