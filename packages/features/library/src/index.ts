@@ -23,9 +23,12 @@ export type {
   LibraryIpcHandlers,
 } from "./application/library-ipc.js";
 export type {
+  LibraryBibliographicRead,
   LibraryProgressPageUpdate,
   LibraryRepository,
 } from "./application/ports/library-repository.js";
+export { toBibliographicRecord } from "./domain/bibliographic-record.js";
+export type { BibliographicFields } from "./domain/bibliographic-record.js";
 export type {
   InspectedPdf,
   PdfFileStore,
@@ -54,6 +57,11 @@ export type {
   UpdateProgress,
   UpdateProgressInput,
 } from "./application/use-cases/update-progress.js";
+export { createGetBibliographicRecords } from "./application/use-cases/get-bibliographic-records.js";
+export type {
+  GetBibliographicRecords,
+  GetBibliographicRecordsInput,
+} from "./application/use-cases/get-bibliographic-records.js";
 export { createGetProgressPage } from "./application/use-cases/get-progress-page.js";
 export type {
   GetProgressPage,

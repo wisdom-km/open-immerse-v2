@@ -38,8 +38,28 @@ it("lists the imported paper when the picker returns a file", async () => {
     );
     expect(listed.ok && listed.value).toHaveLength(1);
     expect(recent.ok && recent.value).toEqual([]);
+    const id =
+      imported.ok && "entry" in imported.value
+        ? imported.value.entry.id
+        : undefined;
+    const bibliographic =
+      id === undefined
+        ? undefined
+        : main.getBibliographicRecords({ documentIds: [id] });
+    expect(bibliographic?.ok && bibliographic.value).toEqual([
+      {
+        documentId: id,
+        title: "Paper",
+        authors: [],
+        year: null,
+        doi: null,
+        arxivId: null,
+        arxivVersion: null,
+      },
+    ]);
     expect(pathLeaks(imported, [root])).toEqual([]);
     expect(pathLeaks(listed, [root])).toEqual([]);
+    expect(pathLeaks(bibliographic, [root])).toEqual([]);
   } finally {
     main.close();
     main.close();
@@ -61,6 +81,10 @@ it("returns handler_threw when the data root cannot be opened", async () => {
     const revoke = await main.reading.revokeReadingAsset({} as never);
     const read = await main.reading.getProgressPage({} as never);
     const write = await main.reading.setProgressPage({} as never);
+    const bibliographic = await main.handlers.getBibliographicRecords({
+      documentIds: [],
+    });
+    const seam = main.getBibliographicRecords({ documentIds: [] });
     const threw = {
       ok: false,
       error: { code: "handler_threw", retryable: true },
@@ -71,6 +95,8 @@ it("returns handler_threw when the data root cannot be opened", async () => {
     expect(revoke).toEqual(threw);
     expect(read).toEqual(threw);
     expect(write).toEqual(threw);
+    expect(bibliographic).toEqual(threw);
+    expect(seam.ok).toBe(false);
     const encoded = JSON.stringify([
       listed,
       imported,
@@ -78,6 +104,8 @@ it("returns handler_threw when the data root cannot be opened", async () => {
       revoke,
       read,
       write,
+      bibliographic,
+      seam,
     ]);
     expect(encoded.includes(secret)).toBe(false);
   } finally {

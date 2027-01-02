@@ -4,6 +4,7 @@ import type {
 } from "../application/library-ipc.js";
 import type { ImportPdf } from "../application/use-cases/import-pdf.js";
 import type { RelocateSource } from "../application/use-cases/relocate-source.js";
+import type { GetBibliographicRecords } from "../application/use-cases/get-bibliographic-records.js";
 
 type HandlerResult<Name extends keyof LibraryIpcHandlers> = Awaited<
   ReturnType<LibraryIpcHandlers[Name]>
@@ -24,6 +25,9 @@ export function createLibraryIpcHandlers(
     },
     relocate(input) {
       return Promise.resolve(runRelocate(deps, input));
+    },
+    getBibliographicRecords(input) {
+      return Promise.resolve(runBibliographic(deps, input));
     },
   };
 }
@@ -71,6 +75,35 @@ function runRelocate(
   return mapRelocate(
     deps.relocateSource({ id: input.id, filePath: picked.filePath }),
   );
+}
+
+function runBibliographic(
+  deps: LibraryIpcDeps,
+  input: Parameters<LibraryIpcHandlers["getBibliographicRecords"]>[0],
+): HandlerResult<"getBibliographicRecords"> {
+  if (!isPayload(input) || !Array.isArray(input.documentIds)) {
+    return threw();
+  }
+  return mapBibliographic(deps.getBibliographicRecords(input));
+}
+
+function mapBibliographic(
+  found: ReturnType<GetBibliographicRecords>,
+): HandlerResult<"getBibliographicRecords"> {
+  if (found.ok) {
+    return { ok: true, value: found.value };
+  }
+  switch (found.error.code) {
+    case "not_found":
+      return deny("not_found");
+    case "rejected":
+    case "cancelled":
+    case "not_pdf":
+    case "hash_mismatch":
+      return threw();
+    default:
+      return assertNever(found.error.code);
+  }
 }
 
 function mapImport(imported: ReturnType<ImportPdf>): HandlerResult<"import"> {

@@ -201,19 +201,24 @@ it("updates originalPath and does not rewrite the library copy when relocate mat
   });
 });
 
-it("records the library migration and only the lib_ table when storage opens", () => {
+it("records the library migrations and the lib_ tables when storage opens", () => {
   withLibrary((fixture) => {
-    const migration = fixture.storage.query(
+    const first = fixture.storage.query(
       "SELECT migration_id FROM schema_migrations WHERE slice = ? AND version = ?",
       ["library", 1],
     );
+    const second = fixture.storage.query(
+      "SELECT migration_id FROM schema_migrations WHERE slice = ? AND version = ?",
+      ["library", 2],
+    );
     const tables = fixture.storage
       .queryAll(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'lib_%'",
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'lib_%' ORDER BY name",
       )
       .map((row) => row.name);
-    expect(migration?.migration_id).toBe("0001_lib_entries.sql");
-    expect(tables).toEqual(["lib_entries"]);
+    expect(first?.migration_id).toBe("0001_lib_entries.sql");
+    expect(second?.migration_id).toBe("0002_lib_bibliographic.sql");
+    expect(tables).toEqual(["lib_bibliographic", "lib_entries"]);
   });
 });
 
