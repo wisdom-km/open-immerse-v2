@@ -56,6 +56,31 @@ export function applyReanchor(
   };
 }
 
+export function quoteOccurs(text: string, quote: string): boolean {
+  const needle = quote.trim();
+  if (needle.length === 0) {
+    return false;
+  }
+  const lead = needle[0] ?? "";
+  const tail = needle[needle.length - 1] ?? "";
+  let from = 0;
+  while (from <= text.length - needle.length) {
+    const at = text.indexOf(needle, from);
+    if (at < 0) {
+      return false;
+    }
+    const before = at === 0 ? "" : (text[at - 1] ?? "");
+    const after = text[at + needle.length] ?? "";
+    const leftOk = !isWordChar(lead) || !isWordChar(before);
+    const rightOk = !isWordChar(tail) || !isWordChar(after);
+    if (leftOk && rightOk) {
+      return true;
+    }
+    from = at + 1;
+  }
+  return false;
+}
+
 function inWindow(origin: number, page: number): boolean {
   return Math.abs(page - origin) <= PAGE_WINDOW;
 }
@@ -77,8 +102,8 @@ function uniqueBlockId(
     return undefined;
   }
   if (
-    !hit.text.includes(note.anchor.quote.exact) &&
-    !hit.text.includes(note.quote)
+    !quoteOccurs(hit.text, note.anchor.quote.exact) &&
+    !quoteOccurs(hit.text, note.quote)
   ) {
     return undefined;
   }
@@ -101,7 +126,7 @@ function uniqueQuote(
   if (second !== undefined && second.score === best.score) {
     return undefined;
   }
-  if (!best.block.text.includes(note.anchor.quote.exact)) {
+  if (!quoteOccurs(best.block.text, note.anchor.quote.exact)) {
     return undefined;
   }
   return best.block;
@@ -109,34 +134,29 @@ function uniqueQuote(
 
 function quoteScore(note: Note, block: ReanchorBlock): number {
   const exact = note.anchor.quote.exact;
-  if (!block.text.includes(exact) && !note.quote.includes(exact)) {
-    if (!block.text.includes(note.quote)) {
-      return 0;
-    }
-  }
-  if (!block.text.includes(exact) && !block.text.includes(note.quote)) {
+  if (!quoteOccurs(block.text, exact) && !quoteOccurs(block.text, note.quote)) {
     return 0;
   }
   let score = 10;
   if (block.page === note.anchor.page) {
     score += 8;
   }
-  if (block.text.includes(exact)) {
+  if (quoteOccurs(block.text, exact)) {
     score += 20;
   }
   const prefix = note.anchor.quote.prefix;
   const suffix = note.anchor.quote.suffix;
   if (
     prefix !== undefined &&
-    prefix.length > 0 &&
-    block.text.includes(prefix)
+    prefix.trim().length > 0 &&
+    quoteOccurs(block.text, prefix)
   ) {
     score += 6;
   }
   if (
     suffix !== undefined &&
-    suffix.length > 0 &&
-    block.text.includes(suffix)
+    suffix.trim().length > 0 &&
+    quoteOccurs(block.text, suffix)
   ) {
     score += 6;
   }
@@ -156,4 +176,8 @@ function relocated(note: Note, block: ReanchorBlock): ReanchorDecision {
       sourceTextHash: note.anchor.sourceTextHash,
     },
   };
+}
+
+function isWordChar(value: string): boolean {
+  return /^[A-Za-z0-9_]$/.test(value);
 }

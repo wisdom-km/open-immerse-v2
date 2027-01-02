@@ -26,14 +26,13 @@ export function DeleteNoteDialog(props: {
     cancelRef.current?.focus();
     const onNativeCancel = (event: Event): void => {
       event.preventDefault();
+      closeDialog(dialog);
       onCancelRef.current();
     };
     dialog.addEventListener("cancel", onNativeCancel);
     return () => {
       dialog.removeEventListener("cancel", onNativeCancel);
-      if (typeof dialog.close === "function" && dialog.open) {
-        dialog.close();
-      }
+      closeDialog(dialog);
     };
   }, []);
 
@@ -45,19 +44,44 @@ export function DeleteNoteDialog(props: {
       aria-describedby="oi-notes-delete-desc"
       onCancel={(event) => {
         event.preventDefault();
+        closeDialog(dialogRef.current);
         props.onCancel();
       }}
     >
       <h2 id="oi-notes-delete-title">{NOTES_DELETE}</h2>
       <p id="oi-notes-delete-desc">{NOTES_DELETE_PROMPT}</p>
       <div className="oi-notes-dialog-actions">
-        <button ref={cancelRef} type="button" onClick={props.onCancel}>
+        <button
+          ref={cancelRef}
+          type="button"
+          onClick={() => {
+            closeDialog(dialogRef.current);
+            props.onCancel();
+          }}
+        >
           {NOTES_CANCEL}
         </button>
-        <button type="button" onClick={props.onConfirm}>
+        <button
+          type="button"
+          onClick={() => {
+            closeDialog(dialogRef.current);
+            props.onConfirm();
+          }}
+        >
           {NOTES_DELETE}
         </button>
       </div>
     </dialog>
   );
+}
+
+function closeDialog(dialog: HTMLDialogElement | null): void {
+  if (dialog === null) {
+    return;
+  }
+  if (typeof dialog.close === "function" && dialog.open) {
+    dialog.close();
+    return;
+  }
+  dialog.removeAttribute("open");
 }

@@ -1,23 +1,24 @@
-import type {
-  ContentAnchor,
-  DocumentId,
-  Note,
-  NoteAnchorStatus,
-  NoteId,
-  NormalizedBBox,
-} from "@oi/contracts";
-
 import {
   noteInvariantsHold,
   parseDocumentId,
   parseNoteId,
   parseTimestamp,
 } from "../domain/note.js";
+import type { NotesRepository } from "../application/ports/notes-repository.js";
+
+type StoredNote = NonNullable<
+  Extract<ReturnType<NotesRepository["findById"]>, { ok: true }>["value"]
+>;
+type StoredAnchor = StoredNote["anchor"];
+type StoredBBox = NonNullable<StoredAnchor["bbox"]>;
+type StoredStatus = StoredNote["anchorStatus"];
 
 export const NOTE_COLUMNS =
   "id, document_id, revision_id, page, block_id, quote_exact, quote_prefix, quote_suffix, bbox_json, source_text_hash, quote, body, tags_json, anchor_status, created_at, updated_at";
 
-export function noteValues(note: Note): readonly (string | number | null)[] {
+export function noteValues(
+  note: StoredNote,
+): readonly (string | number | null)[] {
   return [
     note.id,
     note.documentId,
@@ -38,7 +39,9 @@ export function noteValues(note: Note): readonly (string | number | null)[] {
   ];
 }
 
-export function noteFromRow(row: Record<string, unknown>): Note | undefined {
+export function noteFromRow(
+  row: Record<string, unknown>,
+): StoredNote | undefined {
   const fields = readRowFields(row);
   if (fields === undefined) {
     return undefined;
@@ -65,7 +68,7 @@ export function noteFromRow(row: Record<string, unknown>): Note | undefined {
   if (anchor === undefined) {
     return undefined;
   }
-  const note: Note = {
+  const note: StoredNote = {
     id: parsedId,
     documentId: parsedDoc,
     anchor,
@@ -91,7 +94,7 @@ type RowFields = Readonly<{
   quote: string;
   body: string;
   tagsJson: string;
-  status: NoteAnchorStatus;
+  status: StoredStatus;
   createdAt: string;
   updatedAt: string;
 }>;
@@ -140,11 +143,11 @@ function readRowFields(row: Record<string, unknown>): RowFields | undefined {
 
 function anchorFromRow(
   row: Record<string, unknown>,
-  documentId: DocumentId,
+  documentId: StoredNote["documentId"],
   revisionId: string,
   page: number,
   quoteExact: string,
-): ContentAnchor | undefined {
+): StoredAnchor | undefined {
   const prefix = optionalString(row["quote_prefix"]);
   const suffix = optionalString(row["quote_suffix"]);
   if (prefix === undefined || suffix === undefined) {
@@ -164,12 +167,12 @@ function anchorFromRow(
   }
   return {
     documentId,
-    revisionId: revisionId as ContentAnchor["revisionId"],
+    revisionId: revisionId as StoredAnchor["revisionId"],
     page,
     blockId:
       blockId === null
         ? null
-        : (blockId as NonNullable<ContentAnchor["blockId"]>),
+        : (blockId as NonNullable<StoredAnchor["blockId"]>),
     quote: {
       exact: quoteExact,
       ...(prefix === null ? {} : { prefix }),
@@ -199,7 +202,7 @@ function parseTagsJson(raw: string): string[] | undefined {
   }
 }
 
-function parseBBox(raw: unknown): NormalizedBBox | null | undefined {
+function parseBBox(raw: unknown): StoredBBox | null | undefined {
   if (raw === null) {
     return null;
   }
@@ -217,7 +220,7 @@ function parseBBox(raw: unknown): NormalizedBBox | null | undefined {
   }
 }
 
-function isBBox(value: unknown): value is NormalizedBBox {
+function isBBox(value: unknown): value is StoredBBox {
   if (typeof value !== "object" || value === null) {
     return false;
   }
@@ -225,8 +228,8 @@ function isBBox(value: unknown): value is NormalizedBBox {
   return (
     typeof box["x"] === "number" &&
     typeof box["y"] === "number" &&
-    typeof box["w"] === "number" &&
-    typeof box["h"] === "number"
+    typeof box["width"] === "number" &&
+    typeof box["height"] === "number"
   );
 }
 
@@ -247,13 +250,13 @@ function asInt(value: unknown): number | undefined {
     : undefined;
 }
 
-function asStatus(value: unknown): NoteAnchorStatus | undefined {
+function asStatus(value: unknown): StoredStatus | undefined {
   if (value === "anchored" || value === "needs_reanchor") {
     return value;
   }
   return undefined;
 }
 
-export function asNoteId(value: string): NoteId | undefined {
+export function asNoteId(value: string): StoredNote["id"] | undefined {
   return parseNoteId(value);
 }

@@ -1,13 +1,11 @@
-import type { Note } from "@oi/contracts";
-
-import type { NotesIpcHandlers } from "../application/notes-ipc.js";
-import type { CreateNote } from "../application/use-cases/create-note.js";
-import type { DeleteNote } from "../application/use-cases/delete-note.js";
-import type { ExportMarkdown } from "../application/use-cases/export-markdown.js";
-import type { GetNotesByIds } from "../application/use-cases/get-notes-by-ids.js";
-import type { ListNotes } from "../application/use-cases/list-notes.js";
-import type { ReanchorNotes } from "../application/use-cases/reanchor-notes.js";
-import type { UpdateNote } from "../application/use-cases/update-note.js";
+import type { NotesIpcHandlers } from "./notes-ipc.js";
+import type { CreateNote } from "./use-cases/create-note.js";
+import type { DeleteNote } from "./use-cases/delete-note.js";
+import type { ExportMarkdown } from "./use-cases/export-markdown.js";
+import type { GetNotesByIds } from "./use-cases/get-notes-by-ids.js";
+import type { ListNotes } from "./use-cases/list-notes.js";
+import type { ReanchorNotes } from "./use-cases/reanchor-notes.js";
+import type { UpdateNote } from "./use-cases/update-note.js";
 import type { NotesFailure } from "../domain/notes-failure.js";
 
 export type NotesHandlerDeps = Readonly<{
@@ -99,7 +97,7 @@ function mapNotes(
   if (!result.ok) {
     return fail(result.error);
   }
-  return { ok: true, value: result.value as Note[] };
+  return { ok: true, value: [...result.value] };
 }
 
 function fail(error: NotesFailure): {

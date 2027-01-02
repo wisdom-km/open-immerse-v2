@@ -1,10 +1,14 @@
-import type { DocumentId, Note, NoteId } from "@oi/contracts";
-import type { Result } from "@oi/kernel";
 import type { AppStorage } from "@oi/platform-node";
 
-import { notesFailure, type NotesFailure } from "../domain/notes-failure.js";
+import { notesFailure } from "../domain/notes-failure.js";
 import type { NotesRepository } from "../application/ports/notes-repository.js";
 import { NOTE_COLUMNS, noteFromRow, noteValues } from "./sqlite-notes-rows.js";
+
+type StoredNote = NonNullable<
+  Extract<ReturnType<NotesRepository["findById"]>, { ok: true }>["value"]
+>;
+type NoteKey = Parameters<NotesRepository["findById"]>[0];
+type DocumentKey = Parameters<NotesRepository["listByDocument"]>[0];
 
 export function createSqliteNotesRepository(
   storage: AppStorage,
@@ -28,13 +32,16 @@ export function createSqliteNotesRepository(
     delete(id) {
       return deleteNote(storage, id);
     },
+    runAtomically(work) {
+      return storage.transaction(work);
+    },
   };
 }
 
 function findById(
   storage: AppStorage,
-  id: NoteId,
-): Result<Note | null, NotesFailure> {
+  id: NoteKey,
+): ReturnType<NotesRepository["findById"]> {
   try {
     const row = storage.query(
       `SELECT ${NOTE_COLUMNS} FROM nt_notes WHERE id = ?`,
@@ -55,8 +62,8 @@ function findById(
 
 function listByDocument(
   storage: AppStorage,
-  documentId: DocumentId,
-): Result<readonly Note[], NotesFailure> {
+  documentId: DocumentKey,
+): ReturnType<NotesRepository["listByDocument"]> {
   try {
     const rows = storage.queryAll(
       `SELECT ${NOTE_COLUMNS} FROM nt_notes WHERE document_id = ? ORDER BY created_at, id`,
@@ -70,9 +77,9 @@ function listByDocument(
 
 function listByIds(
   storage: AppStorage,
-  ids: readonly NoteId[],
-): Result<readonly Note[], NotesFailure> {
-  const found: Note[] = [];
+  ids: readonly NoteKey[],
+): ReturnType<NotesRepository["listByIds"]> {
+  const found: StoredNote[] = [];
   for (const id of ids) {
     const row = findById(storage, id);
     if (!row.ok) {
@@ -87,8 +94,8 @@ function listByIds(
 
 function insertNote(
   storage: AppStorage,
-  note: Note,
-): Result<void, NotesFailure> {
+  note: StoredNote,
+): ReturnType<NotesRepository["insert"]> {
   try {
     storage.execute(
       `INSERT INTO nt_notes (${NOTE_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -102,8 +109,8 @@ function insertNote(
 
 function updateNote(
   storage: AppStorage,
-  note: Note,
-): Result<void, NotesFailure> {
+  note: StoredNote,
+): ReturnType<NotesRepository["update"]> {
   try {
     storage.execute(
       `UPDATE nt_notes SET revision_id = ?, page = ?, block_id = ?, quote_exact = ?, quote_prefix = ?, quote_suffix = ?, bbox_json = ?, source_text_hash = ?, quote = ?, body = ?, tags_json = ?, anchor_status = ?, updated_at = ? WHERE id = ?`,
@@ -132,8 +139,8 @@ function updateNote(
 
 function deleteNote(
   storage: AppStorage,
-  id: NoteId,
-): Result<void, NotesFailure> {
+  id: NoteKey,
+): ReturnType<NotesRepository["delete"]> {
   try {
     storage.execute("DELETE FROM nt_notes WHERE id = ?", [id]);
     return { ok: true, value: undefined };
@@ -144,8 +151,8 @@ function deleteNote(
 
 function parseRows(
   rows: readonly Record<string, unknown>[],
-): Result<readonly Note[], NotesFailure> {
-  const notes: Note[] = [];
+): ReturnType<NotesRepository["listByDocument"]> {
+  const notes: StoredNote[] = [];
   for (const row of rows) {
     const note = noteFromRow(row);
     if (note === undefined) {

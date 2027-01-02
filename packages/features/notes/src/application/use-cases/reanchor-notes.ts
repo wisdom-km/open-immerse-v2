@@ -43,15 +43,30 @@ function reanchorNotes(
   if (!blocks.ok) {
     return blocks;
   }
+  try {
+    return deps.repository.runAtomically(() =>
+      writeReanchors(deps.repository, listed.value, blocks.value, now),
+    );
+  } catch {
+    return { ok: false, error: notesFailure("rejected") };
+  }
+}
+
+function writeReanchors(
+  repository: NotesRepository,
+  notes: readonly Note[],
+  blocks: Parameters<typeof applyReanchor>[1],
+  now: string,
+): Result<readonly Note[], NotesFailure> {
   const next: Note[] = [];
-  for (const note of listed.value) {
-    const updated = reanchorOne(note, blocks.value, now);
+  for (const note of notes) {
+    const updated = reanchorOne(note, blocks, now);
     if (updated === undefined) {
-      return { ok: false, error: notesFailure("rejected") };
+      throw new Error("reanchor-rejected");
     }
-    const written = deps.repository.update(updated);
+    const written = repository.update(updated);
     if (!written.ok) {
-      return written;
+      throw new Error("reanchor-write");
     }
     next.push(updated);
   }

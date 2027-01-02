@@ -39,6 +39,51 @@ it("persists notes in nt_ tables and reads them back", () => {
   });
 });
 
+it("round-trips a non-null bbox with width and height", () => {
+  withNotes((storage) => {
+    const repository = createSqliteNotesRepository(storage);
+    const note = sampleNote({
+      anchor: {
+        ...sampleNote().anchor,
+        bbox: { x: 0.1, y: 0.2, width: 0.3, height: 0.4 },
+      },
+    });
+    expect(repository.insert(note).ok).toBe(true);
+    const found = repository.findById(note.id);
+    expect(found.ok && found.value?.anchor.bbox).toEqual({
+      x: 0.1,
+      y: 0.2,
+      width: 0.3,
+      height: 0.4,
+    });
+  });
+});
+
+it("rolls back a failed atomic reanchor write", () => {
+  withNotes((storage) => {
+    const repository = createSqliteNotesRepository(storage);
+    const first = sampleNote();
+    const second = sampleNote({
+      id: "n2" as typeof first.id,
+      quote: "second quote",
+    });
+    expect(repository.insert(first).ok).toBe(true);
+    expect(repository.insert(second).ok).toBe(true);
+    expect(() => {
+      repository.runAtomically(() => {
+        repository.update({
+          ...first,
+          body: "changed",
+          updatedAt: "2027-01-02T00:00:00.000Z",
+        });
+        throw new Error("boom");
+      });
+    }).toThrow("boom");
+    const found = repository.findById(first.id);
+    expect(found.ok && found.value?.body).toBe(first.body);
+  });
+});
+
 function withNotes(run: (storage: AppStorage) => void): void {
   const root = mkdtempSync(path.join(tmpdir(), "oitest-notes-"));
   const migrations = readSliceMigrations(

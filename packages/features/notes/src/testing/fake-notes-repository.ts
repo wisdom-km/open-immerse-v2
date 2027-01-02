@@ -54,6 +54,15 @@ export function createFakeNotesRepository(): NotesRepository & {
       rows.splice(index, 1);
       return { ok: true, value: undefined };
     },
+    runAtomically(work) {
+      const snapshot = rows.map((note) => ({ ...note }));
+      try {
+        return work();
+      } catch (error) {
+        rows.splice(0, rows.length, ...snapshot);
+        throw error;
+      }
+    },
   };
 }
 

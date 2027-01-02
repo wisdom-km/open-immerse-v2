@@ -39,4 +39,5 @@ export { createExportMarkdown } from "./application/use-cases/export-markdown.js
 export type { ExportMarkdown } from "./application/use-cases/export-markdown.js";
 export { createGetNotesByIds } from "./application/use-cases/get-notes-by-ids.js";
 export type { GetNotesByIds } from "./application/use-cases/get-notes-by-ids.js";
-export { createNotesIpcHandlers } from "./adapters/ipc-handlers.js";
+export { createNotesIpcHandlers } from "./application/ipc-handlers.js";
+export type { NotesHandlerDeps } from "./application/ipc-handlers.js";

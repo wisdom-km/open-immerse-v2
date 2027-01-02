@@ -10,4 +10,5 @@ export type NotesRepository = {
   insert(note: Note): Result<void, NotesFailure>;
   update(note: Note): Result<void, NotesFailure>;
   delete(id: NoteId): Result<void, NotesFailure>;
+  runAtomically<T>(work: () => T): T;
 };

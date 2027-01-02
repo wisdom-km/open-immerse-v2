@@ -60,6 +60,32 @@ it("AC-08 does not treat a reused block id as relocated when the quote is gone",
   expect(applied.quote).toBe(note.quote);
 });
 
+it("does not relocate a whitespace-only quote or a word-internal substring", () => {
+  const spaced = sampleNote({
+    quote: "   ",
+    anchor: sampleAnchor({
+      blockId: null,
+      quote: { exact: "   " },
+    }),
+  });
+  expect(
+    decideReanchor(spaced, [
+      sampleBlock({ text: "the attention is all you need" }),
+    ]).kind,
+  ).toBe("needs_reanchor");
+  const cat = sampleNote({
+    quote: "cat",
+    anchor: sampleAnchor({
+      blockId: null,
+      quote: { exact: "cat" },
+    }),
+  });
+  expect(
+    decideReanchor(cat, [sampleBlock({ blockId: "b9", text: "concatenate" })])
+      .kind,
+  ).toBe("needs_reanchor");
+});
+
 it("AC-08 marks needs_reanchor and keeps the original quote when nothing matches", () => {
   const note = sampleNote();
   const applied = applyReanchor(note, [

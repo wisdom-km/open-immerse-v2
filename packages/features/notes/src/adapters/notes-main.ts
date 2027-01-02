@@ -20,7 +20,7 @@ import { createGetNotesByIds } from "../application/use-cases/get-notes-by-ids.j
 import { createListNotes } from "../application/use-cases/list-notes.js";
 import { createReanchorNotes } from "../application/use-cases/reanchor-notes.js";
 import { createUpdateNote } from "../application/use-cases/update-note.js";
-import { createNotesIpcHandlers } from "./ipc-handlers.js";
+import { createNotesIpcHandlers } from "../application/ipc-handlers.js";
 import { createSqliteNotesRepository } from "./sqlite-notes-repository.js";
 
 export type NotesMainOptions = {

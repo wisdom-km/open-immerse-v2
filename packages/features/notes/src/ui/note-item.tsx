@@ -20,14 +20,19 @@ export type NoteItemModel = Readonly<{
 export function NoteItem(props: {
   readonly item: NoteItemModel;
   readonly onJumpToAnchor: (anchor: ContentAnchor) => void;
-  readonly onSave: (id: string, body: string) => void;
+  readonly onSave: (id: string, body: string) => boolean | Promise<boolean>;
   readonly onAskDelete: (id: string, trigger: HTMLElement) => void;
 }): ReactElement {
   const note = props.item.note;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(note.body);
   return (
-    <article className="oi-notes-item" aria-labelledby={`oi-note-${note.id}`}>
+    <article
+      className="oi-notes-item"
+      aria-labelledby={`oi-note-${note.id}`}
+      data-note-id={note.id}
+      tabIndex={-1}
+    >
       <h3 id={`oi-note-${note.id}`}>原文第 {String(note.anchor.page)} 页</h3>
       {note.anchorStatus === "needs_reanchor" ? (
         <p className="oi-notes-reanchor">{NOTES_REANCHOR}</p>
@@ -63,8 +68,13 @@ export function NoteItem(props: {
           <button
             type="button"
             onClick={() => {
-              props.onSave(note.id, draft);
-              setEditing(false);
+              void Promise.resolve(props.onSave(note.id, draft)).then(
+                (saved) => {
+                  if (saved) {
+                    setEditing(false);
+                  }
+                },
+              );
             }}
           >
             {NOTES_SAVE}
