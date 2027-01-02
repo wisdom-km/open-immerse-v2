@@ -1,5 +1,12 @@
 import { type ReactElement } from "react";
 
+import {
+  FORMAT_ANTHROPIC,
+  FORMAT_GEMINI,
+  FORMAT_OPENAI,
+  SETTINGS_FORMAT_UNSET,
+} from "./copy.js";
+
 export function TextField(props: {
   readonly label: string;
   readonly value: string;
@@ -15,6 +22,37 @@ export function TextField(props: {
         }}
       />
     </SettingsRow>
+  );
+}
+
+export function FormatField(props: {
+  readonly label: string;
+  readonly value: string;
+  readonly onChange: (value: string) => void;
+}): ReactElement {
+  return (
+    <SettingsRow label={props.label}>
+      <select
+        className="oi-settings-field"
+        value={props.value}
+        onChange={(event) => {
+          props.onChange(event.target.value);
+        }}
+      >
+        <option value="">{SETTINGS_FORMAT_UNSET}</option>
+        <option value={FORMAT_OPENAI}>{FORMAT_OPENAI}</option>
+        <option value={FORMAT_ANTHROPIC}>{FORMAT_ANTHROPIC}</option>
+        <option value={FORMAT_GEMINI}>{FORMAT_GEMINI}</option>
+      </select>
+    </SettingsRow>
+  );
+}
+
+export function isChatFormat(value: string): boolean {
+  return (
+    value === FORMAT_OPENAI ||
+    value === FORMAT_ANTHROPIC ||
+    value === FORMAT_GEMINI
   );
 }
 
