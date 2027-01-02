@@ -6,6 +6,8 @@ coverage/
 .env.*
 !.env.example
 dist/
+out/
+release/
 apps/desktop/src/renderer/main.js
 apps/desktop/src/renderer/main.css
 apps/desktop/src/renderer/katex.min.css
