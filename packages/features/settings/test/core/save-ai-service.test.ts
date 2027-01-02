@@ -68,7 +68,12 @@ it("saves term-extraction into its own slot without changing status fields", () 
   expect(secrets.plain("ai_multimodal")).toBeUndefined();
   expect(createGetAiServiceStatus({ store, secrets })({})).toEqual({
     ok: true,
-    value: { multimodal: "unconfigured", translation: "unconfigured" },
+    value: {
+      multimodal: "unconfigured",
+      translation: "unconfigured",
+      termExtraction: "configured",
+      qa: "unconfigured",
+    },
   });
   const binding = createGetAiService({ store, secrets })({
     capability: "term-extraction",
@@ -88,7 +93,12 @@ it("reports configured status without leaking slots or secrets", () => {
   const status = createGetAiServiceStatus({ store, secrets })({});
   expect(status).toEqual({
     ok: true,
-    value: { multimodal: "configured", translation: "configured" },
+    value: {
+      multimodal: "configured",
+      translation: "configured",
+      termExtraction: "unconfigured",
+      qa: "unconfigured",
+    },
   });
   const binding = createGetAiService({ store, secrets })({
     capability: "translation",

@@ -1,4 +1,4 @@
-import type { AiServiceStatus } from "@oi/contracts";
+import type { AiServiceCapability, AiServiceStatus } from "@oi/contracts";
 import type { Result } from "@oi/kernel";
 
 import {
@@ -32,9 +32,22 @@ function readStatus(deps: {
   if (!translation.ok) {
     return translation;
   }
+  const termExtraction = readOne(deps, "term-extraction");
+  if (!termExtraction.ok) {
+    return termExtraction;
+  }
+  const qa = readOne(deps, "qa");
+  if (!qa.ok) {
+    return qa;
+  }
   return {
     ok: true,
-    value: aiServiceStatus(multimodal.value, translation.value),
+    value: aiServiceStatus({
+      multimodal: multimodal.value,
+      translation: translation.value,
+      termExtraction: termExtraction.value,
+      qa: qa.value,
+    }),
   };
 }
 
@@ -43,7 +56,7 @@ function readOne(
     readonly store: AiServiceStore;
     readonly secrets: ParseSecretLookup;
   },
-  capability: "multimodal" | "translation",
+  capability: AiServiceCapability,
 ): Result<"configured" | "unconfigured", ParseRecordFailure> {
   const read = deps.store.readMetadata(capability);
   if (!read.ok) {

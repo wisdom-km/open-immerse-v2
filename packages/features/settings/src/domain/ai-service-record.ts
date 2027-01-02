@@ -53,11 +53,18 @@ export function classifyAiRecord(
   return { ok: false, error: parseRecordFailure("secret_unavailable") };
 }
 
-export function aiServiceStatus(
-  multimodal: "configured" | "unconfigured",
-  translation: "configured" | "unconfigured",
-): AiServiceStatus {
-  return { multimodal, translation };
+export function aiServiceStatus(input: {
+  readonly multimodal: "configured" | "unconfigured";
+  readonly translation: "configured" | "unconfigured";
+  readonly termExtraction: "configured" | "unconfigured";
+  readonly qa: "configured" | "unconfigured";
+}): AiServiceStatus {
+  return {
+    multimodal: input.multimodal,
+    translation: input.translation,
+    termExtraction: input.termExtraction,
+    qa: input.qa,
+  };
 }
 
 export function validAiRow(row: AiServiceMetadata): boolean {

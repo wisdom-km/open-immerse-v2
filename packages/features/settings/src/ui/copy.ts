@@ -14,6 +14,17 @@ export const SETTINGS_BASE_URL_LABEL = "基础地址";
 export const SETTINGS_MODEL_LABEL = "模型";
 export const SETTINGS_HOSTS_LABEL = "允许的主机";
 export const SETTINGS_SECRET_LABEL = "密钥";
+export const SETTINGS_FORMAT_UNSET = "未选择";
+
+export const SETTINGS_MULTIMODAL_LABEL = "页面识别";
+export const SETTINGS_TRANSLATION_LABEL = "翻译";
+export const SETTINGS_TERM_EXTRACTION_LABEL = "术语抽取";
+export const SETTINGS_QA_LABEL = "问答";
+export const SETTINGS_QA_SECTION_ID = "settings-ai-qa";
+
+export const FORMAT_OPENAI = "openai-chat";
+export const FORMAT_ANTHROPIC = "anthropic-messages";
+export const FORMAT_GEMINI = "gemini-generate-content";
 
 export const SETTINGS_ABOUT_LABEL = "关于";
 export const DIAG_SECTION_LABEL = "问题诊断";
