@@ -1,6 +1,9 @@
 import { MarkdownView } from "@oi/ui-kit";
 import { useState, type ReactElement } from "react";
 
+import { COPY_LABEL, WRITE_NOTE_LABEL } from "./copy.js";
+import { copyReaderText } from "./reader-clipboard.js";
+import type { ReaderSelection } from "./reader-selection.js";
 import {
   failureDetail,
   neverSucceededLine,
@@ -14,6 +17,7 @@ export function TranslationBlock(props: {
   readonly block: BlockView;
   readonly busy: boolean;
   readonly onRetranslate: (sourceBlockId: string) => void;
+  readonly onWriteNote?: ((selection: ReaderSelection) => void) | undefined;
 }): ReactElement {
   const display = props.block.display;
   const sourceBlockId = props.block.latest.sourceBlockId;
@@ -34,9 +38,13 @@ export function TranslationBlock(props: {
       {display === "current" || display === "retranslating" ? (
         <BlockActions
           busy={props.busy || display === "retranslating"}
+          current={display === "current"}
+          text={blockText(props.block)}
+          sourceBlockId={sourceBlockId}
           onRetranslate={() => {
             props.onRetranslate(sourceBlockId);
           }}
+          onWriteNote={props.onWriteNote}
         />
       ) : null}
     </article>
@@ -176,7 +184,11 @@ function FailureStatus(props: {
 
 function BlockActions(props: {
   readonly busy: boolean;
+  readonly current: boolean;
+  readonly text: string;
+  readonly sourceBlockId: string;
   readonly onRetranslate: () => void;
+  readonly onWriteNote?: ((selection: ReaderSelection) => void) | undefined;
 }): ReactElement {
   return (
     <p className="oi-reader-block-actions">
@@ -188,8 +200,42 @@ function BlockActions(props: {
       >
         {RETRANSLATE}
       </button>
+      {props.current ? (
+        <>
+          <span> · </span>
+          <button
+            type="button"
+            onClick={() => {
+              void copyReaderText(props.text);
+            }}
+          >
+            {COPY_LABEL}
+          </button>
+        </>
+      ) : null}
+      {props.current && props.onWriteNote !== undefined ? (
+        <>
+          <span> · </span>
+          <button
+            type="button"
+            onClick={() => {
+              props.onWriteNote?.({
+                text: props.text,
+                sourceBlockId: props.sourceBlockId,
+              });
+            }}
+          >
+            {WRITE_NOTE_LABEL}
+          </button>
+        </>
+      ) : null}
     </p>
   );
+}
+
+function blockText(block: BlockView): string {
+  const markdown = block.shown?.markdown ?? block.latest.markdown;
+  return markdown ?? "";
 }
 
 function blockClass(display: BlockView["display"]): string {

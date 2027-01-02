@@ -21,6 +21,25 @@ it("renders current markdown and retranslates once from the hover action", () =>
   expect(screen.getByText("当前译文")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "重译" }));
   expect(onRetranslate).toHaveBeenCalledWith("b1");
+  expect(screen.getByRole("button", { name: "复制" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "写笔记" })).toBeNull();
+});
+
+it("writes a note from the current block when the host provides the callback", () => {
+  const onWriteNote = vi.fn();
+  render(
+    <TranslationBlock
+      block={view("current")}
+      busy={false}
+      onRetranslate={() => undefined}
+      onWriteNote={onWriteNote}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "写笔记" }));
+  expect(onWriteNote).toHaveBeenCalledWith({
+    text: "当前译文",
+    sourceBlockId: "b1",
+  });
 });
 
 it("shows the previous version and a disabled retranslate while retranslating", () => {

@@ -30,22 +30,6 @@ export function ReaderSidebarSlot(props: {
       props.toggleRef.current?.focus();
     }
   }, [props.open, props.toggleRef]);
-  useEffect(() => {
-    if (!props.open || !props.overlay) {
-      return;
-    }
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.key !== "Escape") {
-        return;
-      }
-      event.preventDefault();
-      props.onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [props.open, props.overlay, props.onClose]);
   if (!props.open) {
     return null;
   }
@@ -75,7 +59,7 @@ function panelStyle(overlay: boolean): CSSProperties {
     flex: `0 0 ${String(SIDEBAR_WIDTH_PX)}px`,
     minWidth: SIDEBAR_WIDTH_PX,
     maxWidth: SIDEBAR_WIDTH_PX,
-    overflow: "auto",
+    overflow: "hidden",
     borderLeft: "1px solid var(--oi-reader-line, CanvasText)",
     background: "var(--oi-reader-surface, Canvas)",
     color: "var(--oi-reader-ink, CanvasText)",

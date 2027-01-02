@@ -20,8 +20,14 @@ export type ReaderNav = ZoomNav & {
   readonly jumpToPage: (page: number) => void;
 };
 
+export type ReaderAnchorJump = {
+  readonly page: number;
+  readonly blockId?: string | null;
+};
+
 export type ReaderJumpHandle = {
   readonly jumpToPage: (page: number) => void;
+  readonly jumpToAnchor: (anchor: ReaderAnchorJump) => void;
   readonly back: () => void;
 };
 
@@ -144,6 +150,9 @@ export function useBoundJump(
     bind?.({
       jumpToPage(page: number) {
         latest.current.jumpToPage(page);
+      },
+      jumpToAnchor(anchor) {
+        latest.current.jumpToAnchor(anchor);
       },
       back() {
         latest.current.back();
