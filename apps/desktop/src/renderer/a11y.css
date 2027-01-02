@@ -190,10 +190,6 @@
     content: none;
   }
 
-  :root:root:root :where(button.oi-settings-switch)::before {
-    background: CanvasText;
-  }
-
   :root:root:root :where(.oi-reader-block pre) {
     border: 1px solid CanvasText;
   }

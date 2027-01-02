@@ -240,13 +240,6 @@
   color-scheme: dark;
 }
 
-@supports (color: AccentColor) and (color: AccentColorText) {
-  :root {
-    --oi-accent: AccentColor;
-    --oi-on-accent: AccentColorText;
-  }
-}
-
 /* reader-screen-layout.tsx 在 .oi-reader 的行内样式里写死了浅色 --oi-reader-surface，只有 !important 能让它回到本文件的取值。 */
 .oi-reader {
   --oi-reader-surface: inherit !important;

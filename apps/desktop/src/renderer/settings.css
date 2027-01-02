@@ -221,35 +221,13 @@ button.oi-settings-reveal {
 }
 
 button.oi-settings-switch {
-  display: inline-flex;
-  align-items: center;
   justify-self: start;
-  gap: var(--oi-space-2);
   min-width: 4.5em;
-  padding: 0 var(--oi-space-3) 0 var(--oi-space-2);
-  border-radius: var(--oi-radius-pill);
-}
-
-button.oi-settings-switch::before {
-  content: "";
-  flex-shrink: 0;
-  width: var(--oi-space-3);
-  height: var(--oi-space-3);
-  border-radius: var(--oi-radius-pill);
-  background: var(--oi-line-strong);
 }
 
 button.oi-settings-switch[aria-checked="true"] {
-  flex-direction: row-reverse;
-  padding: 0 var(--oi-space-2) 0 var(--oi-space-3);
-  border-color: transparent;
-  background-color: var(--oi-accent);
-  color: var(--oi-on-accent);
+  border-color: var(--oi-accent);
   font-weight: 600;
-}
-
-button.oi-settings-switch[aria-checked="true"]::before {
-  background: var(--oi-on-accent);
 }
 
 @media (hover: hover) {
