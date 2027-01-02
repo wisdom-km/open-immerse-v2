@@ -277,7 +277,7 @@ function secretInput(formName: string): HTMLInputElement {
 
 function field(form: HTMLElement, label: string): HTMLElement {
   const labels = [...form.querySelectorAll("label")];
-  const match = labels.find((item) => item.textContent?.includes(label));
+  const match = labels.find((item) => item.textContent.includes(label));
   const control = match?.querySelector("input, select, textarea");
   if (!(control instanceof HTMLElement)) {
     throw new Error(label);
