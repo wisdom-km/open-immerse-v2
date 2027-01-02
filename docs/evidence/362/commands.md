@@ -72,6 +72,30 @@ Fuses for /agent/repos/open-immerse-v2/release/linux-unpacked/open-immerse
 ARCHITECTURE §9 fuses match
 ```
 
+## CI 失败与修复
+
+`58ac1f6` 上 CI `desktop-e2e-windows`（run 53346055447）失败：Test Files 1 failed | 100 passed（101），Tests 1 failed | 581 passed（582）。失败用例是 `apps/desktop/test/emit-reading-features.test.ts > loads qa adapters after emit through workspace package names`，`expected 1 to be +0`。
+
+原因：该 job 在干净检出上直接跑单测。`emit-reading-features.mjs` 不构建 `packages/features/markdown/dist`，加载 `qa/dist/application/snapshot.js` 时找不到 `@oi/feature-markdown` 的 `./dist/index.js`。本地移走该目录后复现同一失败。先前本地通过是因为跑过 `desktop build`，`dist` 已存在。
+
+emit 产物经 `@oi/*` 还会加载 `@oi/contracts`、`@oi/platform-node`，以及传递依赖 `@oi/kernel`。脚本现在先用各包自己的 `tsconfig.build.json` 构建这四个包。测试只跑一次 emit，失败时带出 stdout 与 stderr，并增加一条加载相关入口的用例。
+
+提交前删除全部 `packages/*/dist` 与 `packages/features/*/dist` 后跑下面同一条 vitest 命令，退出码 0，16 passed（当时 notes 用例加载的是 `adapters/index.js`，之后改为 `notes-main.js`）。随后逐个加载 emit 产物与 `markdown/dist` 的 319 个模块，0 个失败。
+
+以下在修复提交 `6c3ee128b9f7b0575c438e59ed658128b85b6034` 上执行。
+
+先删除 `packages/features/markdown/dist`，再跑 argv：`corepack pnpm exec vitest run apps/desktop/test/emit-reading-features.test.ts apps/desktop/test/packaging-stage.test.ts apps/desktop/test/packaging-fuses.test.ts`
+退出码 0。Test Files 3 passed（3）。Tests 16 passed（16）。
+
+argv：`corepack pnpm run check`
+退出码 0。`check-one-slice: 0 feature slice(s)`。`check-pr-size: 949 non-generated lines`。
+
+argv：`corepack pnpm --filter desktop run package:dir`
+退出码 0。`app.asar/package.json` 为 `name=open-immerse`、`productName=Open Immerse`。解包后加载 `@oi/feature-qa`、`@oi/feature-qa/adapters`、`@oi/feature-translation/adapters`、`@oi/feature-term-extraction/adapters`、`@oi/feature-notes/main`、`@oi/feature-markdown/main` 成功。
+
+argv：`corepack pnpm --filter desktop run verify:fuses`
+退出码 0。7/7 `[ok]`，`ARCHITECTURE §9 fuses match`。测完已删除 `release/` 与 `apps/desktop/out/`。
+
 ## 未跑
 
 - `pnpm --filter desktop run package:win`：待真机/对应平台核实
