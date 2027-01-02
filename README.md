@@ -41,7 +41,7 @@ CI 跑已经接上的 ARCHITECTURE §13 门禁。哪些门禁在跑、哪些还�
 
 变更记录从第一次给人安装的构建开始记，不回溯每一份规格 PR。
 
-决定索引在 [docs/adr/README.md](docs/adr/README.md)，只指向已有的 Q1–Q12，不另写决定。事故复盘的空白模板在 [docs/incidents/TEMPLATE.md](docs/incidents/TEMPLATE.md)。
+决定索引在 [docs/adr/README.md](docs/adr/README.md)，只指向已有的 Q1–Q12，不另写决定。事故复盘的空白模板在 [docs/incidents/TEMPLATE.md](docs/incidents/TEMPLATE.md)。人执行的发版清单在 [docs/release-checklist.md](docs/release-checklist.md)。
 
 ## 许可证
 
