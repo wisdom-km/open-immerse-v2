@@ -1,16 +1,26 @@
 {
   "name": "desktop",
+  "version": "0.0.0",
   "private": true,
   "license": "Apache-2.0",
+  "author": "wisdom-km",
+  "description": "Open Immerse desktop",
   "type": "module",
   "main": "dist/main/index.js",
   "scripts": {
     "build": "tsc -p ../../packages/kernel/tsconfig.build.json && tsc -p ../../packages/contracts/tsconfig.build.json && tsc -p ../../packages/platform-node/tsconfig.build.json && tsc -p ../../packages/features/library/tsconfig.build.json && tsc -p ../../packages/features/markdown/tsconfig.build.json && tsc -p ../../packages/features/diagnostics/tsconfig.build.json && tsc -p ../../packages/features/settings/tsconfig.build.json && tsc -p ../../packages/features/ingest/tsconfig.build.json && node scripts/emit-reading-features.mjs && tsc -p tsconfig.main.json && tsc -p tsconfig.preload.json && node scripts/use-cjs-preload.mjs && node scripts/bundle-renderer.mjs",
     "start": "pnpm run build && electron dist/main/index.js",
-    "e2e": "pnpm run build && playwright test"
+    "e2e": "pnpm run build && playwright test",
+    "package:stage": "pnpm run build && node scripts/stage-package.mjs",
+    "package:dir": "pnpm run package:stage && node scripts/run-builder.mjs --dir",
+    "package:win": "pnpm run package:stage && node scripts/run-builder.mjs --win nsis",
+    "package:mac": "pnpm run package:stage && node scripts/run-builder.mjs --mac dmg",
+    "verify:fuses": "node scripts/verify-fuses.mjs"
   },
   "dependencies": {
     "@oi/feature-budget": "workspace:*",
+    "@oi/feature-diagnostics": "workspace:*",
+    "@oi/feature-document": "workspace:*",
     "@oi/feature-ingest": "workspace:*",
     "@oi/feature-library": "workspace:*",
     "@oi/feature-markdown": "workspace:*",
@@ -18,20 +28,20 @@
     "@oi/feature-parsing": "workspace:*",
     "@oi/feature-qa": "workspace:*",
     "@oi/feature-reader": "workspace:*",
-    "@oi/feature-diagnostics": "workspace:*",
-    "@oi/feature-document": "workspace:*",
     "@oi/feature-settings": "workspace:*",
     "@oi/feature-term-extraction": "workspace:*",
     "@oi/feature-translation": "workspace:*",
     "@oi/platform-node": "workspace:*",
     "@oi/providers": "workspace:*",
-    "electron": "45.2.1",
     "pdfjs-dist": "6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@electron/fuses": "2.1.3",
     "@playwright/test": "1.64.1",
+    "electron": "45.2.1",
+    "electron-builder": "26.18.0",
     "esbuild": "0.28.2"
   }
 }

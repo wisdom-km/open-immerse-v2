@@ -1,0 +1,39 @@
+# Open Immerse 打包配置。签名、公证、发版由人执行，这里不上传、不发布。
+# 仓库目前没有 .ico / .icns。内部测试包暂用 Electron 默认图标，正式发版前补齐。
+appId: com.openimmerse.desktop
+productName: Open Immerse
+executableName: open-immerse
+copyright: Copyright © wisdom-km
+electronVersion: 45.2.1
+asar: true
+npmRebuild: false
+forceCodeSigning: false
+directories:
+  app: out/stage
+  output: ../../release
+files:
+  - "**/*"
+  - "!**/*.map"
+afterPack: ./scripts/after-pack-fuses.mjs
+asarUnpack:
+  - "**/pdfjs-dist/standard_fonts/**"
+win:
+  target:
+    - nsis
+  signAndEditExecutable: false
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  deleteAppDataOnUninstall: false
+mac:
+  category: public.app-category.productivity
+  target:
+    - dmg
+  identity: null
+  hardenedRuntime: false
+  gatekeeperAssess: false
+linux:
+  target:
+    - dir

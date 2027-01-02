@@ -1,6 +1,12 @@
 import { expect, it } from "vitest";
 
-import { joinPdfTextItems } from "../../src/main/terms-pdf-text.js";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+import {
+  joinPdfTextItems,
+  standardFontDataUrl,
+} from "../../src/main/terms-pdf-text.js";
 
 it("keeps line breaks and word spaces when joining PDF text items", () => {
   expect(
@@ -15,4 +21,9 @@ it("keeps line breaks and word spaces when joining PDF text items", () => {
       { str: "translation", hasEOL: false },
     ]),
   ).toBe("Attention translation");
+});
+
+it("reads a pdfjs standard font from the directory passed to getDocument", () => {
+  const font = path.join(standardFontDataUrl(), "LiberationSans-Regular.ttf");
+  expect(readFileSync(font).byteLength).toBeGreaterThan(0);
 });
