@@ -1,4 +1,4 @@
-import type { LibraryEntry } from "@oi/contracts";
+import { parseDocumentId, type LibraryEntry } from "@oi/contracts";
 
 import { expect, it } from "vitest";
 
@@ -40,6 +40,9 @@ it("returns cancelled and does not import when the dialog is dismissed", async (
     relocateSource() {
       return { ok: false, error: libraryFailure("not_found") };
     },
+    getBibliographicRecords() {
+      return { ok: true, value: [] };
+    },
     pickPdf: createFakePdfPicker([{ kind: "cancelled" }]),
   });
   const result = await handlers.import({});
@@ -64,6 +67,9 @@ it("imports the dropped path and omits that path from the result", async () => {
     relocateSource() {
       return { ok: false, error: libraryFailure("not_found") };
     },
+    getBibliographicRecords() {
+      return { ok: true, value: [] };
+    },
     pickPdf: picker,
   });
   const result = await handlers.importDropped("/tmp/drop.pdf");
@@ -87,6 +93,9 @@ it("maps a cancelled drop to handler_threw when importDropped has no cancel code
     relocateSource() {
       return { ok: false, error: libraryFailure("not_found") };
     },
+    getBibliographicRecords() {
+      return { ok: true, value: [] };
+    },
     pickPdf: createFakePdfPicker([]),
   });
   const result = await handlers.importDropped("/tmp/drop.pdf");
@@ -108,6 +117,9 @@ it("passes view and sort to the list use case", async () => {
     },
     relocateSource() {
       return { ok: false, error: libraryFailure("not_found") };
+    },
+    getBibliographicRecords() {
+      return { ok: true, value: [] };
     },
     pickPdf: createFakePdfPicker([]),
   });
@@ -133,6 +145,9 @@ it("returns cancelled and does not relocate when the dialog is dismissed", async
       calls += 1;
       return { ok: false, error: libraryFailure("not_found") };
     },
+    getBibliographicRecords() {
+      return { ok: true, value: [] };
+    },
     pickPdf: createFakePdfPicker([{ kind: "cancelled" }]),
   });
   const result = await handlers.relocate({ id: ID_A });
@@ -156,6 +171,9 @@ it("relocate returns the entry without a path when the chosen file matches", asy
       const value: ImportPdfResult = { entry: entry(), duplicate: false };
       return { ok: true, value: { entry: value.entry } };
     },
+    getBibliographicRecords() {
+      return { ok: true, value: [] };
+    },
     pickPdf: createFakePdfPicker([
       { kind: "chosen", filePath: "/chosen/paper.pdf" },
     ]),
@@ -163,4 +181,45 @@ it("relocate returns the entry without a path when the chosen file matches", asy
   const result = await handlers.relocate({ id: ID_A });
   expect(result.ok && result.value.entry.fileName).toBe("paper.pdf");
   expect(pathLeaks(result, ["/chosen"])).toEqual([]);
+});
+
+it("AC-27 returns bibliographic records from the ipc handler without paths", async () => {
+  const handlers = createLibraryIpcHandlers({
+    importPdf() {
+      return { ok: false, error: libraryFailure("rejected") };
+    },
+    listLibrary() {
+      return { ok: true, value: [] };
+    },
+    relocateSource() {
+      return { ok: false, error: libraryFailure("not_found") };
+    },
+    getBibliographicRecords(input) {
+      expect(input).toEqual({ documentIds: [ID_A] });
+      const id = parseDocumentId(ID_A);
+      if (!id.ok) {
+        throw new Error("id");
+      }
+      return {
+        ok: true,
+        value: [
+          {
+            documentId: id.value,
+            title: "paper",
+            authors: [],
+            year: null,
+            doi: null,
+            arxivId: null,
+            arxivVersion: null,
+          },
+        ],
+      };
+    },
+    pickPdf: createFakePdfPicker([]),
+  });
+  const result = await handlers.getBibliographicRecords({
+    documentIds: [ID_A],
+  });
+  expect(result.ok && result.value[0]?.title).toBe("paper");
+  expect(pathLeaks(result, [])).toEqual([]);
 });
