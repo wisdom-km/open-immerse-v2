@@ -1,10 +1,10 @@
-import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { argv, stdout } from "node:process";
 import { fileURLToPath } from "node:url";
 
 import { FuseState, FuseV1Options, getCurrentFuseWire } from "@electron/fuses";
 
+import { findPackagedApp } from "./find-packaged-app.mjs";
 import { architectureFuses } from "./fuses-config.mjs";
 
 const desktop = path.resolve(
@@ -51,41 +51,4 @@ function resolveAppPath(explicit) {
     throw new Error("no packaged app found under release/; pass --app path");
   }
   return found;
-}
-
-function findPackagedApp(releaseRoot) {
-  if (!existsSync(releaseRoot)) {
-    return undefined;
-  }
-  const candidates = [];
-  walk(releaseRoot, candidates);
-  return candidates[0];
-}
-
-function walk(directory, candidates) {
-  for (const name of readdirSync(directory)) {
-    const current = path.join(directory, name);
-    const stat = statSync(current);
-    if (stat.isDirectory() && name.endsWith(".app")) {
-      candidates.push(current);
-      continue;
-    }
-    if (stat.isDirectory()) {
-      walk(current, candidates);
-      continue;
-    }
-    if (isPackagedBinary(current, name)) {
-      candidates.push(current);
-    }
-  }
-}
-
-function isPackagedBinary(file, name) {
-  if (name.endsWith(".exe")) {
-    return true;
-  }
-  if (name !== "open-immerse" && name !== "desktop") {
-    return false;
-  }
-  return file.includes(`${path.sep}linux-unpacked${path.sep}`);
 }

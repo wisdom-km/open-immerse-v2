@@ -12,6 +12,9 @@ import path from "node:path";
 import { stdout } from "node:process";
 import { fileURLToPath } from "node:url";
 
+import { brandStagePackage } from "./brand-stage-package.mjs";
+import { pnpmDeployCommand } from "./pnpm-deploy-command.mjs";
+import { rewriteStageImports } from "./rewrite-stage-imports.mjs";
 import { assertStageLayout, requiredRendererEntries } from "./stage-layout.mjs";
 
 const desktop = path.resolve(
@@ -31,6 +34,8 @@ copyDist(stageRoot);
 copyRenderer(stageRoot);
 materializeNodeModules(stageRoot);
 pruneStage(stageRoot);
+brandStagePackage(stageRoot);
+rewriteStageImports(stageRoot);
 assertStageLayout(stageRoot, rendererSource);
 stdout.write(`staged ${stageRoot}\n`);
 
@@ -49,11 +54,11 @@ function assertBuildArtifacts() {
 }
 
 function deployDesktop(target) {
-  const result = spawnSync(
-    "corepack",
-    ["pnpm", "--filter", "desktop", "deploy", "--prod", "--legacy", target],
-    { cwd: repoRoot, stdio: "inherit" },
-  );
+  const invocation = pnpmDeployCommand({ target });
+  const result = spawnSync(invocation.command, invocation.args, {
+    cwd: repoRoot,
+    stdio: "inherit",
+  });
   if (result.status !== 0) {
     throw new Error("pnpm deploy failed");
   }
