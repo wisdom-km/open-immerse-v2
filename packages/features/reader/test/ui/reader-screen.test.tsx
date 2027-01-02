@@ -79,8 +79,8 @@ it("does not show the lost-place line after a successful read", async () => {
   expect(screen.queryByRole("button", { name: "放大" })).toBeNull();
   expect(screen.queryByRole("combobox", { name: "缩放" })).toBeNull();
   expect(screen.queryByRole("radiogroup", { name: "栏位" })).toBeNull();
-  expect(document.querySelector(".oi-reader")?.getAttribute("style")).toContain(
-    "#EEEBE4",
+  expect(document.querySelector(".oi-reader")?.hasAttribute("style")).toBe(
+    false,
   );
   expect(document.body.textContent).not.toMatch(/解析|已保存|原文件没有被修改/);
 });

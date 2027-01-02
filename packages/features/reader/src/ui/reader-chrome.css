@@ -22,27 +22,41 @@
   overflow: hidden;
 }
 
-.oi-reader-side-tabs {
+.oi-reader-side-overlay {
+  box-shadow: var(--oi-reader-elev-2);
+}
+
+.oi-reader-side-tabs[role="tablist"] {
   display: flex;
   flex: 0 0 auto;
-  gap: 0.25rem;
-  padding: 0.5rem 0.75rem 0;
+  gap: var(--oi-reader-space-1);
+  padding: var(--oi-reader-space-2) var(--oi-reader-space-3) 0;
+  border-bottom: 1px solid var(--oi-reader-line);
+  background: var(--oi-reader-surface);
 }
 
 .oi-reader-side-tabs [role="tab"] {
+  box-sizing: border-box;
   flex: 1 1 0;
   min-width: 0;
-  white-space: nowrap;
+  min-height: 36px;
+  margin: 0;
+  padding: 6px var(--oi-reader-space-2);
   border: 0;
   border-bottom: 2px solid transparent;
+  border-radius: 0;
   background: transparent;
-  color: inherit;
+  color: var(--oi-reader-ink-2);
   font: inherit;
+  font-size: var(--oi-reader-fs-ui);
+  line-height: var(--oi-reader-lh-ui);
+  white-space: nowrap;
   cursor: pointer;
 }
 
 .oi-reader-side-tabs [role="tab"][aria-selected="true"] {
-  border-bottom-color: var(--oi-reader-ink, CanvasText);
+  border-bottom: 2px solid var(--oi-reader-ink);
+  color: var(--oi-reader-ink);
   font-weight: 600;
 }
 
@@ -52,23 +66,57 @@
   overflow-y: auto;
 }
 
+.oi-reader-side-body > [role="tabpanel"]:not([hidden]) {
+  height: 100%;
+  min-height: 0;
+}
+
+.oi-reader-side-body > [role="tabpanel"][hidden] {
+  display: none !important;
+}
+
+@media (max-height: 480px) {
+  .oi-reader-side-body > [role="tabpanel"]:not([hidden]) {
+    height: auto;
+    min-height: 100%;
+  }
+}
+
 .oi-reader-selection-toolbar {
   position: fixed;
   z-index: 4;
   display: flex;
-  gap: 0.25rem;
-  padding: 0.25rem;
-  border: 1px solid var(--oi-reader-line, CanvasText);
-  background: var(--oi-seltb-bg, #2b2a28);
-  color: var(--oi-seltb-fg, #ffffff);
+  gap: var(--oi-reader-space-1);
+  padding: var(--oi-reader-space-1);
+  border: 1px solid var(--oi-reader-seltb-bg);
+  border-radius: var(--oi-reader-radius-pill);
+  background: var(--oi-reader-seltb-bg);
+  color: var(--oi-reader-seltb-fg);
+  box-shadow: var(--oi-reader-elev-1);
 }
 
 .oi-reader-selection-toolbar button {
+  box-sizing: border-box;
+  min-height: var(--oi-reader-control-h);
+  margin: 0;
+  padding: var(--oi-reader-space-1) var(--oi-reader-space-2);
   border: 0;
+  border-radius: var(--oi-reader-radius-pill);
   background: transparent;
   color: inherit;
   font: inherit;
+  white-space: nowrap;
   cursor: pointer;
+}
+
+/* a11y.css 后加载，且强制色下用到三层 :root；这里要更高的优先级才能把焦点环收进内侧。 */
+:root:root:root .oi-reader-side-tabs [role="tab"]:focus-visible {
+  outline-offset: -4px;
+}
+
+:root:root:root .oi-reader-selection-toolbar button:focus-visible {
+  outline: 2px solid var(--oi-reader-seltb-focus);
+  outline-offset: -2px;
 }
 
 .oi-reader-block-actions {
@@ -81,8 +129,8 @@
 }
 
 .oi-reader-anchor-hit {
-  outline: 2px solid var(--oi-reader-focus, CanvasText);
-  background: var(--oi-reader-highlight, rgb(47 85 212 / 0.1));
+  outline: 2px solid var(--oi-reader-focus);
+  background: var(--oi-reader-highlight);
 }
 
 .oi-reader-page {
@@ -142,24 +190,238 @@
   color: transparent;
 }
 
+/* 术语面板由 term-extraction 切片经插槽注入，没有自己的样式表。 */
+#oi-reader-side-panel-terms > aside[aria-label="术语"] {
+  box-sizing: border-box;
+  padding: var(--oi-reader-space-3);
+  color: var(--oi-reader-ink);
+  font-size: var(--oi-reader-fs-ui);
+  line-height: var(--oi-reader-lh-ui);
+  overflow-wrap: anywhere;
+}
+
+#oi-reader-side-panel-terms > aside[aria-label="术语"] > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--oi-reader-space-2);
+  margin: 0 0 var(--oi-reader-space-3);
+  padding: 0;
+}
+
+#oi-reader-side-panel-terms > aside[aria-label="术语"] > header h2,
+#oi-reader-side-panel-terms dialog > h2 {
+  margin: 0;
+  font-size: var(--oi-reader-fs-subtitle);
+  font-weight: 600;
+  line-height: var(--oi-reader-lh-subtitle);
+}
+
+#oi-reader-side-panel-terms h3 {
+  margin: var(--oi-reader-space-3) 0 var(--oi-reader-space-1);
+  font-size: var(--oi-reader-fs-ui);
+  font-weight: 600;
+  line-height: var(--oi-reader-lh-ui);
+}
+
+#oi-reader-side-panel-terms p {
+  margin: 0 0 var(--oi-reader-space-2);
+}
+
+#oi-reader-side-panel-terms form {
+  margin: var(--oi-reader-space-3) 0;
+}
+
+#oi-reader-side-panel-terms button {
+  box-sizing: border-box;
+  min-width: var(--oi-reader-control-h);
+  min-height: var(--oi-reader-control-h);
+  margin: 0;
+  padding: 0 var(--oi-reader-space-3);
+  border: 1px solid var(--oi-reader-line-strong);
+  border-radius: var(--oi-reader-radius-md);
+  background-color: var(--oi-reader-surface);
+  color: var(--oi-reader-ink);
+  font: inherit;
+}
+
+#oi-reader-side-panel-terms aside > div > button + button {
+  margin-inline-start: var(--oi-reader-space-2);
+}
+
+#oi-reader-side-panel-terms div[role="group"][aria-label="入表筛选"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--oi-reader-space-1);
+  margin: var(--oi-reader-space-2) 0;
+}
+
+#oi-reader-side-panel-terms
+  div[role="group"][aria-label="入表筛选"]
+  button[aria-pressed="true"] {
+  border-color: var(--oi-reader-ink);
+  background-color: var(--oi-reader-hover);
+  font-weight: 600;
+}
+
+#oi-reader-side-panel-terms label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--oi-reader-space-1);
+  margin: var(--oi-reader-space-2) 0;
+}
+
+#oi-reader-side-panel-terms :is(input, select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: var(--oi-reader-control-h);
+  margin: 0;
+  padding: 0 var(--oi-reader-space-2);
+  border: 1px solid var(--oi-reader-line-strong);
+  border-radius: var(--oi-reader-radius-md);
+  background-color: var(--oi-reader-surface);
+  color: var(--oi-reader-ink);
+  font: inherit;
+}
+
+#oi-reader-side-panel-terms select {
+  appearance: auto;
+}
+
+#oi-reader-side-panel-terms option {
+  background-color: var(--oi-reader-raised);
+  color: var(--oi-reader-ink);
+}
+
+#oi-reader-side-panel-terms ul[data-terms-list] {
+  margin: var(--oi-reader-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+#oi-reader-side-panel-terms ul[data-terms-list] li + li {
+  border-top: 1px solid var(--oi-reader-line);
+}
+
+#oi-reader-side-panel-terms button[data-term-id] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: baseline;
+  gap: 2px var(--oi-reader-space-2);
+  width: 100%;
+  padding: var(--oi-reader-space-2);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: start;
+}
+
+#oi-reader-side-panel-terms button[data-term-id] > span:first-child {
+  font-weight: 600;
+}
+
+#oi-reader-side-panel-terms
+  button[data-term-id]
+  > span:not(:first-child, :last-child) {
+  color: var(--oi-reader-ink-2);
+  font-size: var(--oi-reader-status-fs);
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+#oi-reader-side-panel-terms button[data-term-id] > span:last-child {
+  flex-basis: 100%;
+  color: var(--oi-reader-muted);
+  font-size: var(--oi-reader-status-fs);
+  line-height: 16px;
+}
+
+#oi-reader-side-panel-terms button[data-term-id][aria-current="true"] {
+  background-color: var(--oi-reader-hover);
+  box-shadow: inset 2px 0 0 var(--oi-reader-ink);
+}
+
+#oi-reader-side-panel-terms dialog[open] {
+  box-sizing: border-box;
+  width: min(480px, calc(100% - 2 * var(--oi-reader-space-4)));
+  padding: var(--oi-reader-space-5);
+  border: 1px solid var(--oi-reader-line);
+  border-radius: var(--oi-reader-radius-lg);
+  background: var(--oi-reader-raised);
+  color: var(--oi-reader-ink);
+  box-shadow: var(--oi-reader-elev-2);
+}
+
+#oi-reader-side-panel-terms dialog::backdrop {
+  background: var(--oi-reader-scrim);
+}
+
+#oi-reader-side-panel-terms dialog > h2 {
+  margin-bottom: var(--oi-reader-space-3);
+}
+
+#oi-reader-side-panel-terms dialog > div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--oi-reader-space-2);
+  margin-top: var(--oi-reader-space-4);
+}
+
+/* 主按钮的底色写在行内样式里，边框取透明以免多出一圈灰线。 */
+#oi-reader-side-panel-terms dialog button[data-primary="true"] {
+  border-color: transparent;
+}
+
+#oi-reader-side-panel-terms
+  dialog[aria-labelledby="oi-terms-delete-title"]
+  > div
+  > button:last-child {
+  border-color: var(--oi-reader-danger);
+  color: var(--oi-reader-danger);
+}
+
+.oi-reader-side-tabs [role="tab"]:hover {
+  background-color: var(--oi-reader-hover);
+  color: var(--oi-reader-ink);
+}
+
+.oi-reader-selection-toolbar button:hover {
+  background-color: var(--oi-reader-seltb-hover);
+}
+
+#oi-reader-side-panel-terms button:hover {
+  background-image: linear-gradient(
+    var(--oi-reader-hover),
+    var(--oi-reader-hover)
+  );
+}
+
+#oi-reader-side-panel-terms :is(input, select):hover {
+  border-color: var(--oi-reader-muted);
+}
+
+.oi-reader-selection-toolbar button:active {
+  background-color: var(--oi-reader-seltb-pressed);
+}
+
+#oi-reader-side-panel-terms button:active {
+  background-image: linear-gradient(
+    var(--oi-reader-pressed),
+    var(--oi-reader-pressed)
+  );
+}
+
+/* ID 选择器压过了 a11y.css 的强制色状态规则，这里补回同样的标记。 */
 @media (forced-colors: active) {
-  .oi-reader-side-tabs [role="tab"],
-  .oi-reader-selection-toolbar,
-  .oi-reader-selection-toolbar button,
-  .oi-reader-block-actions button,
-  .oi-reader-anchor-hit {
-    color: CanvasText;
-    background: Canvas;
-    border-color: CanvasText;
-    forced-color-adjust: none;
-  }
-
-  .oi-reader-side-tabs [role="tab"][aria-selected="true"] {
-    border-bottom: 2px solid CanvasText;
-    outline: 1px solid CanvasText;
-  }
-
-  .oi-reader-anchor-hit {
-    outline: 2px solid CanvasText;
+  #oi-reader-side-panel-terms
+    :is(
+      div[role="group"][aria-label="入表筛选"] button[aria-pressed="true"],
+      button[data-term-id][aria-current="true"]
+    ) {
+    border: 2px solid var(--oi-reader-focus);
+    font-weight: 700;
   }
 }
