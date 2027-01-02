@@ -1,8 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
-
 import type { TextLayerPage } from "@oi/feature-term-extraction";
 import { librarySourcePath, type AppStorage } from "@oi/platform-node";
 
@@ -101,10 +99,18 @@ async function pagesFromPdfBytes(bytes: Uint8Array): Promise<TextLayerPage[]> {
   }
 }
 
-function standardFontDataUrl(): string {
+export function factoryDirectoryUrl(directory: string): string {
+  const normalized = directory.replaceAll("\\", "/").replace(/\/+$/, "");
+  return `${normalized}/`;
+}
+
+export function standardFontDataUrl(): string {
   const require = createRequire(import.meta.url);
   const root = path.dirname(require.resolve("pdfjs-dist/package.json"));
-  return pathToFileURL(path.join(root, "standard_fonts") + path.sep).href;
+  // pdfjs 在 Node 主进程用 fs.readFile 读这个前缀。file:// 字符串在 Node 22 会 ENOENT。
+  // Electron 的 asar 补丁按文件系统路径读，不走 file://。
+  // pdfjs-dist 要求尾字符必须是 `/`，Windows 的 `path.sep` 是 `\`。
+  return factoryDirectoryUrl(path.join(root, "standard_fonts"));
 }
 
 async function pageText(

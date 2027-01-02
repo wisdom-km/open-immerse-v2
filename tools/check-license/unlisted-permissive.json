@@ -1,4 +1,4 @@
 {
-  "reason": "RULES §1.5 白名单没有点名这些 SPDX id。它们已经在合入的开发工具链里，而且不是 GPL / AGPL / LGPL。出现白名单和本文件之外的 id，门禁失败。这不是批准新许可证。",
-  "ids": ["BlueOak-1.0.0"]
+  "reason": "RULES §1.5 白名单没有点名这些 SPDX id。它们已经在合入的开发工具链里，而且不是 GPL / AGPL / LGPL。出现白名单和本文件之外的 id，门禁失败。这不是批准新许可证。0BSD、Python-2.0、WTFPL 来自 electron-builder 的开发态传递依赖（tslib、argparse、truncate-utf8-bytes），已核对其 package.json 与许可文本。",
+  "ids": ["BlueOak-1.0.0", "0BSD", "Python-2.0", "WTFPL"]
 }

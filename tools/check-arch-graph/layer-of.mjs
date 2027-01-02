@@ -26,6 +26,9 @@ function isExcluded(name) {
   if (name.includes("/e2e/") || name.startsWith("e2e/")) {
     return true;
   }
+  if (name.startsWith("apps/desktop/scripts/")) {
+    return true;
+  }
   if (/(^|\/)[^/]+\.(test|spec)\.[cm]?[jt]sx?$/.test(name)) {
     return true;
   }

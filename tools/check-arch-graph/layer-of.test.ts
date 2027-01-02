@@ -39,6 +39,8 @@ const cases: ReadonlyArray<readonly [string, LayerHit]> = [
   ],
   ["apps/desktop/e2e/csp.spec.ts", { kind: "excluded" }],
   ["apps/desktop/playwright.config.ts", { kind: "excluded" }],
+  ["apps/desktop/scripts/bundle-renderer.mjs", { kind: "excluded" }],
+  ["apps/desktop/scripts/after-pack-fuses.mjs", { kind: "excluded" }],
   ["node:fs", { kind: "external" }],
   [
     "packages\\features\\ingest\\src\\ui\\panel.ts",
