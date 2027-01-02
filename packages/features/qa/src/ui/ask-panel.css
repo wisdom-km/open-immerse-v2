@@ -1,0 +1,62 @@
+.oi-qa-panel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--oi-reader-side-w, 340px);
+  min-width: 0;
+  height: 100%;
+  overflow: auto;
+  color: var(--oi-reader-text, CanvasText);
+}
+
+.oi-qa-thread {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.oi-qa-unclosed {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--oi-reader-muted, CanvasText);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.oi-qa-unverified {
+  display: inline-block;
+  border: 1px dashed var(--oi-reader-line-strong, CanvasText);
+  color: var(--oi-reader-muted, CanvasText);
+  padding: 0 0.35em;
+}
+
+.oi-qa-cite,
+.oi-qa-panel button,
+.oi-qa-panel textarea {
+  font: inherit;
+}
+
+.oi-qa-panel button:focus-visible,
+.oi-qa-panel textarea:focus-visible {
+  outline: 2px solid var(--oi-reader-focus, CanvasText);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .oi-qa-panel,
+  .oi-qa-unclosed,
+  .oi-qa-unverified,
+  .oi-qa-cite,
+  .oi-qa-panel button,
+  .oi-qa-panel textarea,
+  .oi-qa-status {
+    color: CanvasText;
+    border-color: CanvasText;
+    background: Canvas;
+  }
+
+  .oi-qa-unverified {
+    border-style: dashed;
+  }
+}
