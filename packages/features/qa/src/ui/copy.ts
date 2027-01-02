@@ -1,5 +1,6 @@
 export const QA_TITLE = "问答";
 export const QA_ASK = "提问";
+export const QA_NEW_CHAT = "新对话";
 export const QA_QUESTION_LABEL = "问题";
 export const QA_STOP = "停止生成";
 export const QA_UNVERIFIED = "未核对";
@@ -17,4 +18,8 @@ export const QA_EMPTY = "选中文字后提问，或在下方输入问题";
 export function jumpCitationLabel(page: number, excerpt: string): string {
   const tail = excerpt.trim().length > 0 ? ` ${excerpt.trim()}` : "";
   return `跳到第 ${String(page)} 页${tail}`;
+}
+
+export function jumpedToPage(page: number): string {
+  return `已跳到第 ${String(page)} 页`;
 }

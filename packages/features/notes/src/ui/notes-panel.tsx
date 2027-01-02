@@ -8,8 +8,8 @@ import {
 } from "./copy.js";
 import { DeleteNoteDialog } from "./delete-note-dialog.js";
 import { NoteItem, type NoteItemModel } from "./note-item.js";
-import { NOTES_PANEL_CSS } from "./notes-panel-css.js";
 import { NotesStatus } from "./notes-status.js";
+import "./notes-panel.css";
 
 export type NotesPanelProps = Readonly<{
   notes: readonly NoteItemModel[];
@@ -61,7 +61,6 @@ export function NotesPanel(props: NotesPanelProps): ReactElement {
       data-notes-panel=""
       tabIndex={-1}
     >
-      <style>{NOTES_PANEL_CSS}</style>
       <NotesStatus
         text={localStatus.length > 0 ? localStatus : props.statusText}
       />

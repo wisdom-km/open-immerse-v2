@@ -16,30 +16,25 @@ export function AskStatus(props: {
   readonly code: string | undefined;
   readonly announce: string | undefined;
   readonly onOpenSettings?: (() => void) | undefined;
-}): ReactElement | null {
+}): ReactElement {
   const gate = gateCopy(props.code);
-  if (gate !== undefined) {
-    return (
-      <p className="oi-qa-status" role="status">
-        {gate}
-        {props.code === "provider_not_configured" &&
-        props.onOpenSettings !== undefined ? (
-          <>
-            {" · "}
-            <button type="button" onClick={props.onOpenSettings}>
-              {QA_GO_SETTINGS}
-            </button>
-          </>
-        ) : null}
-      </p>
-    );
-  }
-  if (props.announce === undefined) {
-    return null;
-  }
   return (
-    <p className="oi-qa-status" role="status">
-      {props.announce}
+    <p
+      className="oi-qa-status"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    >
+      {gate ?? props.announce ?? ""}
+      {props.code === "provider_not_configured" &&
+      props.onOpenSettings !== undefined ? (
+        <>
+          {" · "}
+          <button type="button" onClick={props.onOpenSettings}>
+            {QA_GO_SETTINGS}
+          </button>
+        </>
+      ) : null}
     </p>
   );
 }
