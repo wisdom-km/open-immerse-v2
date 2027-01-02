@@ -152,7 +152,7 @@ function ThreadMessage(props: {
   readonly onJumpToCitation: (citation: Citation) => void;
 }): ReactElement | null {
   if (props.message.role === "user") {
-    return <p>{props.message.markdown}</p>;
+    return <p className="oi-qa-user">{props.message.markdown}</p>;
   }
   const view =
     props.liveView?.snapshot.messageId === props.message.id
