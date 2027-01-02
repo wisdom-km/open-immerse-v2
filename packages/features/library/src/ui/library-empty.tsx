@@ -7,7 +7,7 @@ export function LibraryEmpty(props: {
   readonly onAll: () => void;
 }): ReactElement {
   return (
-    <div>
+    <div className="oi-library-empty">
       <p>把 PDF 或 .md 拖到这里</p>
       {props.view === "recent" ? (
         <a
