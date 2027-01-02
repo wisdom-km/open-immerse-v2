@@ -5,7 +5,7 @@ import type {
   QaStreamSnapshot,
   QaTurnStatus,
 } from "@oi/contracts";
-import { renderMarkdown } from "../../../markdown/src/domain/render-markdown.js";
+import { renderMarkdown } from "../../../markdown/src/index.js";
 
 import { closedAnswerBlocks, splitStreaming } from "../domain/stream-split.js";
 
