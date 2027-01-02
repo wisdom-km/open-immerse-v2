@@ -22,6 +22,7 @@ import {
   type LibraryOpenPort,
 } from "../application/library-open-port.js";
 import type {
+  LibraryBibliographicRead,
   LibraryProgressPageUpdate,
   LibraryRepository,
 } from "../application/ports/library-repository.js";
@@ -35,7 +36,10 @@ import {
   createSetProgressPageCommand,
   type SetProgressPageCommand,
 } from "../application/set-progress-page-command.js";
+import { createGetBibliographicRecords } from "../application/use-cases/get-bibliographic-records.js";
+import type { GetBibliographicRecords } from "../application/use-cases/get-bibliographic-records.js";
 import { createGetProgressPage } from "../application/use-cases/get-progress-page.js";
+import { libraryFailure } from "../domain/library-failure.js";
 import { createImportPdf } from "../application/use-cases/import-pdf.js";
 import { createListLibrary } from "../application/use-cases/list-library.js";
 import { createRelocateSource } from "../application/use-cases/relocate-source.js";
@@ -67,6 +71,7 @@ export type { LibraryOpenPort } from "../application/library-open-port.js";
 export type LibraryMain = {
   readonly handlers: LibraryIpcHandlers;
   readonly reading: ReadingIpcHandlers;
+  readonly getBibliographicRecords: GetBibliographicRecords;
   readonly locate: (assetId: string) => string | undefined;
   readonly openPort: LibraryOpenPort | null;
   readonly storage: AppStorage | null;
@@ -84,6 +89,7 @@ export function createLibraryMain(options: LibraryMainOptions): LibraryMain {
     return {
       handlers: unavailableHandlers(),
       reading: unavailableReading(),
+      getBibliographicRecords: unavailableBibliographic,
       locate() {
         return undefined;
       },
@@ -99,6 +105,7 @@ export function createLibraryMain(options: LibraryMainOptions): LibraryMain {
   return {
     handlers: built.handlers,
     reading: built.reading,
+    getBibliographicRecords: built.getBibliographicRecords,
     locate: built.locate,
     openPort: built.openPort,
     storage: opened.storage,
@@ -141,12 +148,16 @@ function migrationsDirectory(): string {
 function handlersFor(
   storage: AppStorage,
   options: LibraryMainOptions,
-): Pick<LibraryMain, "handlers" | "reading" | "locate" | "openPort"> {
+): Pick<
+  LibraryMain,
+  "handlers" | "reading" | "getBibliographicRecords" | "locate" | "openPort"
+> {
   const repository = createSqliteLibraryRepository(storage);
   const files = createFsPdfFileStore({
     layout: dataRootLayout(options.dataRoot),
   });
   const reading = readingHandlers(repository);
+  const getBibliographicRecords = createGetBibliographicRecords(repository);
   return {
     handlers: createLibraryIpcHandlers({
       importPdf: createImportPdf({
@@ -162,15 +173,19 @@ function handlersFor(
       listLibrary: createListLibrary(repository),
       relocateSource: createRelocateSource({ repository, files }),
       pickPdf: options.pickPdf,
+      getBibliographicRecords,
     }),
     reading: reading.reading,
+    getBibliographicRecords,
     locate: reading.locate,
     openPort: createLibraryOpenPort(repository),
   };
 }
 
 function readingHandlers(
-  repository: LibraryRepository & LibraryProgressPageUpdate,
+  repository: LibraryRepository &
+    LibraryProgressPageUpdate &
+    LibraryBibliographicRead,
 ): Pick<LibraryMain, "reading" | "locate"> {
   const table = createReadingGenerationTable();
   const getProgressPage = createGetProgressPage(repository);
@@ -194,7 +209,12 @@ function unavailableHandlers(): LibraryIpcHandlers {
     importDropped: () => failed(),
     list: () => failed(),
     relocate: () => failed(),
+    getBibliographicRecords: () => failed(),
   };
+}
+
+function unavailableBibliographic(): ReturnType<GetBibliographicRecords> {
+  return { ok: false, error: libraryFailure("rejected") };
 }
 
 function unavailableReading(): ReadingIpcHandlers {
