@@ -1,17 +1,4 @@
 .oi-settings {
-  --oi-bg: #f6f3ec;
-  --oi-surface: #fcfaf6;
-  --oi-text: #22201c;
-  --oi-text-muted: #655f54;
-  --oi-line-strong: #8a806c;
-  --oi-danger: #b3261e;
-  --oi-hover: rgb(34 32 28 / 6%);
-  --oi-pressed: rgb(34 32 28 / 10%);
-  --oi-radius-md: 6px;
-  --oi-space-3: 12px;
-  --oi-font-ui:
-    system-ui, -apple-system, "Segoe UI Variable", "Segoe UI", "PingFang SC",
-    "Microsoft YaHei UI", sans-serif;
   position: fixed;
   inset: 0;
   z-index: 2;
@@ -20,26 +7,8 @@
   background: var(--oi-bg);
   color: var(--oi-text);
   font-family: var(--oi-font-ui);
-}
-
-@media (prefers-color-scheme: dark) {
-  .oi-settings {
-    --oi-bg: #1b1c1f;
-    --oi-surface: #24262a;
-    --oi-text: #eceae6;
-    --oi-text-muted: #a8a49b;
-    --oi-line-strong: #8a8f98;
-    --oi-danger: #f2b8b5;
-    --oi-hover: rgb(255 255 255 / 6%);
-    --oi-pressed: rgb(255 255 255 / 10%);
-  }
-
-  button.oi-settings-save {
-    background: #7fb8c0;
-    background: AccentColor;
-    color: #10282b;
-    color: AccentColorText;
-  }
+  font-size: var(--oi-fs-body);
+  line-height: var(--oi-lh-body);
 }
 
 .oi-settings-side,
@@ -51,23 +20,26 @@
 }
 
 .oi-settings-side {
+  box-sizing: border-box;
   flex-shrink: 0;
-  padding: 16px;
+  width: var(--oi-nav-w);
+  padding: var(--oi-space-4) var(--oi-space-2);
 }
 
 .oi-settings-main {
   flex: 1;
+  gap: var(--oi-space-4);
   min-width: 0;
   max-width: 720px;
-  padding: 16px 24px;
+  padding: var(--oi-space-4) var(--oi-space-6) var(--oi-space-7);
   overflow-y: auto;
 }
 
 .oi-settings-main h1 {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--oi-fs-title);
   font-weight: 600;
-  line-height: 28px;
+  line-height: var(--oi-lh-title);
 }
 
 .oi-settings form {
@@ -76,6 +48,12 @@
   gap: var(--oi-space-3);
   align-items: stretch;
   margin: 0;
+}
+
+.oi-settings form + form {
+  margin-top: var(--oi-space-3);
+  padding-top: var(--oi-space-6);
+  border-top: 1px solid var(--oi-line);
 }
 
 .oi-settings-row {
@@ -91,9 +69,11 @@
 }
 
 .oi-settings-row-label {
-  font-size: 13px;
   font-weight: 600;
-  line-height: 20px;
+}
+
+.oi-settings-row-hosts .oi-settings-row-label {
+  padding-top: var(--oi-space-1);
 }
 
 .oi-settings-field {
@@ -102,85 +82,132 @@
   min-width: 0;
   height: 28px;
   margin: 0;
-  padding: 0 8px;
+  padding: 0 var(--oi-space-2);
   border: 1px solid var(--oi-line-strong);
   border-radius: var(--oi-radius-md);
   background: var(--oi-surface);
   color: var(--oi-text);
   font: inherit;
+}
+
+.oi-settings-field::placeholder {
+  color: var(--oi-text-muted);
+  opacity: 1;
+}
+
+.oi-settings-field:disabled {
+  background: var(--oi-bg);
+  opacity: 0.45;
+}
+
+.oi-settings-field[aria-invalid="true"] {
+  border-color: var(--oi-danger);
 }
 
 textarea.oi-settings-field {
   height: auto;
   min-height: 56px;
-  padding: 4px 8px;
+  padding: var(--oi-space-1) var(--oi-space-2);
   resize: vertical;
 }
 
 select.oi-settings-field {
   height: 28px;
+  padding: 0 var(--oi-space-1);
+  appearance: auto;
 }
 
-.oi-settings-side button {
+select.oi-settings-field option {
+  background: var(--oi-surface-raised);
+  color: var(--oi-text);
+}
+
+:where(.oi-settings, .oi-egress-dialog) button {
   box-sizing: border-box;
-  height: 28px;
-  padding: 0 12px;
+  min-width: var(--oi-control-h);
+  height: var(--oi-control-h);
+  margin: 0;
+  padding: 0 var(--oi-space-3);
   border: 1px solid var(--oi-line-strong);
   border-radius: var(--oi-radius-md);
-  background: var(--oi-surface);
+  background-color: var(--oi-surface);
   color: var(--oi-text);
   font: inherit;
-  align-self: flex-start;
+  white-space: nowrap;
+  transition: background-color var(--oi-motion-fast) var(--oi-motion-ease);
 }
 
-.oi-settings form > p {
+:where(.oi-settings-side) button {
+  position: relative;
+  min-height: var(--oi-space-7);
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--oi-text-2);
+  text-align: start;
+}
+
+.oi-settings-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--oi-space-1);
+}
+
+:where(.oi-settings-nav) button[aria-current="page"] {
+  background-color: var(--oi-pressed);
+  color: var(--oi-text);
+  font-weight: 600;
+}
+
+:where(.oi-settings-nav) button[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 3px;
+  height: var(--oi-space-4);
+  margin-block: auto;
+  border-radius: var(--oi-radius-pill);
+  background: var(--oi-accent);
+}
+
+.oi-settings form > p,
+.oi-settings-privacy > p,
+.oi-settings-destinations > p,
+.oi-settings-diagnostics > p {
   margin: 0;
   color: var(--oi-text-muted);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: var(--oi-fs-caption);
+  line-height: var(--oi-lh-caption);
 }
 
-.oi-settings form > p[role="alert"] {
+/* 空状态行不能 display: none，否则读屏可能漏播之后写入的内容。 */
+.oi-settings form > p[role="status"]:empty,
+.oi-settings-privacy > p[role="status"]:empty,
+.oi-settings-diagnostics > p[role="status"]:empty {
+  margin-top: calc(-1 * var(--oi-space-3));
+}
+
+.oi-settings form > p[role="alert"],
+.oi-settings-privacy > p[role="alert"],
+.oi-settings-ai > p[role="alert"],
+.oi-egress-dialog p[role="alert"] {
+  margin-block: 0;
   color: var(--oi-danger);
 }
 
-button.oi-settings-save {
-  box-sizing: border-box;
+button.oi-settings-save:where(.oi-settings *, .oi-egress-dialog *) {
   height: 28px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--oi-radius-md);
-  background: #2a6670;
-  background: AccentColor;
-  color: #fff;
-  color: AccentColorText;
-  font: inherit;
+  min-width: 5em;
+  border-color: transparent;
+  background-color: var(--oi-accent);
+  color: var(--oi-on-accent);
+  font-weight: 600;
   align-self: flex-start;
 }
 
-button.oi-settings-save:hover {
-  box-shadow: inset 0 0 0 100px var(--oi-hover);
-}
-
-button.oi-settings-save:active {
-  box-shadow: inset 0 0 0 100px var(--oi-pressed);
-}
-
-button.oi-settings-save:disabled {
-  opacity: 0.45;
-}
-
-button.oi-settings-export,
-button.oi-settings-switch,
-.oi-settings-diagnostics button {
-  box-sizing: border-box;
-  height: 28px;
-  padding: 0 12px;
-  border: 1px solid var(--oi-line-strong);
-  border-radius: var(--oi-radius-md);
-  background: var(--oi-surface);
-  color: var(--oi-text);
-  font: inherit;
+button.oi-settings-danger {
+  border-color: var(--oi-danger);
+  color: var(--oi-danger);
 }
 
 button.oi-settings-export {
@@ -191,190 +218,237 @@ button.oi-settings-reveal {
   display: block;
   width: max-content;
   max-width: 100%;
-  white-space: nowrap;
-  margin: 0 0 var(--oi-space-3);
 }
 
-button.oi-settings-export:disabled,
-button.oi-settings-switch:disabled,
-.oi-settings-diagnostics button:disabled {
+button.oi-settings-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--oi-space-2);
+  min-width: 4.5em;
+  padding: 0 var(--oi-space-3) 0 var(--oi-space-2);
+  border-radius: var(--oi-radius-pill);
+}
+
+button.oi-settings-switch::before {
+  content: "";
+  flex-shrink: 0;
+  width: var(--oi-space-3);
+  height: var(--oi-space-3);
+  border-radius: var(--oi-radius-pill);
+  background: var(--oi-line-strong);
+}
+
+button.oi-settings-switch[aria-checked="true"] {
+  flex-direction: row-reverse;
+  padding: 0 var(--oi-space-2) 0 var(--oi-space-3);
+  border-color: transparent;
+  background-color: var(--oi-accent);
+  color: var(--oi-on-accent);
+  font-weight: 600;
+}
+
+button.oi-settings-switch[aria-checked="true"]::before {
+  background: var(--oi-on-accent);
+}
+
+@media (hover: hover) {
+  .oi-settings button:not(:disabled):hover,
+  .oi-egress-dialog button:not(:disabled):hover {
+    background-image: linear-gradient(var(--oi-hover), var(--oi-hover));
+  }
+
+  .oi-settings-field:not(:disabled, [aria-invalid="true"]):hover {
+    border-color: var(--oi-text-muted);
+  }
+}
+
+.oi-settings button:not(:disabled):active,
+.oi-egress-dialog button:not(:disabled):active {
+  background-image: linear-gradient(var(--oi-pressed), var(--oi-pressed));
+}
+
+.oi-settings button:disabled,
+.oi-egress-dialog button:disabled {
   opacity: 0.45;
 }
 
-button.oi-settings-danger {
-  color: var(--oi-danger);
-  border-color: var(--oi-danger);
-}
-
-.oi-settings-nav button[aria-current="page"] {
-  font-weight: 600;
-}
-
-.oi-settings-dialog-backdrop {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgb(0 0 0 / 35%);
-}
-
-.oi-settings-dialog {
-  box-sizing: border-box;
-  width: min(28em, calc(100% - 32px));
-  margin: 0;
-  padding: 16px;
-  border: 1px solid var(--oi-line-strong);
-  border-radius: var(--oi-radius-md);
-  background: var(--oi-surface);
-  color: var(--oi-text);
-}
-
-.oi-settings-dialog h2,
-.oi-settings-dialog p {
-  margin: 0 0 12px;
-}
-
-.oi-settings-dialog-actions {
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
-}
-
-.oi-settings-ai,
-.oi-settings-privacy,
-.oi-settings-destinations {
-  display: flex;
-  flex-direction: column;
-  gap: var(--oi-space-3);
-}
-
-.oi-settings-ai h2,
-.oi-settings-privacy h2 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 24px;
-}
-
-.oi-settings-destination ul,
-.oi-settings-destinations > ul {
-  margin: 0;
-  padding: 0 0 0 1.2em;
-}
-
-.oi-settings-capability {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.35em 0.5em;
-}
-
-.oi-settings-cap-sep {
-  color: var(--oi-text-muted);
-}
-
-.oi-settings-privacy > p[role="alert"],
-.oi-settings-ai > p[role="alert"] {
-  color: var(--oi-danger);
-}
-
+.oi-settings-dialog-backdrop,
 .oi-egress-dialog-backdrop {
-  --oi-surface: #fcfaf6;
-  --oi-text: #22201c;
-  --oi-line-strong: #8a806c;
-  --oi-danger: #b3261e;
-  --oi-radius-md: 6px;
-  --oi-font-ui:
-    system-ui, -apple-system, "Segoe UI Variable", "Segoe UI", "PingFang SC",
-    "Microsoft YaHei UI", sans-serif;
   position: fixed;
   inset: 0;
   z-index: 4;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgb(0 0 0 / 35%);
+  background: var(--oi-scrim);
   color: var(--oi-text);
   font-family: var(--oi-font-ui);
+  font-size: var(--oi-fs-body);
+  line-height: var(--oi-lh-body);
 }
 
+.oi-settings-dialog,
 .oi-egress-dialog {
   box-sizing: border-box;
-  width: min(30em, calc(100% - 32px));
+  width: min(480px, calc(100% - 2 * var(--oi-space-4)));
+  max-height: calc(100% - 2 * var(--oi-space-4));
   margin: 0;
-  padding: 16px;
-  border: 1px solid var(--oi-line-strong);
-  border-radius: var(--oi-radius-md);
-  background: var(--oi-surface);
+  padding: var(--oi-space-6);
+  overflow-y: auto;
+  border: 1px solid var(--oi-line);
+  border-radius: var(--oi-radius-lg);
+  background: var(--oi-surface-raised);
+  color: var(--oi-text);
+  box-shadow: var(--oi-elev-2);
+  overflow-wrap: anywhere;
 }
 
-.oi-egress-dialog h2,
+.oi-settings-dialog h2,
+.oi-egress-dialog h2 {
+  margin: 0 0 var(--oi-space-3);
+  font-size: var(--oi-fs-subtitle);
+  font-weight: 600;
+  line-height: var(--oi-lh-subtitle);
+}
+
+.oi-settings-dialog p,
 .oi-egress-dialog p,
 .oi-egress-dialog ul {
-  margin: 0 0 12px;
+  margin: 0 0 var(--oi-space-3);
+  color: var(--oi-text-2);
 }
 
-.oi-egress-dialog-backdrop :focus-visible {
-  outline: 2px solid AccentColor;
-  outline-offset: 2px;
+.oi-egress-dialog ul {
+  padding-inline-start: var(--oi-space-5);
 }
 
-@media (prefers-color-scheme: dark) {
-  .oi-egress-dialog-backdrop {
-    --oi-surface: #24262a;
-    --oi-text: #eceae6;
-    --oi-line-strong: #8a8f98;
-    --oi-danger: #f2b8b5;
-  }
+.oi-settings-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--oi-space-2);
+  justify-content: flex-end;
+  margin-top: var(--oi-space-5);
 }
 
-.oi-settings-diagnostics > p[role="status"]:empty {
+.oi-settings-ai,
+.oi-settings-privacy,
+.oi-settings-destinations,
+.oi-settings-diagnostics {
+  display: flex;
+  flex-direction: column;
+  gap: var(--oi-space-3);
+}
+
+.oi-settings-diagnostics > button {
+  align-self: flex-start;
+}
+
+.oi-settings-diagnostics > p + p + .oi-settings-row,
+.oi-settings-diagnostics > button.oi-settings-danger {
+  margin-top: var(--oi-space-3);
+}
+
+.oi-settings-ai h2,
+.oi-settings-privacy h2 {
   margin: 0;
+  font-size: var(--oi-fs-subtitle);
+  font-weight: 600;
+  line-height: var(--oi-lh-subtitle);
 }
 
-.oi-settings :focus-visible {
-  outline: 2px solid AccentColor;
-  outline-offset: 2px;
+.oi-settings-privacy > p + h2 {
+  margin-top: var(--oi-space-3);
+  padding-top: var(--oi-space-6);
+  border-top: 1px solid var(--oi-line);
 }
 
-@media (forced-colors: active) {
-  .oi-settings {
-    --oi-bg: Canvas;
-    --oi-surface: Canvas;
-    --oi-text: CanvasText;
-    --oi-text-muted: CanvasText;
-    --oi-line-strong: CanvasText;
-    --oi-danger: CanvasText;
-    background: Canvas;
-    color: CanvasText;
+.oi-settings-destinations > ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--oi-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.oi-settings-destination {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--oi-space-2);
+  padding: var(--oi-space-3) var(--oi-space-4);
+  border: 1px solid var(--oi-line);
+  border-radius: var(--oi-radius-lg);
+  background: var(--oi-surface);
+  overflow-wrap: anywhere;
+}
+
+.oi-settings-destination p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.oi-settings-destination p + p {
+  margin-top: calc(-1 * var(--oi-space-1));
+  color: var(--oi-text-muted);
+  font-size: var(--oi-fs-caption);
+  font-weight: 400;
+  line-height: var(--oi-lh-caption);
+}
+
+.oi-settings-destination ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--oi-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--oi-text-2);
+}
+
+.oi-settings-capability {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--oi-space-1) var(--oi-space-2);
+}
+
+.oi-settings-capability > span:last-child {
+  padding: 0 var(--oi-space-2);
+  border: 1px solid var(--oi-line-strong);
+  border-radius: var(--oi-radius-sm);
+  color: var(--oi-text);
+  font-size: var(--oi-fs-caption);
+  line-height: var(--oi-lh-caption);
+  white-space: nowrap;
+}
+
+.oi-settings-cap-sep {
+  color: var(--oi-text-muted);
+}
+
+@media (max-width: 760px) {
+  .oi-settings-side {
+    width: 160px;
+    padding-block: var(--oi-space-3);
   }
 
-  button.oi-settings-save {
-    background: Highlight;
-    color: HighlightText;
-    forced-color-adjust: none;
+  .oi-settings-main {
+    padding: var(--oi-space-3) var(--oi-space-4) var(--oi-space-6);
+  }
+
+  .oi-settings-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--oi-space-1);
+  }
+
+  .oi-settings-row-hosts .oi-settings-row-label {
+    padding-top: 0;
   }
 
   .oi-settings-dialog,
   .oi-egress-dialog {
-    border: 1px solid CanvasText;
-    background: Canvas;
-    color: CanvasText;
-  }
-
-  .oi-egress-dialog-backdrop {
-    --oi-surface: Canvas;
-    --oi-text: CanvasText;
-    --oi-line-strong: CanvasText;
-    --oi-danger: CanvasText;
-    color: CanvasText;
-  }
-
-  .oi-settings-dialog :focus-visible,
-  .oi-egress-dialog-backdrop :focus-visible,
-  .oi-settings :focus-visible {
-    outline: 2px solid Highlight;
-    outline-offset: 2px;
+    padding: var(--oi-space-4);
   }
 }

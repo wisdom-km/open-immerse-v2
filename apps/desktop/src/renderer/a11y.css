@@ -1,0 +1,206 @@
+/* 重复 :root 用来压过各切片样式表里自带的焦点与强制色规则。 */
+:root:root :focus-visible {
+  outline: var(--oi-focus-width) solid var(--oi-focus);
+  outline-offset: var(--oi-focus-offset);
+}
+
+:root:root :is(.oi-reader, .oi-md-shell, .oi-md-reader) :focus-visible,
+:root:root :is(.oi-reader, .oi-md-shell, .oi-md-reader):focus-visible {
+  outline-color: var(--oi-reader-focus);
+}
+
+:root:root .oi-reader-selection-toolbar :focus-visible {
+  outline-color: var(--oi-reader-seltb-focus);
+}
+
+/* 贴边的整栏容器与列表行把焦点环收进内侧，避免被裁掉。 */
+:root:root :is(.library, .library tr, .library li):focus-visible {
+  outline-offset: calc(-1 * var(--oi-focus-width));
+}
+
+:root:root
+  :is(
+    [data-reader-region],
+    .oi-reader-translation,
+    .oi-reader-side-body,
+    .oi-notes-panel,
+    .oi-qa-thread,
+    .oi-md-reader-main,
+    .oi-md-reader-outline
+  ):focus-visible {
+  outline: 1px solid var(--oi-reader-focus-pane-soft);
+  outline-offset: -1px;
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --oi-line: var(--oi-line-strong);
+  }
+
+  :root,
+  :root:root[data-reader-theme="paper"],
+  :root:root [data-reader-theme="paper"],
+  :root:root[data-reader-theme="white"],
+  :root:root [data-reader-theme="white"],
+  :root:root[data-reader-theme="dark"],
+  :root:root [data-reader-theme="dark"] {
+    --oi-reader-line: var(--oi-reader-line-strong);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --oi-motion-fast: 0ms;
+    --oi-motion-base: 0ms;
+    --oi-motion-slow: 0ms;
+    --oi-reader-motion-fast: 0ms;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (forced-colors: active) {
+  /* 条件都包进 :where，同一优先级下按书写顺序覆盖。 */
+  :root:root:root
+    :where(
+      button,
+      select,
+      textarea,
+      input:not([type="checkbox"], [type="radio"], [type="range"])
+    ) {
+    border-color: CanvasText;
+    background-color: Canvas;
+    background-image: none;
+    color: CanvasText;
+  }
+
+  :root:root:root
+    :where(.oi-reader-side-tabs [role="tab"]:not([aria-selected="true"])) {
+    border-bottom-color: Canvas;
+  }
+
+  :root:root:root
+    :where(
+      dialog,
+      [role="dialog"],
+      [role="alertdialog"],
+      [role="menu"],
+      [role="toolbar"]
+    ) {
+    border: 1px solid CanvasText;
+    background-color: Canvas;
+    color: CanvasText;
+    box-shadow: none;
+  }
+
+  :root:root:root
+    :where(.skeleton, .oi-reader-skeleton, .oi-md-reader-skeleton-line) {
+    outline: 1px solid CanvasText;
+  }
+
+  :root:root:root .oi-reader-block-pending span {
+    background: CanvasText;
+  }
+
+  :root:root:root
+    :where(
+      [aria-current]:not([aria-current="false"]),
+      [aria-selected="true"],
+      [aria-pressed="true"],
+      [aria-checked="true"]
+    ) {
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.25em;
+  }
+
+  :root:root:root
+    :where(
+      button:is(
+        [aria-current]:not([aria-current="false"]),
+        [aria-pressed="true"],
+        [aria-checked="true"]
+      )
+    ) {
+    border-width: 2px;
+    border-color: Highlight;
+  }
+
+  :root:root:root :where([role="tab"][aria-selected="true"]) {
+    border-bottom: 3px solid Highlight;
+  }
+
+  :root:root:root :where(tr[aria-selected="true"] td) {
+    border-block: 2px solid Highlight;
+  }
+
+  :root:root:root :where(tr[aria-selected="true"] td:first-child) {
+    border-inline-start: 4px solid Highlight;
+  }
+
+  :root:root:root :where(a[href], [role="link"], button[data-md-link]) {
+    color: LinkText;
+    text-decoration: underline;
+  }
+
+  :root:root:root
+    :where(
+      :is(button, select, textarea, input, a, [role]):is(
+        :disabled,
+        [aria-disabled="true"]
+      )
+    ) {
+    border-color: GrayText;
+    background-color: Canvas;
+    color: GrayText;
+    opacity: 1;
+  }
+
+  :root:root:root :focus-visible,
+  :root:root:root :where([role="tab"][aria-selected="true"]):focus-visible {
+    outline: var(--oi-focus-width) solid Highlight;
+    outline-offset: var(--oi-focus-offset);
+  }
+
+  :root:root:root
+    :where(
+      .library,
+      .library tr,
+      .library li,
+      [data-reader-region],
+      .oi-reader-translation,
+      .oi-reader-side-body,
+      .oi-notes-panel,
+      .oi-qa-thread,
+      .oi-md-reader-main,
+      .oi-md-reader-outline
+    ):focus-visible {
+    outline: var(--oi-focus-width) solid Highlight;
+    outline-offset: calc(-1 * var(--oi-focus-width));
+  }
+
+  :root:root:root :where(nav button[aria-current="page"])::before {
+    content: none;
+  }
+
+  :root:root:root :where(button.oi-settings-switch)::before {
+    background: CanvasText;
+  }
+
+  :root:root:root :where(.oi-reader-block pre) {
+    border: 1px solid CanvasText;
+  }
+
+  /* PDF 文字层必须保持透明，否则会盖住页面图像。 */
+  .oi-reader-text-layer,
+  .oi-reader-page .textLayer {
+    forced-color-adjust: none;
+  }
+}

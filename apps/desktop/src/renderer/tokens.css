@@ -1,0 +1,335 @@
+:root {
+  color-scheme: light dark;
+
+  --oi-bg: #f6f3ec;
+  --oi-surface: #fcfaf6;
+  --oi-surface-raised: #ffffff;
+  --oi-text: #22201c;
+  --oi-text-2: #4a463e;
+  --oi-text-muted: #655f54;
+  --oi-line: #e4ded2;
+  --oi-line-strong: #8a806c;
+  --oi-accent: #2a6670;
+  --oi-on-accent: #ffffff;
+  --oi-link: #1f5f8b;
+  --oi-focus: #2f55d4;
+  --oi-danger: #b3261e;
+  --oi-warn: #8a4b0f;
+  --oi-success: #2e6b3a;
+  --oi-hover: rgb(34 32 28 / 6%);
+  --oi-pressed: rgb(34 32 28 / 10%);
+  --oi-scrim: rgb(0 0 0 / 35%);
+  --oi-titlebar-bg: var(--oi-bg);
+  --oi-elev-1: 0 4px 12px rgb(0 0 0 / 12%);
+  --oi-elev-2: 0 12px 32px rgb(0 0 0 / 20%);
+
+  --oi-font-ui:
+    system-ui, -apple-system, "Segoe UI Variable", "Segoe UI", "PingFang SC",
+    "Microsoft YaHei UI", sans-serif;
+  --oi-font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+  --oi-fs-caption: 12px;
+  --oi-lh-caption: 16px;
+  --oi-fs-body: 14px;
+  --oi-lh-body: 20px;
+  --oi-fs-subtitle: 16px;
+  --oi-lh-subtitle: 22px;
+  --oi-fs-title: 20px;
+  --oi-lh-title: 28px;
+  --oi-fs-display: 28px;
+  --oi-lh-display: 36px;
+  --oi-space-1: 4px;
+  --oi-space-2: 8px;
+  --oi-space-3: 12px;
+  --oi-space-4: 16px;
+  --oi-space-5: 20px;
+  --oi-space-6: 24px;
+  --oi-space-7: 32px;
+  --oi-space-8: 48px;
+  --oi-radius-sm: 4px;
+  --oi-radius-md: 6px;
+  --oi-radius-lg: 10px;
+  --oi-radius-pill: 999px;
+  --oi-control-h: 28px;
+  --oi-nav-w: 240px;
+  --oi-elev-0: none;
+  --oi-focus-width: 2px;
+  --oi-focus-offset: 2px;
+  --oi-motion-fast: 100ms;
+  --oi-motion-base: 180ms;
+  --oi-motion-slow: 280ms;
+  --oi-motion-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  --oi-reader-pdf-bg: #ffffff;
+  --oi-reader-pdf-selection: rgb(0 100 255 / 25%);
+  --oi-reader-font-body: var(--oi-font-ui);
+  --oi-reader-font-mono: var(--oi-font-mono);
+  --oi-reader-fs: 18px;
+  --oi-reader-line-height: 1.7;
+  --oi-reader-measure: 38em;
+  --oi-reader-status-fs: 12px;
+  --oi-reader-formula-ref-size: 18px;
+  --oi-reader-side-w: 340px;
+  --oi-reader-space-block: 0.9em;
+  --oi-reader-fs-ui: var(--oi-fs-body);
+  --oi-reader-lh-ui: var(--oi-lh-body);
+  --oi-reader-fs-subtitle: var(--oi-fs-subtitle);
+  --oi-reader-lh-subtitle: var(--oi-lh-subtitle);
+  --oi-reader-control-h: var(--oi-control-h);
+  --oi-reader-space-1: var(--oi-space-1);
+  --oi-reader-space-2: var(--oi-space-2);
+  --oi-reader-space-3: var(--oi-space-3);
+  --oi-reader-space-4: var(--oi-space-4);
+  --oi-reader-space-5: var(--oi-space-5);
+  --oi-reader-space-6: var(--oi-space-6);
+  --oi-reader-space-7: var(--oi-space-7);
+  --oi-reader-space-8: var(--oi-space-8);
+  --oi-reader-radius-sm: var(--oi-radius-sm);
+  --oi-reader-radius-md: var(--oi-radius-md);
+  --oi-reader-radius-lg: var(--oi-radius-lg);
+  --oi-reader-radius-pill: var(--oi-radius-pill);
+  --oi-reader-motion-fast: var(--oi-motion-fast);
+  --oi-reader-motion-ease: var(--oi-motion-ease);
+}
+
+:root,
+:root:root[data-reader-theme="paper"],
+:root:root [data-reader-theme="paper"],
+:root:root[data-reader-theme="white"],
+:root:root [data-reader-theme="white"] {
+  --oi-reader-canvas: #f6f3ec;
+  --oi-reader-surface: #fffdf8;
+  --oi-reader-raised: #ffffff;
+  --oi-reader-ink: #1f1e1b;
+  --oi-reader-ink-2: #4a463e;
+  --oi-reader-muted: #6b655a;
+  --oi-reader-line: #e9e3d8;
+  --oi-reader-line-strong: #8a806c;
+  --oi-reader-link: #1f5f8b;
+  --oi-reader-focus: #2f55d4;
+  --oi-reader-focus-pane-soft: #8a806c;
+  --oi-reader-warn: #9a5a12;
+  --oi-reader-danger: #b3261e;
+  --oi-reader-highlight: rgb(47 85 212 / 10%);
+  --oi-reader-selection: Highlight;
+  --oi-reader-selection-ink: HighlightText;
+  --oi-reader-math-error-bg: rgb(179 38 30 / 8%);
+  --oi-reader-code-bg: #f3efe7;
+  --oi-reader-hover: rgb(34 32 28 / 6%);
+  --oi-reader-pressed: rgb(34 32 28 / 10%);
+  --oi-reader-scrim: rgb(0 0 0 / 35%);
+  --oi-seltb-bg: #2b2a28;
+  --oi-seltb-fg: #ffffff;
+  --oi-reader-seltb-bg: var(--oi-seltb-bg);
+  --oi-reader-seltb-fg: var(--oi-seltb-fg);
+  --oi-reader-seltb-hover: rgb(255 255 255 / 15%);
+  --oi-reader-seltb-pressed: rgb(255 255 255 / 25%);
+  --oi-reader-seltb-focus: #8fa8ff;
+  --oi-reader-text: var(--oi-reader-ink);
+  --oi-reader-elev-1: 0 4px 12px rgb(0 0 0 / 12%);
+  --oi-reader-elev-2: 0 12px 32px rgb(0 0 0 / 20%);
+}
+
+:root:root[data-reader-theme="white"],
+:root:root [data-reader-theme="white"] {
+  --oi-reader-surface: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --oi-bg: #1b1c1f;
+    --oi-surface: #24262a;
+    --oi-surface-raised: #2c2e33;
+    --oi-text: #eceae6;
+    --oi-text-2: #c8c4ba;
+    --oi-text-muted: #a8a49b;
+    --oi-line: #3a3c40;
+    --oi-line-strong: #8a8f98;
+    --oi-accent: #7fb8c0;
+    --oi-on-accent: #10282b;
+    --oi-link: #8cc4f0;
+    --oi-focus: #8fa8ff;
+    --oi-danger: #f2b8b5;
+    --oi-warn: #e8b36a;
+    --oi-success: #8fcb9b;
+    --oi-hover: rgb(255 255 255 / 6%);
+    --oi-pressed: rgb(255 255 255 / 10%);
+    --oi-scrim: rgb(0 0 0 / 55%);
+    --oi-titlebar-bg: var(--oi-bg);
+    --oi-elev-1: 0 4px 12px rgb(0 0 0 / 40%);
+    --oi-elev-2: 0 12px 32px rgb(0 0 0 / 50%);
+
+    --oi-reader-canvas: #1b1c1f;
+    --oi-reader-surface: #1e1f22;
+    --oi-reader-raised: #2c2e33;
+    --oi-reader-ink: #e8e6e1;
+    --oi-reader-ink-2: #c8c4ba;
+    --oi-reader-muted: #a8a49b;
+    --oi-reader-line: #3a3c40;
+    --oi-reader-line-strong: #8a8f98;
+    --oi-reader-link: #8cc4f0;
+    --oi-reader-focus: #8fa8ff;
+    --oi-reader-focus-pane-soft: #8a8f98;
+    --oi-reader-warn: #e8b36a;
+    --oi-reader-danger: #f2b8b5;
+    --oi-reader-highlight: rgb(143 168 255 / 14%);
+    --oi-reader-selection: Highlight;
+    --oi-reader-selection-ink: HighlightText;
+    --oi-reader-math-error-bg: rgb(242 184 181 / 12%);
+    --oi-reader-code-bg: #26282c;
+    --oi-reader-hover: rgb(255 255 255 / 6%);
+    --oi-reader-pressed: rgb(255 255 255 / 10%);
+    --oi-reader-scrim: rgb(0 0 0 / 55%);
+    --oi-seltb-bg: #3a3c40;
+    --oi-seltb-fg: #ffffff;
+    --oi-reader-seltb-bg: var(--oi-seltb-bg);
+    --oi-reader-seltb-fg: var(--oi-seltb-fg);
+    --oi-reader-seltb-hover: rgb(255 255 255 / 15%);
+    --oi-reader-seltb-pressed: rgb(255 255 255 / 25%);
+    --oi-reader-seltb-focus: #8fa8ff;
+    --oi-reader-text: var(--oi-reader-ink);
+    --oi-reader-elev-1: var(--oi-elev-1);
+    --oi-reader-elev-2: var(--oi-elev-2);
+  }
+}
+
+:root:root[data-reader-theme="dark"],
+:root:root [data-reader-theme="dark"] {
+  --oi-reader-canvas: #1b1c1f;
+  --oi-reader-surface: #1e1f22;
+  --oi-reader-raised: #2c2e33;
+  --oi-reader-ink: #e8e6e1;
+  --oi-reader-ink-2: #c8c4ba;
+  --oi-reader-muted: #a8a49b;
+  --oi-reader-line: #3a3c40;
+  --oi-reader-line-strong: #8a8f98;
+  --oi-reader-link: #8cc4f0;
+  --oi-reader-focus: #8fa8ff;
+  --oi-reader-focus-pane-soft: #8a8f98;
+  --oi-reader-warn: #e8b36a;
+  --oi-reader-danger: #f2b8b5;
+  --oi-reader-highlight: rgb(143 168 255 / 14%);
+  --oi-reader-selection: Highlight;
+  --oi-reader-selection-ink: HighlightText;
+  --oi-reader-math-error-bg: rgb(242 184 181 / 12%);
+  --oi-reader-code-bg: #26282c;
+  --oi-reader-hover: rgb(255 255 255 / 6%);
+  --oi-reader-pressed: rgb(255 255 255 / 10%);
+  --oi-reader-scrim: rgb(0 0 0 / 55%);
+  --oi-seltb-bg: #3a3c40;
+  --oi-seltb-fg: #ffffff;
+  --oi-reader-seltb-bg: var(--oi-seltb-bg);
+  --oi-reader-seltb-fg: var(--oi-seltb-fg);
+  --oi-reader-seltb-hover: rgb(255 255 255 / 15%);
+  --oi-reader-seltb-pressed: rgb(255 255 255 / 25%);
+  --oi-reader-seltb-focus: #8fa8ff;
+  --oi-reader-text: var(--oi-reader-ink);
+  --oi-reader-elev-1: 0 4px 12px rgb(0 0 0 / 40%);
+  --oi-reader-elev-2: 0 12px 32px rgb(0 0 0 / 50%);
+}
+
+/* 只作用于后代：挂在 :root 上的阅读主题不能改掉应用外壳的原生控件配色。 */
+:root:root [data-reader-theme="paper"],
+:root:root[data-reader-theme="paper"] :is(.oi-reader, .oi-md-shell),
+:root:root [data-reader-theme="white"],
+:root:root[data-reader-theme="white"] :is(.oi-reader, .oi-md-shell) {
+  color-scheme: light;
+}
+
+:root:root [data-reader-theme="dark"],
+:root:root[data-reader-theme="dark"] :is(.oi-reader, .oi-md-shell) {
+  color-scheme: dark;
+}
+
+@supports (color: AccentColor) and (color: AccentColorText) {
+  :root {
+    --oi-accent: AccentColor;
+    --oi-on-accent: AccentColorText;
+  }
+}
+
+/* reader-screen-layout.tsx 在 .oi-reader 的行内样式里写死了浅色 --oi-reader-surface，只有 !important 能让它回到本文件的取值。 */
+.oi-reader {
+  --oi-reader-surface: inherit !important;
+}
+
+:root:root .oi-reader[data-reader-theme="paper"] {
+  --oi-reader-surface: #fffdf8 !important;
+}
+
+:root:root .oi-reader[data-reader-theme="white"] {
+  --oi-reader-surface: #ffffff !important;
+}
+
+:root:root .oi-reader[data-reader-theme="dark"] {
+  --oi-reader-surface: #1e1f22 !important;
+}
+
+@media (forced-colors: active) {
+  :root {
+    --oi-bg: Canvas;
+    --oi-surface: Canvas;
+    --oi-surface-raised: Canvas;
+    --oi-text: CanvasText;
+    --oi-text-2: CanvasText;
+    --oi-text-muted: CanvasText;
+    --oi-line: CanvasText;
+    --oi-line-strong: CanvasText;
+    --oi-accent: Highlight;
+    --oi-on-accent: HighlightText;
+    --oi-link: LinkText;
+    --oi-focus: Highlight;
+    --oi-danger: CanvasText;
+    --oi-warn: CanvasText;
+    --oi-success: CanvasText;
+    --oi-hover: Canvas;
+    --oi-pressed: Canvas;
+    --oi-scrim: Canvas;
+    --oi-titlebar-bg: var(--oi-bg);
+    --oi-elev-1: none;
+    --oi-elev-2: none;
+  }
+
+  :root,
+  :root:root[data-reader-theme="paper"],
+  :root:root [data-reader-theme="paper"],
+  :root:root[data-reader-theme="white"],
+  :root:root [data-reader-theme="white"],
+  :root:root[data-reader-theme="dark"],
+  :root:root [data-reader-theme="dark"] {
+    --oi-reader-canvas: Canvas;
+    --oi-reader-surface: Canvas;
+    --oi-reader-raised: Canvas;
+    --oi-reader-ink: CanvasText;
+    --oi-reader-ink-2: CanvasText;
+    --oi-reader-muted: CanvasText;
+    --oi-reader-line: CanvasText;
+    --oi-reader-line-strong: CanvasText;
+    --oi-reader-link: LinkText;
+    --oi-reader-focus: Highlight;
+    --oi-reader-focus-pane-soft: Highlight;
+    --oi-reader-warn: CanvasText;
+    --oi-reader-danger: CanvasText;
+    --oi-reader-highlight: Canvas;
+    --oi-reader-selection: Highlight;
+    --oi-reader-selection-ink: HighlightText;
+    --oi-reader-math-error-bg: Canvas;
+    --oi-reader-code-bg: Canvas;
+    --oi-reader-hover: Canvas;
+    --oi-reader-pressed: Canvas;
+    --oi-reader-scrim: Canvas;
+    --oi-seltb-bg: Canvas;
+    --oi-seltb-fg: CanvasText;
+    --oi-reader-seltb-bg: var(--oi-seltb-bg);
+    --oi-reader-seltb-fg: var(--oi-seltb-fg);
+    --oi-reader-seltb-hover: Canvas;
+    --oi-reader-seltb-pressed: Canvas;
+    --oi-reader-seltb-focus: Highlight;
+    --oi-reader-text: var(--oi-reader-ink);
+    --oi-reader-elev-1: var(--oi-elev-1);
+    --oi-reader-elev-2: var(--oi-elev-2);
+  }
+
+  :root:root .oi-reader[data-reader-theme] {
+    --oi-reader-surface: Canvas !important;
+  }
+}
