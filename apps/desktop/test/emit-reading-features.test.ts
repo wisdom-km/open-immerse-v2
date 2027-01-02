@@ -65,7 +65,7 @@ describe("emit-reading-features", () => {
         "packages/features/qa/dist/adapters/index.js",
         "packages/features/term-extraction/dist/index.js",
         "packages/features/term-extraction/dist/adapters/index.js",
-        "packages/features/notes/dist/adapters/index.js",
+        "packages/features/notes/dist/adapters/notes-main.js",
         "packages/features/markdown/dist/adapters/markdown-main.js",
       ]),
     );
