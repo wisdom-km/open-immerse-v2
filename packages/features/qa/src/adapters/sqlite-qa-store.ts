@@ -17,7 +17,7 @@ export function createSqliteQaStore(storage: AppStorage): QaStore {
     listSessions(documentId) {
       return storage
         .queryAll(
-          "SELECT id, document_id, created_at, updated_at FROM qa_sessions WHERE document_id = ? ORDER BY updated_at",
+          "SELECT id, document_id, created_at, updated_at FROM qa_sessions WHERE document_id = ? ORDER BY updated_at ASC, rowid ASC",
           [documentId],
         )
         .map(sessionFromRow)
@@ -42,7 +42,7 @@ export function createSqliteQaStore(storage: AppStorage): QaStore {
       return storage
         .queryAll(
           `SELECT id, session_id, role, markdown, citations_json, status, error_code, created_at
-           FROM qa_messages WHERE session_id = ? ORDER BY created_at, id`,
+           FROM qa_messages WHERE session_id = ? ORDER BY created_at ASC, rowid ASC`,
           [sessionId],
         )
         .map(messageFromRow)
