@@ -43,3 +43,30 @@ it("emits translation adapters that the desktop main process can load", () => {
   );
   expect(loaded.status).toBe(0);
 }, 90_000);
+
+it("loads qa adapters after emit through workspace package names", () => {
+  const result = spawnSync(process.execPath, [emitScript], {
+    cwd: desktopRoot,
+    encoding: "utf8",
+  });
+  expect(result.status).toBe(0);
+  const adapter = pathToFileURL(
+    path.join(
+      repoRoot,
+      "packages/features/qa/dist/adapters/llm-chat-provider.js",
+    ),
+  ).href;
+  const snapshot = pathToFileURL(
+    path.join(repoRoot, "packages/features/qa/dist/application/snapshot.js"),
+  ).href;
+  const loaded = spawnSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `await import(${JSON.stringify(adapter)}); await import(${JSON.stringify(snapshot)});`,
+    ],
+    { cwd: desktopRoot, encoding: "utf8" },
+  );
+  expect(loaded.status).toBe(0);
+}, 90_000);

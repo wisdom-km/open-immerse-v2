@@ -2,7 +2,8 @@
 # 仓库目前没有 .ico / .icns。内部测试包暂用 Electron 默认图标，正式发版前补齐。
 appId: com.openimmerse.desktop
 productName: Open Immerse
-executableName: open-immerse
+extraMetadata:
+  productName: Open Immerse
 copyright: Copyright © wisdom-km
 electronVersion: 45.2.1
 asar: true
@@ -35,5 +36,6 @@ mac:
   hardenedRuntime: false
   gatekeeperAssess: false
 linux:
+  executableName: open-immerse
   target:
     - dir

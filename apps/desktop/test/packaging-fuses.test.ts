@@ -34,6 +34,8 @@ it("keeps the seven ARCHITECTURE §9 fuse switches", async () => {
 it("keeps electron-builder product, asar, nsis, and dmg constraints", () => {
   const yaml = readFileSync(path.join(desktop, "electron-builder.yml"), "utf8");
   expect(yamlValue(yaml, "productName")).toBe("Open Immerse");
+  expect(yaml).toMatch(/linux:[\s\S]*executableName:\s*open-immerse/);
+  expect(yaml).not.toMatch(/^executableName:/m);
   expect(yamlValue(yaml, "appId")).toBe("com.openimmerse.desktop");
   expect(yamlValue(yaml, "asar")).toBe("true");
   expect(yamlValue(yaml, "output")).toBe("../../release");

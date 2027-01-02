@@ -1,6 +1,8 @@
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 
+import { assertStageEsmImports } from "./stage-esm-check.mjs";
+
 export const generatedRendererFiles = Object.freeze([
   "index.html",
   "main.js",
@@ -51,6 +53,7 @@ export function assertStageLayout(stageRoot, rendererSource) {
       `stage layout missing: ${[...missing, ...migrations].join(", ")}`,
     );
   }
+  assertStageEsmImports(stageRoot);
 }
 
 function missingMigrationFiles(stageRoot) {

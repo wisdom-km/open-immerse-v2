@@ -18,6 +18,8 @@ const repoRoot = path.resolve(desktopRoot, "../../..");
 const tscJs = path.join(repoRoot, "node_modules/typescript/bin/tsc");
 const providersSrcImport = "../../../../providers/src/index.js";
 const providersDistImport = "../../../../providers/dist/index.js";
+const providersPackageImport = "@oi/providers";
+const markdownPackageImport = "@oi/feature-markdown";
 
 emitTree({
   srcRoot: path.join(repoRoot, "packages/providers/src"),
@@ -148,23 +150,24 @@ function rewriteQaMarkdownImports(directory) {
   const markdownDist = "../../../markdown/dist/index.js";
   for (const file of listJs(directory)) {
     const source = readFileSync(file, "utf8");
-    if (!source.includes(markdownSrc)) {
-      continue;
+    const next = source
+      .replaceAll(markdownSrc, markdownPackageImport)
+      .replaceAll(markdownDist, markdownPackageImport);
+    if (next !== source) {
+      writeFileSync(file, next);
     }
-    writeFileSync(file, source.replaceAll(markdownSrc, markdownDist));
   }
 }
 
 function rewriteTranslationProviderImports(directory) {
   for (const file of listJs(directory)) {
     const source = readFileSync(file, "utf8");
-    if (!source.includes(providersSrcImport)) {
-      continue;
+    const next = source
+      .replaceAll(providersSrcImport, providersPackageImport)
+      .replaceAll(providersDistImport, providersPackageImport);
+    if (next !== source) {
+      writeFileSync(file, next);
     }
-    writeFileSync(
-      file,
-      source.replaceAll(providersSrcImport, providersDistImport),
-    );
   }
 }
 
