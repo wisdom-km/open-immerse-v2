@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactElement, ReactNode, RefObject } from "react";
+import type { ReactElement, ReactNode, RefObject } from "react";
 
 import type { GoToHandle } from "./go-to-page.js";
 import { ReaderBar } from "./reader-bar.js";
@@ -52,7 +52,6 @@ export function ReaderScreenLayout(props: {
     <section
       ref={props.readerRef}
       className="oi-reader"
-      style={readerStyle}
       aria-label={props.title}
     >
       <ReaderBar
@@ -128,10 +127,6 @@ export function ReaderScreenLayout(props: {
     </section>
   );
 }
-
-const readerStyle = {
-  "--oi-reader-surface": "#EEEBE4",
-} as CSSProperties;
 
 function ignoreScroll(): void {
   return undefined;
