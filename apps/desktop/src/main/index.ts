@@ -33,12 +33,11 @@ app.on("web-contents-created", (_event, contents) => {
 runWhenReady(app.whenReady(), startDesktop, reportReadyFailure);
 
 export function startDesktop(): void {
-  const packaged = packagedState(app);
   handleAppProtocol(
     resolveRendererRoot({
-      isPackaged: packaged.isPackaged,
+      isPackaged: app.isPackaged,
       mainFile: fileURLToPath(import.meta.url),
-      appPath: packaged.appPath,
+      appPath: app.isPackaged ? app.getAppPath() : "",
       existsSync,
     }),
   );
@@ -52,16 +51,6 @@ function reportReadyFailure(error: unknown): void {
   const text =
     error instanceof Error ? (error.stack ?? error.message) : String(error);
   stderr.write(`${text}\n`);
-}
-
-function packagedState(electronApp: {
-  readonly isPackaged?: boolean;
-  getAppPath(): string;
-}): { readonly isPackaged: boolean; readonly appPath: string } {
-  if (electronApp.isPackaged === true) {
-    return { isPackaged: true, appPath: electronApp.getAppPath() };
-  }
-  return { isPackaged: false, appPath: "" };
 }
 
 function denyPermissions(): void {
