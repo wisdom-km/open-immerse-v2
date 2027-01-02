@@ -9,7 +9,7 @@ it("AC-62 sends no image parts when vision is off", async () => {
   const provider = createLlmChatProvider({
     vision: false,
     transport: {
-      async *send(request) {
+      *send(request) {
         sent.push(request);
         yield { ok: true, value: { textDelta: "ok", done: true } };
       },
@@ -38,7 +38,7 @@ it("AC-62 sends crop asset ids when vision is on", async () => {
   const provider = createLlmChatProvider({
     vision: true,
     transport: {
-      async *send(request) {
+      *send(request) {
         sent.push(request);
         yield { ok: true, value: { textDelta: "ok", done: true } };
       },
