@@ -1,11 +1,10 @@
 import type {
   Citation,
+  QaJobRecord,
   QaMessage,
   QaSession,
   QaTurnStatus,
-} from "@oi/contracts";
-
-import type { QaJobRecord } from "../application/ports/qa-store.js";
+} from "../application/ports/qa-store.js";
 
 const STATUSES: readonly QaTurnStatus[] = [
   "streaming",

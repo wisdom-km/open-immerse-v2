@@ -6,8 +6,8 @@ import type {
   QaMessage,
   QaSession,
   QaStreamSnapshot,
+  Result,
 } from "@oi/contracts";
-import type { Result } from "@oi/kernel";
 
 export type QaClientError = Readonly<{ code: string }>;
 

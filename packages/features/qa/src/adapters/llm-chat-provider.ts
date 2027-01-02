@@ -1,5 +1,3 @@
-import type { ChatRequest, ProviderFailure, Reservation } from "@oi/contracts";
-import type { Result } from "@oi/kernel";
 import {
   createChatTransport,
   type ChatTransport,
@@ -15,6 +13,12 @@ import type {
   ChatProviderFailure,
   QaCancel,
 } from "../application/ports/chat-provider.js";
+import type {
+  ChatRequest,
+  ProviderFailure,
+  Reservation,
+  Result,
+} from "../application/ports/provider-call.js";
 
 const MAX_OUTPUT_TOKENS = 2048;
 

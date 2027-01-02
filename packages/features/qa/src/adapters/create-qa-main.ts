@@ -1,4 +1,3 @@
-import type { BudgetGate, EgressCheck } from "@oi/contracts";
 import type { AppStorage } from "@oi/platform-node";
 
 import { createAsk } from "../application/use-cases/ask.js";
@@ -23,8 +22,8 @@ export type QaMainDeps = Readonly<{
   documents: QaDocumentSource;
   config: QaConfigSource;
   provider: ChatProvider;
-  budget: BudgetGate;
-  egress: EgressCheck;
+  budget: QaUseCaseDeps["budget"];
+  egress: QaUseCaseDeps["egress"];
   events?: QaEventPublisher;
   clock?: QaUseCaseDeps["clock"];
   ids?: QaUseCaseDeps["ids"];

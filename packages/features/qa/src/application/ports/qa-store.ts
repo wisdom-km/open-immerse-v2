@@ -1,4 +1,11 @@
-import type { QaMessage, QaSession, QaTurnStatus } from "@oi/contracts";
+import type {
+  Citation,
+  QaMessage,
+  QaSession,
+  QaTurnStatus,
+} from "@oi/contracts";
+
+export type { Citation, QaMessage, QaSession, QaTurnStatus };
 
 export type QaJobRecord = Readonly<{
   jobId: string;

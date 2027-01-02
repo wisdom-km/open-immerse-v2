@@ -1,7 +1,11 @@
-import type { QaMessage, QaSession } from "@oi/contracts";
 import type { AppStorage } from "@oi/platform-node";
 
-import type { QaJobRecord, QaStore } from "../application/ports/qa-store.js";
+import type {
+  QaJobRecord,
+  QaMessage,
+  QaSession,
+  QaStore,
+} from "../application/ports/qa-store.js";
 import {
   jobFromRow,
   messageFromRow,
