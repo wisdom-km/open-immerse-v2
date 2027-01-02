@@ -72,6 +72,7 @@ it("reads pdfjs standard fonts from the resolved filesystem directory", () => {
   const font = path.join(standardFontDataUrl(), "LiberationSans-Regular.ttf");
   expect(readFileSync(font).byteLength).toBeGreaterThan(0);
   expect(standardFontDataUrl().startsWith("file:")).toBe(false);
+  expect(standardFontDataUrl().endsWith("/")).toBe(true);
 });
 
 function yamlValue(source: string, key: string): string {

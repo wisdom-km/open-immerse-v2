@@ -99,12 +99,18 @@ async function pagesFromPdfBytes(bytes: Uint8Array): Promise<TextLayerPage[]> {
   }
 }
 
+export function factoryDirectoryUrl(directory: string): string {
+  const normalized = directory.replaceAll("\\", "/").replace(/\/+$/, "");
+  return `${normalized}/`;
+}
+
 export function standardFontDataUrl(): string {
   const require = createRequire(import.meta.url);
   const root = path.dirname(require.resolve("pdfjs-dist/package.json"));
   // pdfjs 在 Node 主进程用 fs.readFile 读这个前缀。file:// 字符串在 Node 22 会 ENOENT。
   // Electron 的 asar 补丁按文件系统路径读，不走 file://。
-  return path.join(root, "standard_fonts") + path.sep;
+  // pdfjs-dist 要求尾字符必须是 `/`，Windows 的 `path.sep` 是 `\`。
+  return factoryDirectoryUrl(path.join(root, "standard_fonts"));
 }
 
 async function pageText(
