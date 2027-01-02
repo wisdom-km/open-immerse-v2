@@ -1,33 +1,19 @@
 .oi-notes-panel {
   box-sizing: border-box;
-  width: 340px;
+  width: 100%;
   max-width: 100%;
   height: 100%;
   min-height: 0;
   overflow-y: auto;
-  color: var(--oi-reader-ink, CanvasText);
-  background: var(--oi-reader-surface, Canvas);
-  font-family: system-ui, sans-serif;
+  color: var(--oi-reader-ink);
+  background: var(--oi-reader-surface);
+  font-family: var(--oi-reader-font-body);
+  font-size: var(--oi-reader-fs-ui);
+  line-height: var(--oi-reader-lh-ui);
 }
 
 .oi-notes-panel * {
   box-sizing: border-box;
-}
-
-.oi-notes-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 8px;
-  margin: 0;
-  list-style: none;
-}
-
-.oi-notes-item {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  border: 1px solid var(--oi-reader-line-strong, CanvasText);
-  padding: 8px;
 }
 
 .oi-notes-status,
@@ -37,56 +23,285 @@
   overflow-wrap: anywhere;
 }
 
-.oi-notes-reanchor {
+.oi-notes-status {
+  margin: 0;
+  padding: var(--oi-reader-space-3) var(--oi-reader-space-3) 0;
+  color: var(--oi-reader-ink-2);
+  font-size: var(--oi-reader-status-fs);
+  line-height: var(--oi-reader-space-4);
+}
+
+.oi-notes-empty {
+  margin: 0;
+  padding: 16px 12px;
+  color: var(--oi-reader-muted);
+}
+
+.oi-notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  margin: 0;
+  list-style: none;
+}
+
+.oi-notes-item {
+  min-width: 0;
+  padding: 12px;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--oi-reader-line);
+  border-radius: var(--oi-reader-radius-lg);
+  background: var(--oi-reader-surface);
+  box-shadow: none;
+}
+
+/* 只选直接子元素，正文 Markdown 里的 h3 不受影响。 */
+.oi-notes-item > h3 {
+  margin: 0 0 8px;
+  font-size: var(--oi-reader-fs-ui);
   font-weight: 600;
+  line-height: var(--oi-reader-lh-ui);
+}
+
+.oi-notes-reanchor {
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 2px 8px;
+  border: 1px solid var(--oi-reader-warn);
+  border-radius: var(--oi-reader-radius-sm);
+  color: var(--oi-reader-warn);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  text-decoration: none;
+}
+
+.oi-notes-quote {
+  margin: 8px 0;
+  padding: 4px 0 4px 8px;
+  border-left: 2px solid var(--oi-reader-line-strong);
+  color: var(--oi-reader-ink-2);
+}
+
+button.oi-notes-jump {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 1px solid var(--oi-reader-line-strong);
+  border-radius: var(--oi-reader-radius-sm);
+  background: transparent;
+  color: var(--oi-reader-link);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: start;
   text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.oi-notes-item > [data-markdown-view],
+.oi-notes-item textarea {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* 新建笔记的正文为空，空容器不占间距。 */
+.oi-notes-item > [data-markdown-view]:not(:empty),
+.oi-notes-item label {
+  margin-top: var(--oi-reader-space-2);
+}
+
+.oi-notes-item [data-markdown-view] :is(p, ul, ol, pre, blockquote, table) {
+  margin-block: var(--oi-reader-space-2);
+}
+
+.oi-notes-item [data-markdown-view] :is(h1, h2, h3, h4, h5, h6) {
+  margin-block: var(--oi-reader-space-3) var(--oi-reader-space-1);
+  font-size: inherit;
+  font-weight: 600;
+  line-height: inherit;
+}
+
+.oi-notes-item [data-markdown-view] :is(h1, h2) {
+  font-size: var(--oi-reader-fs-subtitle);
+}
+
+.oi-notes-item [data-markdown-view] :is(ul, ol) {
+  padding-inline-start: var(--oi-reader-space-5);
+}
+
+.oi-notes-item [data-markdown-view] li > p {
+  margin-block: var(--oi-reader-space-1);
+}
+
+.oi-notes-item [data-markdown-view] blockquote {
+  margin-inline: 0;
+  padding-left: var(--oi-reader-space-2);
+  border-left: 2px solid var(--oi-reader-line);
+  color: var(--oi-reader-ink-2);
+}
+
+.oi-notes-item [data-markdown-view] :is(code, pre) {
+  border-radius: var(--oi-reader-radius-sm);
+  background: var(--oi-reader-code-bg);
+  font-family: var(--oi-reader-font-mono);
+  font-size: 0.85em;
+}
+
+.oi-notes-item [data-markdown-view] code {
+  padding: 0.1em 0.3em;
+}
+
+.oi-notes-item [data-markdown-view] pre {
+  padding: var(--oi-reader-space-2);
+  overflow-x: auto;
+}
+
+.oi-notes-item [data-markdown-view] pre code {
+  padding: 0;
+  background: none;
+  font-size: inherit;
+}
+
+.oi-notes-item [data-markdown-view] table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.oi-notes-item [data-markdown-view] :is(th, td) {
+  padding: var(--oi-reader-space-1) var(--oi-reader-space-2);
+  border-bottom: 1px solid var(--oi-reader-line);
+  text-align: start;
+  overflow-wrap: normal;
+}
+
+.oi-notes-item [data-markdown-view] > :first-child,
+.oi-notes-item [data-markdown-view] :is(li, blockquote) > :first-child {
+  margin-top: 0;
+}
+
+.oi-notes-item [data-markdown-view] > :last-child,
+.oi-notes-item [data-markdown-view] :is(li, blockquote) > :last-child {
+  margin-bottom: 0;
+}
+
+.oi-notes-item label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.oi-notes-item textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 96px;
+  margin: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--oi-reader-line-strong);
+  border-radius: var(--oi-reader-radius-md);
+  background: var(--oi-reader-surface);
+  color: var(--oi-reader-ink);
+  font-family: inherit;
+  resize: vertical;
 }
 
 .oi-notes-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  margin-top: 12px;
 }
 
-.oi-notes-actions button,
-.oi-notes-jump {
-  min-width: 24px;
-  min-height: 24px;
+.oi-notes-actions > button,
+.oi-notes-dialog-actions > button {
+  min-width: var(--oi-reader-control-h);
+  min-height: var(--oi-reader-control-h);
+  margin: 0;
+  padding: 0 var(--oi-reader-space-3);
+  border: 1px solid var(--oi-reader-line-strong);
+  border-radius: var(--oi-reader-radius-md);
+  background-color: var(--oi-reader-surface);
+  color: var(--oi-reader-ink);
+  font: inherit;
 }
 
-.oi-notes-dialog {
-  max-width: min(480px, 100%);
-  color: CanvasText;
-  background: Canvas;
+/* 按钮没有类名：note-item.tsx 与 delete-note-dialog.tsx 都把删除放在最后。 */
+.oi-notes-actions > button:last-child {
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--oi-reader-danger);
+}
+
+.oi-notes-dialog-actions > button:last-child {
+  border-color: var(--oi-reader-danger);
+  color: var(--oi-reader-danger);
+}
+
+.oi-notes-actions > button:hover,
+.oi-notes-dialog-actions > button:hover,
+button.oi-notes-jump:hover {
+  background-image: linear-gradient(
+    var(--oi-reader-hover),
+    var(--oi-reader-hover)
+  );
+}
+
+.oi-notes-actions > button:active,
+.oi-notes-dialog-actions > button:active,
+button.oi-notes-jump:active {
+  background-image: linear-gradient(
+    var(--oi-reader-pressed),
+    var(--oi-reader-pressed)
+  );
+}
+
+/* 显隐交给原生 dialog，这里不设 display；max-width 解除原生模态框更窄的上限。 */
+dialog.oi-notes-dialog[open] {
+  box-sizing: border-box;
+  width: min(480px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100vh - 32px);
+  padding: 20px;
+  overflow-y: auto;
+  border: 1px solid var(--oi-reader-line);
+  border-radius: var(--oi-reader-radius-lg);
+  background: var(--oi-reader-raised);
+  color: var(--oi-reader-ink);
+  box-shadow: var(--oi-reader-elev-2);
+}
+
+dialog.oi-notes-dialog::backdrop {
+  background: var(--oi-reader-scrim);
+}
+
+.oi-notes-dialog h2 {
+  margin: 0 0 var(--oi-reader-space-3);
+  font-size: var(--oi-reader-fs-subtitle);
+  font-weight: 600;
+  line-height: var(--oi-reader-lh-subtitle);
+}
+
+.oi-notes-dialog p {
+  margin: 0;
+  color: var(--oi-reader-ink-2);
 }
 
 .oi-notes-dialog-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
+  margin-top: var(--oi-reader-space-5);
 }
 
-.oi-notes-panel :focus-visible,
-.oi-notes-dialog :focus-visible {
-  outline: 2px solid var(--oi-reader-focus, Highlight);
+.oi-notes-panel :focus-visible {
+  outline: 2px solid var(--oi-reader-focus);
   outline-offset: 2px;
-}
-
-@media (forced-colors: active) {
-  .oi-notes-panel,
-  .oi-notes-item,
-  .oi-notes-dialog,
-  .oi-notes-reanchor,
-  .oi-notes-status,
-  .oi-notes-quote,
-  .oi-notes-empty {
-    color: CanvasText;
-    background: Canvas;
-    border-color: CanvasText;
-  }
-
-  .oi-notes-panel :focus-visible,
-  .oi-notes-dialog :focus-visible {
-    outline-color: CanvasText;
-  }
 }
