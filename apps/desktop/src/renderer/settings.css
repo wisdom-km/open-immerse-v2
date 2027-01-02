@@ -350,7 +350,7 @@ button.oi-settings-switch[aria-checked="true"]::before {
 }
 
 .oi-settings-ai h2,
-.oi-settings-privacy h2 {
+.oi-settings-privacy > h2 {
   margin: 0;
   font-size: var(--oi-fs-subtitle);
   font-weight: 600;
