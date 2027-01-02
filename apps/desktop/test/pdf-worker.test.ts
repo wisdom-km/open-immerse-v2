@@ -39,7 +39,7 @@ it("copies pdf.worker.mjs to a same-origin js file with the same bytes", async (
       CONTENT_SECURITY_POLICY,
     );
     expect(CONTENT_SECURITY_POLICY).toBe(
-      "default-src 'none'; script-src 'self'; style-src 'self'; style-src-elem 'self' 'unsafe-inline'; style-src-attr 'unsafe-inline'; img-src 'self' oi-asset:; font-src 'self'; connect-src 'self' oi-asset:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'",
+      "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' oi-asset:; font-src 'self'; connect-src 'self' oi-asset:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'",
     );
     expect(CONTENT_SECURITY_POLICY.includes("wasm-unsafe-eval")).toBe(false);
     expect(CONTENT_SECURITY_POLICY.includes("blob:")).toBe(false);
