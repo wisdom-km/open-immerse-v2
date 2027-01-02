@@ -1,45 +1,17 @@
+/* 焦点环与强制色样式由宿主的 a11y.css 和 tokens.css 统一提供。 */
 .oi-settings-ai {
   display: flex;
   flex-direction: column;
-  gap: var(--oi-space-3, 12px);
+  gap: var(--oi-space-3);
 }
 
 .oi-settings-ai h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--oi-fs-subtitle);
   font-weight: 600;
-  line-height: 24px;
+  line-height: var(--oi-lh-subtitle);
 }
 
 .oi-settings-ai > p[role="alert"] {
-  color: var(--oi-danger, CanvasText);
-}
-
-.oi-settings-ai :focus-visible {
-  outline: 2px solid AccentColor;
-  outline-offset: 2px;
-}
-
-@media (forced-colors: active) {
-  .oi-settings-ai,
-  .oi-settings-ai h2,
-  .oi-settings-ai p,
-  .oi-settings-ai input,
-  .oi-settings-ai select,
-  .oi-settings-ai textarea {
-    color: CanvasText;
-    border-color: CanvasText;
-    background: Canvas;
-  }
-
-  .oi-settings-ai button.oi-settings-save {
-    background: Highlight;
-    color: HighlightText;
-    forced-color-adjust: none;
-  }
-
-  .oi-settings-ai :focus-visible {
-    outline: 2px solid Highlight;
-    outline-offset: 2px;
-  }
+  color: var(--oi-danger);
 }
