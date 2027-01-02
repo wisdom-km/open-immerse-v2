@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactElement } from "react";
 import { BACK_LABEL, ERROR_TITLE } from "./copy.js";
 import { PageColumn } from "./page-column.js";
 import type { PdfPaint } from "./reader-client.js";
+import type { ReaderSelection } from "./reader-selection.js";
 import { TranslationPane } from "./translation-pane.js";
 import type { useTranslationSession } from "./use-translation-session.js";
 import type { ReaderViewMode } from "./use-view-mode.js";
@@ -29,6 +30,7 @@ export function ReaderBody(props: {
   readonly degrade: string;
   readonly onOpenSettings?: (() => void) | undefined;
   readonly translation: ReturnType<typeof useTranslationSession>;
+  readonly onWriteNote?: ((selection: ReaderSelection) => void) | undefined;
 }): ReactElement {
   if (props.loading) {
     return <LoadingPane />;
@@ -62,6 +64,7 @@ export function ReaderBody(props: {
           session={props.translation}
           degrade={props.degrade}
           onOpenSettings={props.onOpenSettings}
+          onWriteNote={props.onWriteNote}
           onOriginal={() => {
             props.onView("original");
           }}

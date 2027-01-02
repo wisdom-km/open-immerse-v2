@@ -2,17 +2,17 @@ import {
   useCallback,
   useLayoutEffect,
   useRef,
-  type CSSProperties,
   type ReactElement,
   type ReactNode,
 } from "react";
 
-import { clampPage } from "../pure.js";
 import type { GoToHandle } from "./go-to-page.js";
-import { ReaderBar } from "./reader-bar.js";
-import { ReaderBody } from "./reader-body.js";
 import type { ReaderClient } from "./reader-client.js";
-import { ReaderStage } from "./reader-stage.js";
+import type { ReaderSelection } from "./reader-selection.js";
+import { ReaderSideShell } from "./reader-side-shell.js";
+import { ReaderScreenLayout } from "./reader-screen-layout.js";
+import { sidebarEnabledFrom } from "./reader-sidebar-enabled.js";
+import { useBindSide } from "./use-bind-side.js";
 import {
   navCommands,
   useBoundJump,
@@ -21,19 +21,17 @@ import {
   type ReaderNav,
 } from "./use-bound-nav.js";
 import { usePositionHistory } from "./use-position-history.js";
+import { useReaderActions } from "./use-reader-actions.js";
 import { useReaderF6 } from "./use-reader-f6.js";
+import { useReaderJump } from "./use-reader-jump.js";
 import { useReaderLeave } from "./use-reader-leave.js";
 import { useReaderSession } from "./use-reader-session.js";
 import { useParseDegrade } from "./use-parse-degrade.js";
+import { useReaderSide, type ReaderSideHandle } from "./use-reader-side.js";
 import { useTranslationSession } from "./use-translation-session.js";
 import { useViewMode, type ReaderViewMode } from "./use-view-mode.js";
 import { useZoom } from "./use-zoom.js";
 import { selectViewMode } from "./view-mode-panes.js";
-
-const READER_SURFACE = "#EEEBE4";
-const readerStyle = {
-  "--oi-reader-surface": READER_SURFACE,
-} as CSSProperties;
 
 export function ReaderScreen(props: {
   readonly id: string;
@@ -51,8 +49,16 @@ export function ReaderScreen(props: {
   readonly sidebarToggleLabel?: string | undefined;
   readonly sidebarContent?: ReactNode;
   readonly renderSidebar?: (() => ReactNode) | undefined;
+  readonly notes?: ReactNode;
+  readonly qa?: ReactNode;
+  readonly terms?: ReactNode;
+  readonly onWriteNote?: ((selection: ReaderSelection) => void) | undefined;
+  readonly onAskAi?: ((selection: ReaderSelection) => void) | undefined;
   readonly onBindJump?:
     | ((handle: ReaderJumpHandle | undefined) => void)
+    | undefined;
+  readonly onBindSide?:
+    | ((handle: ReaderSideHandle | undefined) => void)
     | undefined;
 }): ReactElement {
   const session = useReaderSession(props.client, props.id, props.onLeave);
@@ -93,19 +99,12 @@ export function ReaderScreen(props: {
     openGoTo.current = handle;
   }, []);
   const pageCount = reading?.pageCount;
-  const jumpToPage = useCallback(
-    (page: number) => {
-      if (pageCount === undefined) {
-        return;
-      }
-      const target = clampPage(page, pageCount);
-      if (target === undefined) {
-        return;
-      }
-      nav.jump(target);
+  const jump = useReaderJump({
+    pageCount,
+    jump(page) {
+      nav.jump(page);
     },
-    [nav, pageCount],
-  );
+  });
   useBoundNav(
     props.onBindNav,
     navCommands(
@@ -123,11 +122,12 @@ export function ReaderScreen(props: {
           chooseView("translation");
         },
       },
-      jumpToPage,
+      jump.jumpToPage,
     ),
   );
   useBoundJump(props.onBindJump, {
-    jumpToPage,
+    jumpToPage: jump.jumpToPage,
+    jumpToAnchor: jump.jumpToAnchor,
     back() {
       nav.back();
     },
@@ -135,78 +135,82 @@ export function ReaderScreen(props: {
   useReaderF6(true);
   const readerRef = useRef<HTMLElement | null>(null);
   const sidebarToggleRef = useRef<HTMLButtonElement | null>(null);
-  const sidebarEnabled = props.onToggleSidebar !== undefined;
-  const closeSidebar = useCallback(() => {
-    if (props.sidebarOpen === true) {
-      props.onToggleSidebar?.();
-    }
-  }, [props.onToggleSidebar, props.sidebarOpen]);
+  const side = useReaderSide({
+    documentId: props.id,
+    notes: props.notes !== undefined,
+    qa: props.qa !== undefined,
+    terms: props.terms !== undefined,
+    controlledOpen: props.sidebarOpen,
+    onToggle: props.onToggleSidebar,
+  });
+  const sidebarEnabled = sidebarEnabledFrom(props);
+  useBindSide(props.onBindSide, {
+    open(tab) {
+      side.requestOpen(tab);
+    },
+    close() {
+      side.requestClose();
+    },
+    toggle() {
+      side.requestToggle();
+    },
+  });
+  const actions = useReaderActions({
+    readerRef,
+    writeNote: props.onWriteNote,
+    askAi: props.onAskAi,
+    sidebarOpen: side.open && sidebarEnabled,
+    requestOpen: side.requestOpen,
+    requestClose: side.requestClose,
+  });
   return (
-    <section
-      ref={readerRef}
-      className="oi-reader"
-      style={readerStyle}
-      aria-label={props.title}
-    >
-      <ReaderBar
-        title={props.title}
-        viewing={viewing}
-        pageCount={pageCount}
-        lostPlace={session.lostPlace}
-        fallbackPage={session.shownPage}
-        nav={nav}
-        onBindOpen={bindOpen}
-        spokenZoom={zoom.spoken}
-        progress={translation.progress}
-        cancelling={translation.cancelling}
-        onCancel={translation.cancel}
-        sidebarOpen={props.sidebarOpen}
-        onToggleSidebar={props.onToggleSidebar}
-        sidebarToggleLabel={props.sidebarToggleLabel}
-        sidebarToggleRef={sidebarToggleRef}
-      />
-      <ReaderStage
-        rootRef={readerRef}
-        sidebarEnabled={sidebarEnabled}
-        sidebarOpen={props.sidebarOpen === true}
-        sidebarContent={props.renderSidebar?.() ?? props.sidebarContent}
-        onCloseSidebar={closeSidebar}
-        toggleRef={sidebarToggleRef}
-      >
-        <ReaderBody
-          mode={view.mode}
-          onView={chooseView}
-          loading={session.phase.kind === "loading"}
-          sentence={reading?.sentence}
-          page={session.shownPage}
-          pageCount={pageCount}
-          columnRef={session.columnRef}
-          onScroll={
-            view.mode === "translation" ? ignoreScroll : session.onScroll
-          }
-          onScrollEnd={() => {
-            if (view.mode === "translation") {
-              return;
-            }
-            if (session.onScrollEnd()) {
-              nav.clearPending();
-            }
-          }}
-          paint={reading?.paint}
-          cancel={reading?.cancel}
-          boxes={reading?.boxes}
-          zoom={zoom.ratio}
-          releasePixels={leaving.releasePixels}
-          onLeave={leaving.leave}
-          degrade={parse.sentence}
-          onOpenSettings={props.onOpenSettings}
-          translation={translation}
+    <ReaderScreenLayout
+      title={props.title}
+      readerRef={readerRef}
+      viewing={viewing}
+      pageCount={pageCount}
+      session={session}
+      nav={nav}
+      bindOpen={bindOpen}
+      spokenZoom={zoom.spoken}
+      translation={translation}
+      sidebarOpen={side.open}
+      sidebarEnabled={sidebarEnabled}
+      onToggleSidebar={side.requestToggle}
+      sidebarToggleLabel={props.sidebarToggleLabel}
+      sidebarToggleRef={sidebarToggleRef}
+      sidebarBody={
+        <ReaderSideShell
+          tabs={side.tabs}
+          current={side.tab}
+          notes={props.notes}
+          qa={props.qa}
+          terms={props.terms}
+          fallback={props.renderSidebar?.() ?? props.sidebarContent}
+          onSelect={side.select}
         />
-      </ReaderStage>
-    </section>
+      }
+      onCloseSidebar={side.requestClose}
+      mode={view.mode}
+      onView={chooseView}
+      loading={session.phase.kind === "loading"}
+      sentence={reading?.sentence}
+      page={session.shownPage}
+      paint={reading?.paint}
+      cancel={reading?.cancel}
+      boxes={reading?.boxes}
+      zoom={zoom.ratio}
+      leaving={leaving}
+      degrade={parse.sentence}
+      onOpenSettings={props.onOpenSettings}
+      onWriteNote={
+        props.onWriteNote === undefined
+          ? undefined
+          : (selection) => {
+              actions.runWriteNote(selection);
+            }
+      }
+      actions={actions}
+    />
   );
-}
-
-function ignoreScroll(): void {
-  return undefined;
 }

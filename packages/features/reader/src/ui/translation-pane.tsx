@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 
 import { InlineNotice } from "./inline-notice.js";
+import type { ReaderSelection } from "./reader-selection.js";
 import { TranslationBlock } from "./translation-block.js";
 import { noticeAllowsSettings, noticeForCode } from "./translation-copy.js";
 import type { TranslationSession } from "./use-translation-session.js";
@@ -11,6 +12,7 @@ export function TranslationPane(props: {
   readonly degrade: string;
   readonly onOriginal: () => void;
   readonly onOpenSettings?: (() => void) | undefined;
+  readonly onWriteNote?: ((selection: ReaderSelection) => void) | undefined;
 }): ReactElement {
   if (!props.session.active) {
     return (
@@ -47,6 +49,7 @@ export function TranslationPane(props: {
               block={block}
               busy={props.session.busyIds.has(block.latest.sourceBlockId)}
               onRetranslate={props.session.retranslate}
+              onWriteNote={props.onWriteNote}
             />
           ))}
         </div>

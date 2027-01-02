@@ -1,6 +1,6 @@
 import type { ReactElement, Ref } from "react";
 
-import { TERMS_TOGGLE_LABEL } from "./copy.js";
+import { SIDEBAR_TOGGLE_LABEL } from "./copy.js";
 
 export function ReaderSidebarToggle(props: {
   readonly open: boolean;
@@ -8,7 +8,7 @@ export function ReaderSidebarToggle(props: {
   readonly onToggle: () => void;
   readonly buttonRef?: Ref<HTMLButtonElement> | undefined;
 }): ReactElement {
-  const label = props.label ?? TERMS_TOGGLE_LABEL;
+  const label = props.label ?? SIDEBAR_TOGGLE_LABEL;
   return (
     <button
       ref={props.buttonRef}

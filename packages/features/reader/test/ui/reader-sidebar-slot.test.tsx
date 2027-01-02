@@ -9,7 +9,7 @@ import {
 import { useState, type ReactElement } from "react";
 import { afterEach, expect, it } from "vitest";
 
-import { TERMS_TOGGLE_LABEL, VIEW_EMPTY_COPY } from "../../src/ui/copy.js";
+import { SIDEBAR_TOGGLE_LABEL, VIEW_EMPTY_COPY } from "../../src/ui/copy.js";
 import type { ReaderClient } from "../../src/ui/reader-client.js";
 import { ReaderScreen } from "../../src/ui/reader-screen.js";
 import type { TranslationPort } from "../../src/ui/translation-types.js";
@@ -28,7 +28,9 @@ afterEach(() => {
 it("hides the terms toggle until the outer layer provides a callback", async () => {
   render(reader());
   expect(await screen.findByText("第 1 / 3 页")).toBeTruthy();
-  expect(screen.queryByRole("button", { name: TERMS_TOGGLE_LABEL })).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: SIDEBAR_TOGGLE_LABEL }),
+  ).toBeNull();
   expect(document.querySelector(".oi-reader-side")).toBeNull();
   expect(document.body.textContent).not.toMatch(
     /Ctrl\+Shift\+T|⌘⇧T|⌘\\|Ctrl\+\\/,
@@ -40,7 +42,7 @@ it("toggles a named terms button without changing the reading view", async () =>
   const port = fakePort();
   render(<Host client={client(port)} />);
   expect(await screen.findByText("第 1 / 3 页")).toBeTruthy();
-  const toggle = screen.getByRole("button", { name: TERMS_TOGGLE_LABEL });
+  const toggle = screen.getByRole("button", { name: SIDEBAR_TOGGLE_LABEL });
   expect(toggle.tagName).toBe("BUTTON");
   expect(toggle.getAttribute("aria-pressed")).toBe("false");
   expect(shownMode()).toBe("原文");
@@ -66,7 +68,7 @@ it("docks a 340px sidebar on the right in every reading view", async () => {
     />,
   );
   expect(await screen.findByText("第 1 / 3 页")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: TERMS_TOGGLE_LABEL }));
+  fireEvent.click(screen.getByRole("button", { name: SIDEBAR_TOGGLE_LABEL }));
   for (const mode of [
     "viewOriginal",
     "viewContrast",
@@ -89,7 +91,7 @@ it("covers the translation pane on a narrow window and restores focus on Escape"
   setViewport(1024);
   render(<Host />);
   expect(await screen.findByText("第 1 / 3 页")).toBeTruthy();
-  const toggle = screen.getByRole("button", { name: TERMS_TOGGLE_LABEL });
+  const toggle = screen.getByRole("button", { name: SIDEBAR_TOGGLE_LABEL });
   fireEvent.click(toggle);
   const side = sidebar();
   expect(side.getAttribute("data-sidebar-mode")).toBe("overlay");
@@ -128,7 +130,7 @@ it("cycles F6 through visible regions and skips a closed sidebar", async () => {
   expect(region()).toBe("translation");
   fireEvent.keyDown(window, { key: "F6" });
   expect(region()).toBe("toolbar");
-  fireEvent.click(screen.getByRole("button", { name: TERMS_TOGGLE_LABEL }));
+  fireEvent.click(screen.getByRole("button", { name: SIDEBAR_TOGGLE_LABEL }));
   regionNode("toolbar").focus();
   fireEvent.keyDown(window, { key: "F6" });
   expect(region()).toBe("pdf");
@@ -156,11 +158,16 @@ it("jumps to a page and returns to the previous place", async () => {
   );
   expect(await screen.findByText("第 1 / 3 页")).toBeTruthy();
   act(() => {
-    jump?.jumpToPage(3);
+    jump?.jumpToAnchor({ page: 3, blockId: "b1" });
   });
   expect(screen.getByRole("button", { name: /转到页码/ }).textContent).toBe(
     "第 3 / 3 页",
   );
+  expect(
+    document
+      .querySelector("[data-page='3']")
+      ?.classList.contains("oi-reader-anchor-hit"),
+  ).toBe(true);
   act(() => {
     jump?.back();
   });
